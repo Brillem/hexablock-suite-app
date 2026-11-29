@@ -123,6 +123,15 @@ AI-assisted.
 - **Verification:** `npm install --save-dev @commitlint/cli @commitlint/config-conventional husky` completed and reported zero vulnerabilities. `npm install --offline` completed and ran the Husky `prepare` script. The Git hook accepted `feat(engine): require commit scopes` and rejected `feat: require commit scopes`. `git diff --check` passed. Attempts to run `flutter analyze` and `flutter test --coverage` could not start because `flutter` is not available in the command environment.
 - **Limitations:** Flutter analysis and tests remain unverified in this environment because the Flutter executable is unavailable.
 
+### 11. Model tray refills and movement results
+
+- **Date / commit:** 2026-11-29. `docs(architecture): model tray refills and movement results`.
+- **Task and tool:** The user asked OpenAI Codex to add tray operations to the Lines and Sort contexts and update the return type of `GameRules.applyMovement` in the official UML.
+- **Team contribution:** The team's working diagram already defined the variant factories and `TurnStepResult<TContext>`, carrying the context and events from movement and resolution. The user requested a separate commit for that baseline.
+- **Design decision:** Each variant's resolution decides when to replenish its tray and asks its piece source for the next pieces. The context owns the tray. Both contexts expose `isTrayEmpty(): boolean`. In Lines, `refillTray` accepts `Piece<Color>[]`; in Sort, it accepts `Piece<Stack>[]`. Both operations return `void`.
+- **Movement contract:** `GameRules.applyMovement` now returns `Either<Error, TurnStepResult<TContext>>`, making movement events available to the rules' caller. The engine's public operation continues to return `Either<Error, TContext>`.
+- **Verification:** Both draw.io files parsed as XML. Comparing all 237 cells against the team's baseline showed changes only to `LinesContext`, `SortContext` and `GameRules`. The review covered UML contracts.
+
 ## Critical evaluation
 
 - **Approximate share of AI-assisted code:** _TODO_
