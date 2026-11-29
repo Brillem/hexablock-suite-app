@@ -129,7 +129,8 @@ AI-assisted.
 - **Task and tool:** The user asked OpenAI Codex to add tray operations to the Lines and Sort contexts and update the return type of `GameRules.applyMovement` in the official UML.
 - **Team contribution:** The team's working diagram already defined the variant factories and `TurnStepResult<TContext>`, carrying the context and events from movement and resolution. The user requested a separate commit for that baseline.
 - **Design decision:** Each variant's resolution decides when to replenish its tray and asks its piece source for the next pieces. The context owns the tray. Both contexts expose `isTrayEmpty(): boolean`. In Lines, `refillTray` accepts `Piece<Color>[]`; in Sort, it accepts `Piece<Stack>[]`. Both operations return `void`.
-- **Movement contract:** `GameRules.applyMovement` now returns `Either<Error, TurnStepResult<TContext>>`, making movement events available to the rules' caller. The engine's public operation continues to return `Either<Error, TContext>`.
+- **Original change:** Codex changed the success type of `GameRules.applyMovement` from `TContext` to `TurnStepResult<TContext>`.
+- **Error and correction:** The user identified that Codex carried the movement step's return type across the wrong boundary. `Movement.applyMovement` must provide a `TurnStepResult<TContext>` on success so `GameRules.applyMovement` can use its context and events while coordinating movement and resolution. The corrected `GameRules.applyMovement` contract is `Either<Error, TContext>`. On success it returns the final context to the engine after completing the turn.
 - **Verification:** Both draw.io files parsed as XML. Comparing all 237 cells against the team's baseline showed changes only to `LinesContext`, `SortContext` and `GameRules`. The review covered UML contracts.
 
 ## Critical evaluation
