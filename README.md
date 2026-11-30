@@ -13,7 +13,7 @@ HexaBlock Suite is a mobile application that bundles four casual puzzle games fr
 the engine, not a copy of it, so new variants can be added without modifying existing code.
 
 - **Tech stack:** Flutter (Dart)
-- **Backend:** REST API in a separate repository (Node.js + TypeScript) — _link TBD_
+- **Backend:** REST API in a separate repository (Node.js + TypeScript): [hexablock-suite-backend](https://github.com/Brillem/hexablock-suite-backend). Its [OpenAPI contract](https://github.com/Brillem/hexablock-suite-backend/blob/main/docs/openapi.yaml) defines the progress, leaderboard and level formats shared with this client.
 
 ## Demo / Screenshots
 
