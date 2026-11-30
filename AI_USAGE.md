@@ -144,6 +144,21 @@ AI-assisted.
 - **Verification:** The XML parsed with 242 unique ids and no dangling references. After restoring the ids, the diagram differed from its version before pull request 8 by 144 lines instead of 880, and the cell texts, styles and relationships matched the merged version. The factory frame was inspected in the draw.io viewer.
 - **Open points:** `FitLevel` and `SortLevel` remain `<<interface>>` with private attributes; the team has not decided whether they are value objects. Four edges elsewhere in the diagram still lack a source or target, as before pull request 8.
 
+### 13. Align the client diagram with the backend contract
+
+- **Date / commit:** 2026-11-30. `docs(architecture): align progress and levels with the backend contract`.
+- **Tool:** Claude Code (Claude Opus 5.5).
+- **Prompt (faithful English paraphrase):** Open the client pull request with the changes that came out of the backend contract.
+- **Context:** The team agreed on the API contract in the new `hexablock-suite-backend` repository (see its `AI_USAGE.md`, entry 1). These are the client-side consequences of that agreement.
+- **Team decisions applied:**
+  - Hexa Sort leaderboards rank by fewest moves, so `SortResult` and `LevelCompleted` carry `moves`.
+  - Each Hexa Sort level defines its color palette (`SortLevel.colors`) and may define stacks already on the board, which map to `ILevel.initialValues`.
+  - Hexa Fit time thresholds are expressed in seconds (`maxTimeSeconds`).
+  - The Hexa Fit score gives 50, 35, 20 or 5 points per dimension depending on the threshold reached, and the final score is their sum (10–100). Stars come from fixed cuts: 85 or more is 3, 55 or more is 2, otherwise 1. The user accepted Claude Code's formula as a starting point that can change later.
+  - The README links to the backend repository and its OpenAPI contract.
+- **Not applied:** removing `RunID` and `playerId` from `GameContext`, `SaveProgressUseCase` and `IProgressRepository` waits for the confirmation of the teammate who introduced `RunID`.
+- **Verification:** The XML parsed, and the number of overlapping shapes stayed at four, all pre-existing. The changed classes and notes were inspected in the draw.io viewer.
+
 ## Critical evaluation
 
 - **Approximate share of AI-assisted code:** _TODO_
