@@ -17,9 +17,9 @@ Resolve the following paths from the root of the game client repository, `hexabl
 ## From discussion to commit
 
 1. The coordinator discusses one decision or behavior at a time. Agree on the intended outcome and how the user will review it. Reopen the discussion if the scope changes.
-2. Delegate the objective, phase (discussion or approved edit), relevant files, accepted decisions and acceptance criteria. Assign architecture and UML to `designer`, code and tests to `implementer`, and independent review and logging to `ai_usage_reviewer`. Share only the excerpts needed for the task.
-3. The responsible agent reports the changes, file locations, verification results and open questions. Keep a faithful summary of the request, response and revisions. The reviewer can check the delivery and raise findings. The user accepts the result or returns it for discussion.
-4. After the user accepts the work, the reviewer writes the entry in `AI_USAGE.md` in English, following `docs/references/plantilla de IA.md` and preserving the existing history. The user reads the entry.
+2. Delegate only the work that needs a specialist. Assign architecture and UML to `designer` and approved code and tests to `implementer`. Share the objective, phase, accepted decisions, relevant excerpts and acceptance criteria.
+3. The responsible agent reports the changes, file locations, verification results and open questions. The coordinator checks the delivery against the agreed scope and summarizes the request, decisions, evidence and revisions for the user. The user accepts the result or returns it for discussion.
+4. After the user accepts the work, give `ai_usage_reviewer` the coordinator's summary and supporting evidence. The agent writes the English entry in `AI_USAGE.md` using `docs/references/plantilla de IA.md` and preserving the existing history. Include only evidenced AI errors in the error record. The user reads the entry.
 5. The coordinator proposes a Conventional Commit message in English, agrees on a branch with the user and obtains approval before committing. Follow the branch and pull request workflow in the README. Specialist assignments confer no authority to commit, push or publish.
 
 ## Resuming work
