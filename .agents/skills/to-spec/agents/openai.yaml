@@ -1,0 +1,5 @@
+interface:
+  display_name: "To Spec"
+  short_description: "Draft a spec from agreed decisions"
+policy:
+  allow_implicit_invocation: false

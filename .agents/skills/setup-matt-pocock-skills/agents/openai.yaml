@@ -1,0 +1,5 @@
+interface:
+  display_name: "Setup Matt Pocock Skills"
+  short_description: "Check the shared HexaSuite skills"
+policy:
+  allow_implicit_invocation: false
