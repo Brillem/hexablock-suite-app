@@ -4,6 +4,12 @@ The team owns the design. Discuss the work with the user in Spanish. Write repos
 
 When coordinating work or resuming a chat, follow the [orchestrator guide](docs/ORCHESTRATOR.md).
 
+## Shared agent skills
+
+The shared skills live in `.agents/skills/`. Use the workflow that matches the current request and role. Skills follow these agreements, the assigned role profile, and the team's approved scope. Skill invocation alone grants no authority to edit the design, publish work, or change the scope.
+
+Start with [setup-matt-pocock-skills](.agents/skills/setup-matt-pocock-skills/SKILL.md) for the workflow list and [CLAUDE.md](CLAUDE.md) for Claude Code setup. These skills adapt Matt Pocock's `skills` v1.3.2 for HexaSuite. [Original project](https://github.com/mattpocock/skills) · [MIT license](.agents/skills/LICENSE)
+
 ## Project references
 
 Resolve the following paths from the root of the game client repository, `hexablock-suite-app`.
@@ -17,7 +23,7 @@ Resolve the following paths from the root of the game client repository, `hexabl
 ## From discussion to commit
 
 1. The coordinator discusses one decision or behavior at a time. Agree on the intended outcome and how the user will review it. Reopen the discussion if the scope changes.
-2. Delegate only the work that needs a specialist. Assign architecture and UML to `designer` and approved code and tests to `implementer`. Share the objective, phase, accepted decisions, relevant excerpts and acceptance criteria.
+2. Delegate only the work that needs a specialist. Assign architecture and standalone UML work to `designer` and approved code and tests to `implementer`. For UML adjustments during implementation, follow the [implementer profile](.codex/agents/implementer.toml). Share the objective, phase, accepted decisions, relevant excerpts and acceptance criteria.
 3. The responsible agent reports the changes, file locations, verification results and open questions. The coordinator checks the delivery against the agreed scope and summarizes the request, decisions, evidence and revisions for the user. The user accepts the result or returns it for discussion.
 4. After the user accepts the work, give `ai_usage_reviewer` the coordinator's summary and supporting evidence. The agent writes the English entry in `AI_USAGE.md` using `docs/references/plantilla de IA.md` and preserving the existing history. Include only evidenced AI errors in the error record. The user reads the entry.
 5. The coordinator proposes a Conventional Commit message in English, agrees on a branch with the user and obtains approval before committing. Follow the branch and pull request workflow in the README. Specialist assignments confer no authority to commit, push or publish.
