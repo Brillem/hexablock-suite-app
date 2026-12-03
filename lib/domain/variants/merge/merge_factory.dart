@@ -18,7 +18,7 @@ import 'merge_resolution.dart';
 import 'merge_score_policy.dart';
 import 'merge_slide_movement.dart';
 
-/// Hexa Merge family: radius-2 board, seeded tiles, one level of undo.
+/// Hexa Merge family: radius-2 board, seeded tiles, one undo and no redo.
 final class MergeFactory
     implements
         IVariantFactory<
@@ -72,7 +72,8 @@ final class MergeFactory
       );
 
   @override
-  History<MergeContext>? createHistory() => History(maxDepth: 1);
+  History<MergeContext>? createHistory() =>
+      History(maxDepth: 1, allowRedo: false);
 
   @override
   IProgressModel<ScoreResult> createProgressModel() => const ScoreProgress();

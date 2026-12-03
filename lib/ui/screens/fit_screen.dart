@@ -90,6 +90,7 @@ class _FitScreenState extends State<FitScreen> {
       title: 'Hexa Fit · Level ${widget.levelId.id}',
       controller: _controller!,
       showUndo: true,
+      showRedo: true,
       victoryMessage: 'Figure complete!',
       nextAction: widget.nextAction,
       stats: (snapshot) => [

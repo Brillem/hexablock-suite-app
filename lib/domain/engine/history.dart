@@ -1,13 +1,15 @@
 /// Memento caretaker: stores context copies without looking inside them.
 final class History<TContext> {
-  /// A null [maxDepth] keeps every snapshot.
-  History({int? maxDepth}) : _maxDepth = maxDepth {
+  /// A null [maxDepth] keeps every snapshot. With [allowRedo] false, undone
+  /// snapshots are dropped and redo is never available.
+  History({int? maxDepth, this._allowRedo = true}) : _maxDepth = maxDepth {
     if (maxDepth != null && maxDepth < 1) {
       throw RangeError.range(maxDepth, 1, null, 'maxDepth');
     }
   }
 
   final int? _maxDepth;
+  final bool _allowRedo;
   final _undoStack = <TContext>[];
   final _redoStack = <TContext>[];
 
@@ -26,7 +28,7 @@ final class History<TContext> {
   /// Returns the previous snapshot and keeps [current] for redo.
   TContext? undo(TContext current) {
     if (!canUndo()) return null;
-    _redoStack.add(current);
+    if (_allowRedo) _redoStack.add(current);
     return _undoStack.removeLast();
   }
 

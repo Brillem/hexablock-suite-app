@@ -42,7 +42,12 @@ final class GameSession<
   @override
   Either<GameError, GameSnapshotDto> undo() => _engine.undo().map(_project);
 
-  GameSnapshotDto _project(TContext context) =>
-      _snapshotOf(context)
-          .withStatus(outcome: _engine.outcome, canUndo: _engine.canUndo);
+  @override
+  Either<GameError, GameSnapshotDto> redo() => _engine.redo().map(_project);
+
+  GameSnapshotDto _project(TContext context) => _snapshotOf(context).withStatus(
+    outcome: _engine.outcome,
+    canUndo: _engine.canUndo,
+    canRedo: _engine.canRedo,
+  );
 }

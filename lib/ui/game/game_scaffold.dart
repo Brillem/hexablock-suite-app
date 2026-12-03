@@ -21,6 +21,7 @@ class GameScaffold extends StatefulWidget {
     required this.board,
     this.bottom,
     this.showUndo = false,
+    this.showRedo = false,
     this.victoryMessage = 'You won!',
     this.defeatMessage = 'No more moves.',
     this.nextAction,
@@ -32,6 +33,7 @@ class GameScaffold extends StatefulWidget {
   final Widget Function(GameSnapshotDto snapshot) board;
   final Widget Function(GameSnapshotDto snapshot)? bottom;
   final bool showUndo;
+  final bool showRedo;
   final String victoryMessage;
   final String defeatMessage;
   final EndAction? nextAction;
@@ -116,6 +118,11 @@ class _GameScaffoldState extends State<GameScaffold> {
     if (mounted) showMoveError(context, error);
   }
 
+  Future<void> _redo() async {
+    final error = await widget.controller.redo();
+    if (mounted) showMoveError(context, error);
+  }
+
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -133,6 +140,14 @@ class _GameScaffoldState extends State<GameScaffold> {
                   icon: const Icon(Icons.undo_rounded),
                   onPressed: snapshot != null && snapshot.canUndo
                       ? _undo
+                      : null,
+                ),
+              if (widget.showRedo)
+                IconButton(
+                  tooltip: 'Redo',
+                  icon: const Icon(Icons.redo_rounded),
+                  onPressed: snapshot != null && snapshot.canRedo
+                      ? _redo
                       : null,
                 ),
               IconButton(
