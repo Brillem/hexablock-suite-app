@@ -1,0 +1,263 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hexablock_suite/adapters/repositories/in_memory_progress_repository.dart';
+import 'package:hexablock_suite/application/dtos/cell_dtos.dart';
+import 'package:hexablock_suite/application/dtos/command_dtos.dart';
+import 'package:hexablock_suite/application/dtos/snapshot_dtos.dart';
+import 'package:hexablock_suite/application/ports/i_command_authorization.dart';
+import 'package:hexablock_suite/domain/core/either.dart';
+import 'package:hexablock_suite/domain/core/game_error.dart';
+import 'package:hexablock_suite/domain/game/game_outcome.dart';
+import 'package:hexablock_suite/domain/game/hexa_modes.dart';
+import 'package:hexablock_suite/domain/game/level_id.dart';
+import 'package:hexablock_suite/domain/progress/progress_entry.dart';
+import 'package:hexablock_suite/infrastructure/hexa_suite_composition.dart';
+
+import '../fakes/denying_authorization.dart';
+import '../fakes/fixed_elapsed_time.dart';
+import '../fakes/in_memory_level_file_source.dart';
+import '../mothers/level_file_mother.dart';
+
+/// Testing API: drives the use cases with the real game core behind them.
+///
+/// Only the outer ports are replaced: level files, progress storage, the
+/// clock and authorization. Tests talk in game terms through this class.
+final class HexaSuiteTestApi {
+  final _progress = InMemoryProgressRepository();
+  final _clock = FixedElapsedTime(0);
+  ICommandAuthorization<UndoMoveCommand>? _undoAuthorization;
+  late final HexaSuiteComposition _suite = HexaSuiteComposition(
+    levelFiles: InMemoryLevelFileSource(
+      levels: {
+        const LevelID(HexaModes.hexaFit, LevelFileMother.fitDominoLevelId):
+            LevelFileMother.fitDominoLevel(),
+        const LevelID(HexaModes.hexaSort, LevelFileMother.sortStarterLevelId):
+            LevelFileMother.sortStarterLevel(),
+      },
+      indexFile: LevelFileMother.index(),
+    ),
+    progress: _progress,
+    elapsedTime: _clock,
+    undoAuthorization: _undoAuthorization,
+  );
+
+  StartGameDto? _started;
+  Object? _startFailure;
+  Either<GameError, GameSnapshotDto>? _lastMove;
+  Object? _undoFailure;
+  GameSnapshotDto? _snapshotBeforeMove;
+  ProgressInfo? _loadedProgress;
+
+  // --- GIVEN ---
+
+  HexaSuiteTestApi givenUndoIsDeniedToThePlayer() {
+    _undoAuthorization = const DenyingAuthorization<UndoMoveCommand>();
+    return this;
+  }
+
+  Future<HexaSuiteTestApi> givenALinesGameInProgress() =>
+      whenFreePlayStarts(HexaModes.hexaLine);
+
+  Future<HexaSuiteTestApi> givenAMergeGameInProgress() =>
+      whenFreePlayStarts(HexaModes.hexaMerge);
+
+  Future<HexaSuiteTestApi> givenTheFitDominoLevelInProgress() =>
+      whenLevelStarts(HexaModes.hexaFit, LevelFileMother.fitDominoLevelId);
+
+  Future<HexaSuiteTestApi> givenAFirstPiecePlacedInTheCenter() async {
+    await whenTheFirstTrayPieceIsPlacedAt('0,0');
+    _snapshot(_lastMove!);
+    return this;
+  }
+
+  // --- WHEN ---
+
+  Future<HexaSuiteTestApi> whenFreePlayStarts(HexaModes mode) =>
+      _start(StartRunCommand<Object>(mode: mode, options: _optionsFor(mode)));
+
+  Future<HexaSuiteTestApi> whenFreePlayStartsWithOptionsOf(
+    HexaModes mode,
+    HexaModes optionsMode,
+  ) => _start(
+    StartRunCommand<Object>(mode: mode, options: _optionsFor(optionsMode)),
+  );
+
+  Future<HexaSuiteTestApi> whenLevelStarts(HexaModes mode, int id) async {
+    try {
+      _started = await _suite.startLevel.execute(
+        StartLevelCommand(levelId: LevelID(mode, id)),
+      );
+    } catch (error) {
+      _startFailure = error;
+    }
+    return this;
+  }
+
+  Future<HexaSuiteTestApi> whenTheFirstTrayPieceIsPlacedAt(String cell) async {
+    final piece = _currentSnapshot.visiblePieces.first;
+    return _move(PlacePieceDto(pieceId: piece.id, anchor: cell));
+  }
+
+  Future<HexaSuiteTestApi> whenAMoveIsSentWithoutAGame() =>
+      _move(const PlacePieceDto(pieceId: 1, anchor: '0,0'));
+
+  Future<HexaSuiteTestApi> whenTheDominoIsPlacedAfterSeconds(int seconds) {
+    _clock.seconds = seconds;
+    return _move(
+      const PlaceFitPieceDto(pieceId: 1, anchor: '0,0', rotationSteps: 0),
+    );
+  }
+
+  /// Slides the first tile, trying each direction until one changes the board.
+  Future<HexaSuiteTestApi> whenATileSlides() async {
+    final origin = _currentSnapshot.board.filledCells.keys.first;
+    for (final direction in const [
+      '1,0',
+      '0,1',
+      '-1,1',
+      '-1,0',
+      '0,-1',
+      '1,-1',
+    ]) {
+      await _move(SlideTileDto(origin: origin, direction: direction));
+      if (_lastMove!.isRight) return this;
+    }
+    fail('No slide changed the board from $origin');
+  }
+
+  Future<HexaSuiteTestApi> whenThePlayerUndoes() async {
+    try {
+      _lastMove = await _suite.undoMove.execute(const UndoMoveCommand());
+    } catch (error) {
+      _undoFailure = error;
+    }
+    return this;
+  }
+
+  Future<HexaSuiteTestApi> whenProgressIsLoaded(HexaModes mode) async {
+    _loadedProgress = await _suite.loadProgress.execute(mode);
+    return this;
+  }
+
+  // --- THEN ---
+
+  void thenTheBoardHasCellsAndFilledCells(int cells, int filled) {
+    expect(_started!.snapshot.board.positions, hasLength(cells));
+    expect(_started!.snapshot.board.filledCells, hasLength(filled));
+  }
+
+  void thenTheTrayOffers(int pieces) {
+    expect(_currentSnapshot.visiblePieces, hasLength(pieces));
+  }
+
+  void thenTheGameIsPlayingWithScore(int score) {
+    expect(_currentSnapshot.outcome, GameOutcome.playing);
+    expect(_currentSnapshot.score, score);
+  }
+
+  void thenTheStartIsRejected() {
+    expect(_started, isNull);
+    expect(_startFailure, isNotNull);
+  }
+
+  void thenTheLevelStartsAs(HexaModes mode, int id) {
+    expect(_started!.mode, mode);
+    expect(_started!.levelId, LevelID(mode, id));
+  }
+
+  void thenCellHoldsAStackOf(String cell, List<String> colors) {
+    final value = _started!.snapshot.board.filledCells[cell]!;
+    expect(value.kind, CellValueKind.stack);
+    expect((value.details as StackCellDetailsDto).colors, colors);
+  }
+
+  void thenTheMoveIsAcceptedCoveringCells(int cells) {
+    final snapshot = _snapshot(_lastMove!);
+    expect(snapshot.board.filledCells, hasLength(cells));
+    expect(snapshot.moves, 1);
+  }
+
+  void thenTheMoveIsRejectedWith(String message) {
+    _lastMove!.fold(
+      (error) => expect(error.message, message),
+      (_) => fail('Expected the move to be rejected'),
+    );
+  }
+
+  void thenTheBoardIsUnchanged() {
+    expect(
+      _currentSnapshot.board.filledCells.keys,
+      _snapshotBeforeMove!.board.filledCells.keys,
+    );
+  }
+
+  void thenTheLevelIsWonWithScore(int score) {
+    final snapshot = _snapshot(_lastMove!);
+    expect(snapshot.outcome, GameOutcome.victory);
+    expect(snapshot.score, score);
+    expect(snapshot.visiblePieces, isEmpty);
+  }
+
+  void thenTheBoardMatchesTheStart() {
+    final restored = _snapshot(_lastMove!);
+    expect(
+      restored.board.filledCells.keys,
+      _started!.snapshot.board.filledCells.keys,
+    );
+    expect(restored.moves, 0);
+    expect(restored.canUndo, isFalse);
+  }
+
+  void thenUndoIsDenied() {
+    expect(_undoFailure, isA<StateError>());
+  }
+
+  void thenTheStoredProgressIsAFitRating(int stars) {
+    final entry = _loadedProgress!.entries.single as LevelRated;
+    expect(entry.levelId, const LevelID(HexaModes.hexaFit, 1));
+    expect(entry.stars, stars);
+  }
+
+  void thenNoProgressIsStored() {
+    expect(_loadedProgress!.entries, isEmpty);
+  }
+
+  // --- Support ---
+
+  GameSnapshotDto get _currentSnapshot =>
+      _lastMove?.fold((_) => null, (s) => s) ??
+      _snapshotBeforeMove ??
+      _started!.snapshot;
+
+  Future<HexaSuiteTestApi> _start(StartRunCommand<Object> command) async {
+    try {
+      _started = await _suite.startRun.execute(command);
+    } catch (error) {
+      _startFailure = error;
+    }
+    return this;
+  }
+
+  Future<HexaSuiteTestApi> _move(Object details) async {
+    _snapshotBeforeMove = _currentSnapshotOrNull;
+    _lastMove = await _suite.applyMove.execute(
+      ApplyMoveCommand<Object>(details: details),
+    );
+    return this;
+  }
+
+  GameSnapshotDto? get _currentSnapshotOrNull =>
+      _lastMove?.fold((_) => null, (s) => s) ??
+      _snapshotBeforeMove ??
+      _started?.snapshot;
+
+  GameSnapshotDto _snapshot(Either<GameError, GameSnapshotDto> result) =>
+      result.fold((error) => fail('Expected success, got $error'), (s) {
+        _snapshotBeforeMove = s;
+        return s;
+      });
+
+  static Object _optionsFor(HexaModes mode) => switch (mode) {
+    HexaModes.hexaMerge => const MergeOptionsDto(seed: 11, targetValue: 2048),
+    _ => const LinesOptionsDto(seed: 42),
+  };
+}
