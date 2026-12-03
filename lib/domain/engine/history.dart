@@ -25,7 +25,7 @@ final class History<TContext> {
     _redoStack.clear();
   }
 
-  /// Returns the previous snapshot and keeps [current] for redo.
+  /// Returns the previous snapshot and keeps [current] for redo when allowed.
   TContext? undo(TContext current) {
     if (!canUndo()) return null;
     if (_allowRedo) _redoStack.add(current);
