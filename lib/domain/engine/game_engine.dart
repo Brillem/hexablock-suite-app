@@ -52,6 +52,8 @@ final class GameEngine<
 
   bool get canUndo => _history?.canUndo() ?? false;
 
+  bool get canRedo => _history?.canRedo() ?? false;
+
   /// Validates, applies, resolves and scores one move, then evaluates the end.
   Either<GameError, TContext> applyMovement(TMove move) {
     final admitting = _state;
@@ -92,12 +94,17 @@ final class GameEngine<
     return Right(currentContext);
   }
 
-  bool redo() {
-    if (_state is ResolvingState || _state is PausedState) return false;
+  /// Restores the context undone last, re-evaluating the outcome.
+  Either<GameError, TContext> redo() {
+    if (_state is ResolvingState || _state is PausedState) {
+      return const Left(GameError('Redo is not available now'));
+    }
     final next = _history?.redo(_currentContext);
-    if (next == null) return false;
+    if (next == null) {
+      return const Left(GameError('There is no move to redo'));
+    }
     _confirm(next);
-    return true;
+    return Right(currentContext);
   }
 
   TurnStepResult<TContext> checkResolution() =>

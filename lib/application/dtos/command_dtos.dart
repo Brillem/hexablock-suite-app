@@ -35,6 +35,10 @@ final class UndoMoveCommand {
   const UndoMoveCommand();
 }
 
+final class RedoMoveCommand {
+  const RedoMoveCommand();
+}
+
 final class LinesOptionsDto {
   const LinesOptionsDto({required this.seed});
 

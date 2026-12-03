@@ -7,6 +7,8 @@ abstract interface class IGameSession {
   Either<GameError, GameSnapshotDto> apply(Object details);
 
   Either<GameError, GameSnapshotDto> undo();
+
+  Either<GameError, GameSnapshotDto> redo();
 }
 
 /// Holds the single game in progress.

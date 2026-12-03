@@ -19,6 +19,7 @@ import '../application/use_cases/load_progress_use_case.dart';
 import '../application/use_cases/save_progress_use_case.dart';
 import '../application/use_cases/start_level_use_case.dart';
 import '../application/use_cases/start_run_use_case.dart';
+import '../application/use_cases/redo_move_use_case.dart';
 import '../application/use_cases/undo_move_use_case.dart';
 import '../domain/core/either.dart';
 import '../domain/core/game_error.dart';
@@ -121,6 +122,7 @@ final class HexaSuiteComposition {
         UndoMoveUseCase(session),
         undoAuthorization ?? _AllowUndo(),
       ),
+      redoMove: RedoMoveUseCase(session),
       loadProgress: LoadProgressUseCase(progress),
       levels: levels,
     );
@@ -131,6 +133,7 @@ final class HexaSuiteComposition {
     required this.startLevel,
     required this.applyMove,
     required this.undoMove,
+    required this.redoMove,
     required this.loadProgress,
     required this.levels,
   });
@@ -144,6 +147,8 @@ final class HexaSuiteComposition {
   applyMove;
   final ICommandHandler<UndoMoveCommand, Either<GameError, GameSnapshotDto>>
   undoMove;
+  final ICommandHandler<RedoMoveCommand, Either<GameError, GameSnapshotDto>>
+  redoMove;
   final LoadProgressUseCase loadProgress;
 
   /// Lists the bundled levels of Fit and Sort.

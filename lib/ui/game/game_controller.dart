@@ -43,6 +43,10 @@ class GameController extends ChangeNotifier {
   Future<String?> undo() =>
       _run(() => _suite.undoMove.execute(const UndoMoveCommand()));
 
+  /// Redoes the move undone last. Returns the error message of a rejection.
+  Future<String?> redo() =>
+      _run(() => _suite.redoMove.execute(const RedoMoveCommand()));
+
   Future<String?> _run(
     Future<Either<GameError, GameSnapshotDto>> Function() action,
   ) async {
