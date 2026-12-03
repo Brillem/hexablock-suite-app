@@ -38,12 +38,11 @@ final class BoardBuilder<TCellValue> implements IBuilder<TCellValue> {
     final generated = Map<Coordinate, TCellValue>.of(
       source.generate(cells, seed),
     );
-    for (final coord in generated.keys) {
-      _requirePosition(coord);
+    for (final entry in generated.entries) {
+      _requirePosition(entry.key);
+      // Values set explicitly with setInitialValue take precedence.
+      _initialValues.putIfAbsent(entry.key, () => entry.value);
     }
-    _initialValues
-      ..clear()
-      ..addAll(generated);
     return this;
   }
 
