@@ -1,0 +1,87 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+
+import '../../application/dtos/command_dtos.dart';
+import '../../application/dtos/snapshot_dtos.dart';
+import '../../domain/game/hexa_modes.dart';
+import '../../domain/game/level_id.dart';
+import 'fit_screen.dart';
+import 'merge_screen.dart';
+import 'tray_game_screen.dart';
+
+/// Builds the screen of each variant, so navigation stays in one place.
+abstract final class GameRoutes {
+  static Widget lines() => TrayGameScreen(
+    title: 'Hexa Lines',
+    defeatMessage: 'No piece fits on the board.',
+    start: (suite) => suite.startRun.execute(
+      StartRunCommand<Object>(
+        mode: HexaModes.hexaLine,
+        options: LinesOptionsDto(seed: math.Random().nextInt(1 << 31)),
+      ),
+    ),
+    stats: (snapshot) => [
+      (label: 'Score', value: '${snapshot.score}', icon: Icons.star_rounded),
+      (
+        label: 'Streak',
+        value: switch (snapshot.variant.details) {
+          LinesStateDetailsDto(:final streak) => '$streak',
+          _ => '0',
+        },
+        icon: Icons.local_fire_department_rounded,
+      ),
+      (label: 'Moves', value: '${snapshot.moves}', icon: Icons.touch_app),
+    ],
+  );
+
+  static Widget merge() => const MergeScreen();
+
+  /// The screen of level [index] in [levels], with a "Next level" action.
+  static Widget level(List<LevelID> levels, int index) {
+    final levelId = levels[index];
+    final next = index + 1 < levels.length
+        ? (
+            label: 'Next level',
+            onPressed: (BuildContext context) => Navigator.of(context)
+                .pushReplacement(
+                  MaterialPageRoute<void>(
+                    builder: (_) => level(levels, index + 1),
+                  ),
+                ),
+          )
+        : null;
+    return switch (levelId.mode) {
+      HexaModes.hexaFit => FitScreen(
+        key: ValueKey(levelId.key),
+        levelId: levelId,
+        nextAction: next,
+      ),
+      _ => TrayGameScreen(
+        key: ValueKey(levelId.key),
+        title: 'Hexa Sort · Level ${levelId.id}',
+        victoryMessage: 'All goals cleared!',
+        nextAction: next,
+        start: (suite) =>
+            suite.startLevel.execute(StartLevelCommand(levelId: levelId)),
+        stats: (snapshot) => [
+          (
+            label: 'Goals',
+            value: switch (snapshot.variant.details) {
+              SortStateDetailsDto(:final goalsDone, :final goalsTarget) =>
+                '$goalsDone / $goalsTarget',
+              _ => '-',
+            },
+            icon: Icons.flag_rounded,
+          ),
+          (
+            label: 'Score',
+            value: '${snapshot.score}',
+            icon: Icons.star_rounded,
+          ),
+          (label: 'Moves', value: '${snapshot.moves}', icon: Icons.touch_app),
+        ],
+      ),
+    };
+  }
+}
