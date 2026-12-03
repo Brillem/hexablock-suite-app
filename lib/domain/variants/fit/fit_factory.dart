@@ -15,13 +15,17 @@ import 'fit_context.dart';
 import 'fit_level.dart';
 import 'fit_resolution.dart';
 import 'fit_score_policy.dart';
+import 'i_elapsed_time.dart';
 
 /// Hexa Fit family: designed figures, rotating pieces, unlimited undo.
 final class FitFactory
     implements IVariantFactory<int, FitContext, FitLevel, FitResult, FitMove> {
-  const FitFactory(this.geometry);
+  const FitFactory(this.geometry, {this.elapsedTime = const NoElapsedTime()});
 
   final IGeometry geometry;
+
+  /// Measures each attempt; restarted whenever a level starts.
+  final IElapsedTime elapsedTime;
 
   @override
   IBoard<int> createBoard(FitLevel level) {
@@ -44,14 +48,20 @@ final class FitFactory
       );
 
   @override
-  GameRules<int, FitContext, FitMove> createRules(FitLevel level) => GameRules(
-    movement: DragAndReplaceMovement(Rotate(geometry)),
-    resolutionModel: const FitResolution(),
-    scorePolicy: FitScorePolicy(
-      maxMoves: level.maxMoves,
-      maxTimeSeconds: level.maxTimeSeconds,
-    ),
-  );
+  GameRules<int, FitContext, FitMove> createRules(FitLevel level) {
+    elapsedTime.start();
+    return GameRules(
+      movement: DragAndReplaceMovement(
+        Rotate(geometry),
+        elapsedTime: elapsedTime,
+      ),
+      resolutionModel: const FitResolution(),
+      scorePolicy: FitScorePolicy(
+        maxMoves: level.maxMoves,
+        maxTimeSeconds: level.maxTimeSeconds,
+      ),
+    );
+  }
 
   /// The pieces come with the level, so Fit needs no piece source.
   @override

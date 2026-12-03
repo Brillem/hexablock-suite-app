@@ -1,0 +1,156 @@
+import '../adapters/levels/i_level_file_source.dart';
+import '../adapters/levels/json_level_repository.dart';
+import '../adapters/mappers/fit_mappers.dart';
+import '../adapters/mappers/lines_mappers.dart';
+import '../adapters/mappers/merge_mappers.dart';
+import '../adapters/mappers/sort_mappers.dart';
+import '../application/aspects/authorized_command_handler.dart';
+import '../application/dtos/command_dtos.dart';
+import '../application/dtos/level_dtos.dart';
+import '../application/dtos/snapshot_dtos.dart';
+import '../application/ports/i_command_authorization.dart';
+import '../application/ports/i_command_handler.dart';
+import '../application/ports/i_progress_repository.dart';
+import '../application/session/game_module.dart';
+import '../application/session/game_module_registry.dart';
+import '../application/session/in_memory_active_game_session.dart';
+import '../application/use_cases/apply_move_use_case.dart';
+import '../application/use_cases/load_progress_use_case.dart';
+import '../application/use_cases/save_progress_use_case.dart';
+import '../application/use_cases/start_level_use_case.dart';
+import '../application/use_cases/start_run_use_case.dart';
+import '../application/use_cases/undo_move_use_case.dart';
+import '../domain/core/either.dart';
+import '../domain/core/game_error.dart';
+import '../domain/game/hexa_modes.dart';
+import '../domain/geometry/hex_geometry.dart';
+import '../domain/geometry/i_geometry.dart';
+import '../domain/variants/fit/fit_factory.dart';
+import '../domain/variants/fit/i_elapsed_time.dart';
+import '../domain/variants/lines/lines_factory.dart';
+import '../domain/variants/merge/merge_factory.dart';
+import '../domain/variants/sort/sort_factory.dart';
+
+/// Composition root: wires every variant, use case and adapter once.
+///
+/// Adding a variant means registering one more module here.
+final class HexaSuiteComposition {
+  factory HexaSuiteComposition({
+    required ILevelFileSource levelFiles,
+    required IProgressRepository progress,
+    IElapsedTime elapsedTime = const NoElapsedTime(),
+    ICommandAuthorization<UndoMoveCommand>? undoAuthorization,
+    IGeometry geometry = const HexGeometry(),
+  }) {
+    final session = InMemoryActiveGameSession();
+    final levels = JsonLevelRepository(levelFiles);
+
+    final lines = LinesFactory(geometry);
+    final merge = MergeFactory(geometry);
+    final sort = SortFactory(geometry);
+    final fit = FitFactory(geometry, elapsedTime: elapsedTime);
+
+    final registry = GameModuleRegistry({
+      HexaModes.hexaLine: (
+        GameStartKind.run,
+        RegisteredGameModule<LinesOptionsDto>(
+          GameModule(
+            factory: lines,
+            mapper: LinesMappers.start,
+            moves: LinesMappers.moves,
+            activeSession: session,
+            saveProgress: SaveProgressUseCase(
+              lines.createProgressModel(),
+              progress,
+            ),
+          ).start,
+        ),
+      ),
+      HexaModes.hexaMerge: (
+        GameStartKind.run,
+        RegisteredGameModule<MergeOptionsDto>(
+          GameModule(
+            factory: merge,
+            mapper: MergeMappers.start,
+            moves: MergeMappers.moves(geometry),
+            activeSession: session,
+            saveProgress: SaveProgressUseCase(
+              merge.createProgressModel(),
+              progress,
+            ),
+          ).start,
+        ),
+      ),
+      HexaModes.hexaSort: (
+        GameStartKind.level,
+        RegisteredGameModule<LevelDto<SortLevelDetailsDto>>(
+          GameModule(
+            factory: sort,
+            mapper: SortMappers.start,
+            moves: SortMappers.moves,
+            activeSession: session,
+            saveProgress: SaveProgressUseCase(
+              sort.createProgressModel(),
+              progress,
+            ),
+          ).start,
+        ),
+      ),
+      HexaModes.hexaFit: (
+        GameStartKind.level,
+        RegisteredGameModule<LevelDto<FitLevelDetailsDto>>(
+          GameModule(
+            factory: fit,
+            mapper: FitMappers.start,
+            moves: FitMappers.moves,
+            activeSession: session,
+            saveProgress: SaveProgressUseCase(
+              fit.createProgressModel(),
+              progress,
+            ),
+          ).start,
+        ),
+      ),
+    });
+
+    return HexaSuiteComposition._(
+      startRun: StartRunUseCase(registry),
+      startLevel: StartLevelUseCase(levels, registry),
+      applyMove: ApplyMoveUseCase(session),
+      undoMove: AuthorizedCommandHandler(
+        UndoMoveUseCase(session),
+        undoAuthorization ?? _AllowUndo(),
+      ),
+      loadProgress: LoadProgressUseCase(progress),
+      levels: levels,
+    );
+  }
+
+  HexaSuiteComposition._({
+    required this.startRun,
+    required this.startLevel,
+    required this.applyMove,
+    required this.undoMove,
+    required this.loadProgress,
+    required this.levels,
+  });
+
+  final ICommandHandler<StartRunCommand<Object>, StartGameDto> startRun;
+  final ICommandHandler<StartLevelCommand, StartGameDto> startLevel;
+  final ICommandHandler<
+    ApplyMoveCommand<Object>,
+    Either<GameError, GameSnapshotDto>
+  >
+  applyMove;
+  final ICommandHandler<UndoMoveCommand, Either<GameError, GameSnapshotDto>>
+  undoMove;
+  final LoadProgressUseCase loadProgress;
+
+  /// Lists the bundled levels of Fit and Sort.
+  final JsonLevelRepository levels;
+}
+
+final class _AllowUndo implements ICommandAuthorization<UndoMoveCommand> {
+  @override
+  Future<void> authorize(UndoMoveCommand command) async {}
+}
