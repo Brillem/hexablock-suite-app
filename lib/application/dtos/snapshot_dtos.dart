@@ -1,0 +1,90 @@
+import '../../domain/game/game_outcome.dart';
+import '../../domain/game/hexa_modes.dart';
+import '../../domain/game/level_id.dart';
+import 'board_dtos.dart';
+
+/// Variant-specific values, with exactly one details DTO.
+final class VariantStateDto<TVariantDetails> {
+  const VariantStateDto({required this.details});
+
+  final TVariantDetails details;
+}
+
+final class LinesStateDetailsDto {
+  const LinesStateDetailsDto({required this.streak});
+
+  final int streak;
+}
+
+final class MergeStateDetailsDto {
+  const MergeStateDetailsDto({required this.targetValue});
+
+  final int targetValue;
+}
+
+final class FitStateDetailsDto {
+  const FitStateDetailsDto({required this.elapsedTime});
+
+  final int elapsedTime;
+}
+
+final class SortStateDetailsDto {
+  const SortStateDetailsDto({
+    required this.goalsDone,
+    required this.goalsTarget,
+  });
+
+  final int goalsDone;
+  final int goalsTarget;
+}
+
+/// What the screen needs to draw the game after a start or a move.
+final class GameSnapshotDto {
+  GameSnapshotDto({
+    required this.board,
+    required this.score,
+    required this.moves,
+    required Iterable<PieceDto> visiblePieces,
+    required this.variant,
+    this.outcome = GameOutcome.playing,
+    this.canUndo = false,
+  }) : visiblePieces = List.unmodifiable(visiblePieces);
+
+  final BoardDto board;
+  final int score;
+  final int moves;
+  final List<PieceDto> visiblePieces;
+  final VariantStateDto<Object> variant;
+
+  /// Whether the game continues, was won or was lost.
+  final GameOutcome outcome;
+
+  /// Whether the variant has a move to undo.
+  final bool canUndo;
+
+  GameSnapshotDto withStatus({
+    required GameOutcome outcome,
+    required bool canUndo,
+  }) => GameSnapshotDto(
+    board: board,
+    score: score,
+    moves: moves,
+    visiblePieces: visiblePieces,
+    variant: variant,
+    outcome: outcome,
+    canUndo: canUndo,
+  );
+}
+
+/// The result of starting a game.
+final class StartGameDto {
+  const StartGameDto({
+    required this.mode,
+    required this.snapshot,
+    this.levelId,
+  });
+
+  final HexaModes mode;
+  final LevelID? levelId;
+  final GameSnapshotDto snapshot;
+}
