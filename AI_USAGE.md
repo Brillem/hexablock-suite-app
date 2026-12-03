@@ -168,6 +168,15 @@ AI-assisted.
 - **Verification and limitations:** XML validation covered both pages, handler realizations, state guard values, layout, references, and all 141 fixed-white connectors with 30 pt end markers on the complete page. The placement and undo blocks were also reviewed in draw.io. These changes document UML contracts only. Typed mapper strategies were discussed and remain a proposal. The current movement mapper accepts `Object`. The source of elapsed time in Fit and recovery after closing a game remain open.
 - **Lesson:** The Fit example of placing A and B, removing A, and undoing that removal clarified the two operations. Removal changes occupancy for the selected piece and leaves B placed. Undo restores the whole prior context with both pieces placed. Deriving the tray from the catalog and the board keeps availability consistent when restoring that context.
 
+### 15. Remove RunID from the progress design
+
+- **Date / commit:** 2026-12-02. Commit pending on `docs/remove-run-id`.
+- **Task, tool and model:** The user asked Claude Code (Claude Opus 5.5) whether `RunID` was still needed after the backend progress contract was agreed, and then to remove it from `docs/Solución HexaSuite.drawio`.
+- **Prompt (faithful English paraphrase):** The startup design does not match the backend contracts. Do you think `RunID` can still be removed? Remove it; I will tell my teammate afterwards.
+- **Analysis:** `RunID` appeared only as a `GameContext` field, its own class with a note explaining that it distinguishes runs when saving Lines or Merge, and the `runId` parameter of `IProgressRepository.save` and `SaveProgressUseCase.execute`. No startup, move or undo element used it. The backend contract keeps one progress record per player and game and merges each entry by best result, which makes uploads idempotent and removes the need to tell runs apart.
+- **Result:** Both pages drop the `runID` field, the `RunID` class, its note and the two composition connectors. `save` and `execute` now take `mode: HexaModes`, matching `load`. `playerId` remains pending a separate decision.
+- **Verification and limitations:** A raw-XML script removed the six cells by id and preserved every other id. The file parses as XML, no `RunID` reference remains, and no connector points to a missing cell. The teammate who introduced `RunID` has not yet confirmed the removal.
+
 ## Critical evaluation
 
 - **Approximate share of AI-assisted code:** _TODO_
