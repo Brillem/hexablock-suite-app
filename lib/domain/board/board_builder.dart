@@ -13,6 +13,7 @@ final class BoardBuilder<TCellValue> implements IBuilder<TCellValue> {
   final TCellValue Function(TCellValue value) _copyCellValue;
   final _positions = <Coordinate>{};
   final _initialValues = <Coordinate, TCellValue>{};
+  final _explicitCells = <Coordinate>{};
 
   BoardBuilder<TCellValue> withRadius(Coordinate center, int radius) {
     _positions.addAll(_geometry.getCellsInRadius(center, radius));
@@ -27,6 +28,7 @@ final class BoardBuilder<TCellValue> implements IBuilder<TCellValue> {
   BoardBuilder<TCellValue> setInitialValue(Coordinate coord, TCellValue value) {
     _requirePosition(coord);
     _initialValues[coord] = value;
+    _explicitCells.add(coord);
     return this;
   }
 
@@ -38,10 +40,14 @@ final class BoardBuilder<TCellValue> implements IBuilder<TCellValue> {
     final generated = Map<Coordinate, TCellValue>.of(
       source.generate(cells, seed),
     );
+    // The latest generation replaces earlier generated values, while values
+    // set explicitly with setInitialValue always take precedence.
+    _initialValues.removeWhere((coord, _) => !_explicitCells.contains(coord));
     for (final entry in generated.entries) {
       _requirePosition(entry.key);
-      // Values set explicitly with setInitialValue take precedence.
-      _initialValues.putIfAbsent(entry.key, () => entry.value);
+      if (!_explicitCells.contains(entry.key)) {
+        _initialValues[entry.key] = entry.value;
+      }
     }
     return this;
   }
