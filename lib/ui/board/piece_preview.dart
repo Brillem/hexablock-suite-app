@@ -79,7 +79,12 @@ class _PiecePreviewState extends State<PiecePreview> {
   );
 
   /// The piece at board scale, moved so the held cell sits on the pointer.
-  Widget _feedback() {
+  ///
+  /// Built when the drag starts, so it reads the board scale of that moment,
+  /// not the one from the tray's last build.
+  Widget _feedback() => Builder(builder: (_) => _feedbackNow());
+
+  Widget _feedbackNow() {
     final bounds = HexLayout.bounds(widget.components);
     final boardScale = widget.dragScale?.value ?? 0;
     final scale = boardScale > 0
