@@ -48,6 +48,7 @@ final class GameSnapshotDto {
     required this.variant,
     this.outcome = GameOutcome.playing,
     this.canUndo = false,
+    this.canRedo = false,
   }) : visiblePieces = List.unmodifiable(visiblePieces);
 
   final BoardDto board;
@@ -62,9 +63,13 @@ final class GameSnapshotDto {
   /// Whether the variant has a move to undo.
   final bool canUndo;
 
+  /// Whether the variant has an undone move to redo.
+  final bool canRedo;
+
   GameSnapshotDto withStatus({
     required GameOutcome outcome,
     required bool canUndo,
+    required bool canRedo,
   }) => GameSnapshotDto(
     board: board,
     score: score,
@@ -73,6 +78,7 @@ final class GameSnapshotDto {
     variant: variant,
     outcome: outcome,
     canUndo: canUndo,
+    canRedo: canRedo,
   );
 }
 

@@ -30,6 +30,8 @@ final class HexaSuiteTestApi {
       levels: {
         const LevelID(HexaModes.hexaFit, LevelFileMother.fitDominoLevelId):
             LevelFileMother.fitDominoLevel(),
+        const LevelID(HexaModes.hexaFit, LevelFileMother.fitTwoDominoLevelId):
+            LevelFileMother.fitTwoDominoLevel(),
         const LevelID(HexaModes.hexaSort, LevelFileMother.sortStarterLevelId):
             LevelFileMother.sortStarterLevel(),
       },
@@ -62,6 +64,9 @@ final class HexaSuiteTestApi {
 
   Future<HexaSuiteTestApi> givenTheFitDominoLevelInProgress() =>
       whenLevelStarts(HexaModes.hexaFit, LevelFileMother.fitDominoLevelId);
+
+  Future<HexaSuiteTestApi> givenTheFitTwoDominoLevelInProgress() =>
+      whenLevelStarts(HexaModes.hexaFit, LevelFileMother.fitTwoDominoLevelId);
 
   Future<HexaSuiteTestApi> givenAFirstPiecePlacedInTheCenter() async {
     await whenTheFirstTrayPieceIsPlacedAt('0,0');
@@ -130,6 +135,15 @@ final class HexaSuiteTestApi {
     } catch (error) {
       _undoFailure = error;
     }
+    return this;
+  }
+
+  Future<HexaSuiteTestApi> whenTheFirstDominoIsPlacedAtTheStart() => _move(
+    const PlaceFitPieceDto(pieceId: 1, anchor: '0,0', rotationSteps: 0),
+  );
+
+  Future<HexaSuiteTestApi> whenThePlayerRedoes() async {
+    _lastMove = await _suite.redoMove.execute(const RedoMoveCommand());
     return this;
   }
 
@@ -205,6 +219,15 @@ final class HexaSuiteTestApi {
     );
     expect(restored.moves, 0);
     expect(restored.canUndo, isFalse);
+  }
+
+  void thenTheUndoneMoveIsBackCoveringCells(int cells) {
+    final snapshot = _snapshot(_lastMove!);
+    expect(snapshot.board.filledCells, hasLength(cells));
+    expect(snapshot.moves, 1);
+    expect(snapshot.outcome, GameOutcome.playing);
+    expect(snapshot.canUndo, isTrue);
+    expect(snapshot.canRedo, isFalse);
   }
 
   void thenUndoIsDenied() {
