@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hexablock_suite/adapters/repositories/in_memory_progress_repository.dart';
 import 'package:hexablock_suite/application/dtos/cell_dtos.dart';
 import 'package:hexablock_suite/application/dtos/command_dtos.dart';
+import 'package:hexablock_suite/application/dtos/level_dtos.dart';
 import 'package:hexablock_suite/application/dtos/snapshot_dtos.dart';
 import 'package:hexablock_suite/application/ports/i_command_authorization.dart';
 import 'package:hexablock_suite/domain/core/either.dart';
@@ -48,6 +49,7 @@ final class HexaSuiteTestApi {
   Object? _undoFailure;
   GameSnapshotDto? _snapshotBeforeMove;
   ProgressInfo? _loadedProgress;
+  List<LevelEntryDto>? _listedLevels;
 
   // --- GIVEN ---
 
@@ -147,6 +149,11 @@ final class HexaSuiteTestApi {
     return this;
   }
 
+  Future<HexaSuiteTestApi> whenTheLevelsAreListed(HexaModes mode) async {
+    _listedLevels = await _suite.listLevels.execute(mode);
+    return this;
+  }
+
   Future<HexaSuiteTestApi> whenProgressIsLoaded(HexaModes mode) async {
     _loadedProgress = await _suite.loadProgress.execute(mode);
     return this;
@@ -238,6 +245,19 @@ final class HexaSuiteTestApi {
     final entry = _loadedProgress!.entries.single as LevelRated;
     expect(entry.levelId, const LevelID(HexaModes.hexaFit, 1));
     expect(entry.stars, stars);
+  }
+
+  void thenOnlyTheFirstLevelIsOpen() {
+    expect([for (final level in _listedLevels!) level.locked], [false, true]);
+    expect(_listedLevels!.any((level) => level.completed), isFalse);
+  }
+
+  void thenTheFirstLevelIsDoneWithStarsAndTheNextIsOpen(int stars) {
+    final [first, second] = _listedLevels!;
+    expect(first.completed, isTrue);
+    expect(first.stars, stars);
+    expect(second.locked, isFalse);
+    expect(second.completed, isFalse);
   }
 
   void thenNoProgressIsStored() {

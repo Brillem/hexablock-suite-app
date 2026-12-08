@@ -39,3 +39,22 @@ final class SortLevelDetailsDto {
   final int seed;
   final List<String> colors;
 }
+
+/// One level of a level-based mode as the level selection shows it.
+final class LevelEntryDto {
+  const LevelEntryDto({
+    required this.levelId,
+    required this.locked,
+    required this.completed,
+    this.stars,
+  });
+
+  final LevelID levelId;
+
+  /// Whether the player must complete the previous level first.
+  final bool locked;
+  final bool completed;
+
+  /// The best Fit rating, or null for modes without stars.
+  final int? stars;
+}
