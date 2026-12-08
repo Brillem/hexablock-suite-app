@@ -35,6 +35,7 @@ final class JsonLevelRepository implements ILevelRepository {
   }
 
   /// The level IDs of [mode] in play order.
+  @override
   Future<List<LevelID>> listLevels(HexaModes mode) async {
     final index = jsonDecode(await _source.readIndex()) as Map<String, Object?>;
     final ids = (index[LevelJson.gameIdOf(mode)] as List<Object?>? ?? const []);

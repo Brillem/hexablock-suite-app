@@ -15,6 +15,7 @@ import '../application/session/game_module.dart';
 import '../application/session/game_module_registry.dart';
 import '../application/session/in_memory_active_game_session.dart';
 import '../application/use_cases/apply_move_use_case.dart';
+import '../application/use_cases/list_levels_use_case.dart';
 import '../application/use_cases/load_progress_use_case.dart';
 import '../application/use_cases/save_progress_use_case.dart';
 import '../application/use_cases/start_level_use_case.dart';
@@ -124,7 +125,7 @@ final class HexaSuiteComposition {
       ),
       redoMove: RedoMoveUseCase(session),
       loadProgress: LoadProgressUseCase(progress),
-      levels: levels,
+      listLevels: ListLevelsUseCase(levels, progress),
     );
   }
 
@@ -135,7 +136,7 @@ final class HexaSuiteComposition {
     required this.undoMove,
     required this.redoMove,
     required this.loadProgress,
-    required this.levels,
+    required this.listLevels,
   });
 
   final ICommandHandler<StartRunCommand<Object>, StartGameDto> startRun;
@@ -151,8 +152,8 @@ final class HexaSuiteComposition {
   redoMove;
   final LoadProgressUseCase loadProgress;
 
-  /// Lists the bundled levels of Fit and Sort.
-  final JsonLevelRepository levels;
+  /// Lists the levels of Fit and Sort with lock and progress state.
+  final ListLevelsUseCase listLevels;
 }
 
 final class _AllowUndo implements ICommandAuthorization<UndoMoveCommand> {
