@@ -8,7 +8,20 @@ import 'hex_layout.dart';
 /// The one hex board used by every screen and by the tray previews.
 ///
 /// It scales the [positions] to fit the available space and reports taps,
-/// swipes and hovers as `q,r` cell keys.
+/// swipes and hovers as `q,r` cell keys. With [onDropCell] it is also a drag
+/// target for [HexPieceDrag] tray pieces: while a piece is dragged over it,
+/// the anchor it would land on is reported as the hover, which also works on
+/// touch screens.
+/// What a dragged tray piece carries: its [id] and the relative cell held
+/// under the finger, so the board can turn the cell under the finger into
+/// the piece anchor.
+final class HexPieceDrag {
+  const HexPieceDrag(this.id, this.grabbed);
+
+  final Object id;
+  final String grabbed;
+}
+
 class HexBoard extends StatefulWidget {
   const HexBoard({
     super.key,
@@ -17,11 +30,16 @@ class HexBoard extends StatefulWidget {
     this.highlighted = const {},
     this.ghost = const {},
     this.drawEmpty = true,
-    this.gap = 0.06,
+    this.gap = defaultGap,
     this.onTapCell,
     this.onSwipeCell,
     this.onHoverCell,
+    this.onDropCell,
+    this.cellScale,
   });
+
+  /// The gap game boards use, which dragged pieces copy.
+  static const double defaultGap = 0.06;
 
   final List<String> positions;
   final Map<String, CellVisual> cells;
@@ -44,6 +62,14 @@ class HexBoard extends StatefulWidget {
   final void Function(String origin, String direction)? onSwipeCell;
   final ValueChanged<String?>? onHoverCell;
 
+  /// The anchor where a dragged tray piece is dropped: the cell under the
+  /// finger minus the piece cell held there. It may lie off the board.
+  final ValueChanged<String>? onDropCell;
+
+  /// Receives the board's pixels per hex radius, so dragged pieces can be
+  /// drawn at the same size as the board cells.
+  final ValueNotifier<double>? cellScale;
+
   @override
   State<HexBoard> createState() => _HexBoardState();
 }
@@ -51,6 +77,28 @@ class HexBoard extends StatefulWidget {
 class _HexBoardState extends State<HexBoard> {
   String? _dragOrigin;
   Offset _drag = Offset.zero;
+  String? _dragCell;
+  String? Function(Offset local)? _hit;
+
+  void _previewAt(String? key) {
+    if (key == _dragCell) return;
+    _dragCell = key;
+    widget.onHoverCell?.call(key);
+  }
+
+  /// The anchor that puts the held piece cell on the cell under the finger.
+  String? _anchorFor(DragTargetDetails<HexPieceDrag> details) {
+    final cell = _cellAtGlobal(details.offset);
+    if (cell == null) return null;
+    final held = HexLayout.parse(details.data.grabbed);
+    return HexLayout.add(cell, HexLayout.encode(-held.q, -held.r));
+  }
+
+  String? _cellAtGlobal(Offset global) {
+    final box = context.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize) return null;
+    return _hit?.call(box.globalToLocal(global));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -64,6 +112,9 @@ class _HexBoardState extends State<HexBoard> {
           final key = HexLayout.keyAt(transform.toUnit(local));
           return positionSet.contains(key) ? key : null;
         }
+
+        _hit = hit;
+        widget.cellScale?.value = transform.scale;
 
         final interactive =
             widget.onTapCell != null || widget.onSwipeCell != null;
@@ -87,6 +138,19 @@ class _HexBoardState extends State<HexBoard> {
             onHover: (event) => widget.onHoverCell!(hit(event.localPosition)),
             onExit: (_) => widget.onHoverCell!(null),
             child: board,
+          );
+        }
+        if (widget.onDropCell != null) {
+          final painted = board;
+          board = DragTarget<HexPieceDrag>(
+            onMove: (details) => _previewAt(_anchorFor(details)),
+            onLeave: (_) => _previewAt(null),
+            onAcceptWithDetails: (details) {
+              final key = _anchorFor(details);
+              _previewAt(null);
+              if (key != null) widget.onDropCell!(key);
+            },
+            builder: (_, _, _) => painted,
           );
         }
         if (!interactive) return board;

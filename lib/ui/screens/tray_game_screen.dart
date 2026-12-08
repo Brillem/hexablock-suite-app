@@ -36,6 +36,7 @@ class TrayGameScreen extends StatefulWidget {
 }
 
 class _TrayGameScreenState extends State<TrayGameScreen> {
+  final _cellScale = ValueNotifier<double>(0);
   GameController? _controller;
   int? _selectedId;
   String? _hover;
@@ -50,6 +51,7 @@ class _TrayGameScreenState extends State<TrayGameScreen> {
   @override
   void dispose() {
     _controller?.dispose();
+    _cellScale.dispose();
     super.dispose();
   }
 
@@ -100,6 +102,8 @@ class _TrayGameScreenState extends State<TrayGameScreen> {
           },
           ghost: ghost,
           onTapCell: (key) => _place(snapshot, key),
+          cellScale: _cellScale,
+          onDropCell: (key) => _place(snapshot, key),
           onHoverCell: (key) {
             if (key != _hover) setState(() => _hover = key);
           },
@@ -120,6 +124,9 @@ class _TrayGameScreenState extends State<TrayGameScreen> {
                   visual: CellPalette.of(piece.value),
                   selected: piece.id == selected?.id,
                   onTap: () => setState(() => _selectedId = piece.id),
+                  dragData: piece.id,
+                  dragScale: _cellScale,
+                  onDragStarted: () => setState(() => _selectedId = piece.id),
                 ),
             ],
           ),

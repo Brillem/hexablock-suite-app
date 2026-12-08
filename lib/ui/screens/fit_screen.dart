@@ -25,6 +25,7 @@ class FitScreen extends StatefulWidget {
 }
 
 class _FitScreenState extends State<FitScreen> {
+  final _cellScale = ValueNotifier<double>(0);
   GameController? _controller;
   int? _selectedId;
   int _rotation = 0;
@@ -43,6 +44,7 @@ class _FitScreenState extends State<FitScreen> {
   @override
   void dispose() {
     _controller?.dispose();
+    _cellScale.dispose();
     super.dispose();
   }
 
@@ -84,6 +86,14 @@ class _FitScreenState extends State<FitScreen> {
     }
   }
 
+  void _select(GameSnapshotDto snapshot, int id) {
+    setState(() {
+      // Compare with the shown selection, which defaults to the first piece.
+      if (_selected(snapshot)?.id != id) _rotation = 0;
+      _selectedId = id;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return GameScaffold(
@@ -122,6 +132,13 @@ class _FitScreenState extends State<FitScreen> {
           },
           ghost: ghost,
           onTapCell: (key) => _tap(snapshot, key),
+          // A drag only places; lifting a piece stays a deliberate tap.
+          cellScale: _cellScale,
+          onDropCell: (key) {
+            if (!snapshot.board.filledCells.containsKey(key)) {
+              _tap(snapshot, key);
+            }
+          },
           onHoverCell: (key) {
             if (key != _hover) setState(() => _hover = key);
           },
@@ -137,7 +154,7 @@ class _FitScreenState extends State<FitScreen> {
                 children: [
                   Expanded(
                     child: Text(
-                      'Tap the figure to place · tap a placed piece to lift it',
+                      'Drag a piece onto the figure or tap to place · tap a placed piece to lift it',
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                   ),
@@ -174,10 +191,10 @@ class _FitScreenState extends State<FitScreen> {
                               : piece.components,
                           visual: CellVisual(fill: CellPalette.piece(piece.id)),
                           selected: piece.id == selected?.id,
-                          onTap: () => setState(() {
-                            if (_selectedId != piece.id) _rotation = 0;
-                            _selectedId = piece.id;
-                          }),
+                          onTap: () => _select(snapshot, piece.id),
+                          dragData: piece.id,
+                          dragScale: _cellScale,
+                          onDragStarted: () => _select(snapshot, piece.id),
                         ),
                       ),
                   ],

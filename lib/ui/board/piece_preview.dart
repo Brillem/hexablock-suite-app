@@ -1,10 +1,18 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import 'cell_visual.dart';
 import 'hex_board.dart';
+import 'hex_layout.dart';
 
 /// A tappable tray card that draws a piece with the shared [HexBoard].
-class PiecePreview extends StatelessWidget {
+///
+/// With [dragData] the card can also be dragged onto a [HexBoard] that has
+/// `onDropCell`. The piece is held by the cell the finger touched: that cell
+/// stays under the finger, drawn at the board's [dragScale] so the piece
+/// matches the board cells.
+class PiecePreview extends StatefulWidget {
   const PiecePreview({
     super.key,
     required this.components,
@@ -12,6 +20,9 @@ class PiecePreview extends StatelessWidget {
     this.selected = false,
     this.onTap,
     this.size = 88,
+    this.dragData,
+    this.dragScale,
+    this.onDragStarted,
   });
 
   /// Relative `q,r` keys of the piece cells.
@@ -21,18 +32,110 @@ class PiecePreview extends StatelessWidget {
   final VoidCallback? onTap;
   final double size;
 
+  /// The piece id carried by the drag, inside a [HexPieceDrag].
+  final Object? dragData;
+
+  /// The board scale (see `HexBoard.cellScale`) used for the dragged piece.
+  final ValueNotifier<double>? dragScale;
+  final VoidCallback? onDragStarted;
+
+  @override
+  State<PiecePreview> createState() => _PiecePreviewState();
+}
+
+class _PiecePreviewState extends State<PiecePreview> {
+  final _pieceKey = GlobalKey();
+  String _grabbed = '0,0';
+
+  /// Remembers the piece cell nearest to the pointer, before a drag starts.
+  void _grab(Offset global) {
+    final box = _pieceKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize || widget.components.isEmpty) return;
+    final bounds = HexLayout.bounds(widget.components);
+    final scale = math.min(
+      box.size.width / bounds.width,
+      box.size.height / bounds.height,
+    );
+    final origin = box.size.center(Offset.zero) - bounds.center * scale;
+    final unit = (box.globalToLocal(global) - origin) / scale;
+    var nearest = widget.components.first;
+    var distance = double.infinity;
+    for (final key in widget.components) {
+      final d = (HexLayout.center(key) - unit).distanceSquared;
+      if (d < distance) {
+        distance = d;
+        nearest = key;
+      }
+    }
+    if (nearest != _grabbed) setState(() => _grabbed = nearest);
+  }
+
+  Widget _piece({Key? key, double? gap}) => HexBoard(
+    key: key,
+    positions: widget.components,
+    cells: {for (final key in widget.components) key: widget.visual},
+    drawEmpty: false,
+    gap: gap ?? 0.08,
+  );
+
+  /// The piece at board scale, moved so the held cell sits on the pointer.
+  Widget _feedback() {
+    final bounds = HexLayout.bounds(widget.components);
+    final boardScale = widget.dragScale?.value ?? 0;
+    final scale = boardScale > 0
+        ? boardScale
+        : widget.size / math.max(bounds.width, bounds.height);
+    final size = Size(bounds.width * scale, bounds.height * scale);
+    final held =
+        size.center(Offset.zero) +
+        (HexLayout.center(_grabbed) - bounds.center) * scale;
+    return IgnorePointer(
+      child: Transform.translate(
+        offset: -held,
+        child: Opacity(
+          opacity: 0.85,
+          child: SizedBox.fromSize(
+            size: size,
+            child: _piece(gap: HexBoard.defaultGap),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final card = _card(context);
+    final id = widget.dragData;
+    if (id == null) return card;
+    return Listener(
+      onPointerDown: (event) => _grab(event.position),
+      child: Draggable<HexPieceDrag>(
+        data: HexPieceDrag(id, _grabbed),
+        affinity: Axis.vertical,
+        // The feedback's top-left is the pointer: the held cell.
+        dragAnchorStrategy: pointerDragAnchorStrategy,
+        onDragStarted: widget.onDragStarted,
+        feedback: _feedback(),
+        childWhenDragging: Opacity(opacity: 0.35, child: card),
+        child: card,
+      ),
+    );
+  }
+
+  Widget _card(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return AnimatedContainer(
       duration: const Duration(milliseconds: 180),
-      width: size,
-      height: size,
+      width: widget.size,
+      height: widget.size,
       decoration: BoxDecoration(
-        color: selected ? scheme.primaryContainer : scheme.surfaceContainerHigh,
+        color: widget.selected
+            ? scheme.primaryContainer
+            : scheme.surfaceContainerHigh,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
-          color: selected ? scheme.primary : Colors.transparent,
+          color: widget.selected ? scheme.primary : Colors.transparent,
           width: 2.5,
         ),
       ),
@@ -40,15 +143,10 @@ class PiecePreview extends StatelessWidget {
         type: MaterialType.transparency,
         child: InkWell(
           borderRadius: BorderRadius.circular(18),
-          onTap: onTap,
+          onTap: widget.onTap,
           child: Padding(
             padding: const EdgeInsets.all(12),
-            child: HexBoard(
-              positions: components,
-              cells: {for (final key in components) key: visual},
-              drawEmpty: false,
-              gap: 0.08,
-            ),
+            child: _piece(key: _pieceKey),
           ),
         ),
       ),
