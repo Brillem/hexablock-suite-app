@@ -113,6 +113,36 @@ class _GameScaffoldState extends State<GameScaffold> {
     );
   }
 
+  /// Asks before throwing away a game in progress; a fresh or finished game
+  /// restarts at once.
+  Future<void> _restart(GameSnapshotDto snapshot) async {
+    final inProgress =
+        snapshot.moves > 0 && snapshot.outcome == GameOutcome.playing;
+    if (inProgress) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Restart?'),
+          content: const Text(
+            'Your current progress in this game will be lost.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Restart'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) return;
+    }
+    widget.controller.start();
+  }
+
   Future<void> _undo() async {
     final error = await widget.controller.undo();
     if (mounted) showMoveError(context, error);
@@ -153,7 +183,7 @@ class _GameScaffoldState extends State<GameScaffold> {
               IconButton(
                 tooltip: 'Restart',
                 icon: const Icon(Icons.refresh_rounded),
-                onPressed: controller.start,
+                onPressed: snapshot == null ? null : () => _restart(snapshot),
               ),
             ],
           ),
