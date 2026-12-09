@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hexablock_suite/domain/game/hexa_modes.dart';
 
 import '../_support/apis/hexa_suite_test_api.dart';
+import '../_support/mothers/level_file_mother.dart';
 
 void main() {
   group('ApplyMoveUseCase', () {
@@ -70,5 +72,46 @@ void main() {
         ..thenTheMoveIsAcceptedCoveringCells(2)
         ..thenTheLevelIsWonWithScore(100);
     });
+
+    test('should_keep_the_lower_colors_of_a_stack_when_its_top_run_completes_another', () async {
+      // Given
+      final api = await HexaSuiteTestApi().whenLevelStarts(
+        HexaModes.hexaSort,
+        LevelFileMother.sortSplitRunLevelId,
+      );
+
+      // When
+      await api.whenTheFirstTrayPieceIsPlacedAt(LevelFileMother.sortFarCell);
+
+      // Then
+      api
+        ..thenAfterTheMoveCellHoldsAStackOf(
+          LevelFileMother.sortMixedStackCell,
+          ['blue'],
+        )
+        ..thenAfterTheMoveCellIsEmpty(LevelFileMother.sortRedStackCell);
+    });
+
+    test(
+      'should_report_each_stack_transfer_before_the_completion_it_causes',
+      () async {
+        // Given
+        final api = await HexaSuiteTestApi().whenLevelStarts(
+          HexaModes.hexaSort,
+          LevelFileMother.sortSplitRunLevelId,
+        );
+
+        // When
+        await api.whenTheFirstTrayPieceIsPlacedAt(LevelFileMother.sortFarCell);
+
+        // Then
+        api.thenTheMoveReportsATransferThatCompletesAStack(
+          from: LevelFileMother.sortMixedStackCell,
+          to: LevelFileMother.sortRedStackCell,
+          color: 'red',
+          amount: 4,
+        );
+      },
+    );
   });
 }

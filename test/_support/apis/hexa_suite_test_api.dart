@@ -36,6 +36,8 @@ final class HexaSuiteTestApi {
             LevelFileMother.fitTwoDominoLevel(),
         const LevelID(HexaModes.hexaSort, LevelFileMother.sortStarterLevelId):
             LevelFileMother.sortStarterLevel(),
+        const LevelID(HexaModes.hexaSort, LevelFileMother.sortSplitRunLevelId):
+            LevelFileMother.sortSplitRunLevel(),
       },
       indexFile: LevelFileMother.index(),
     ),
@@ -194,6 +196,36 @@ final class HexaSuiteTestApi {
     final value = _started!.snapshot.board.filledCells[cell]!;
     expect(value.kind, CellValueKind.stack);
     expect((value.details as StackCellDetailsDto).colors, colors);
+  }
+
+  void thenAfterTheMoveCellHoldsAStackOf(String cell, List<String> colors) {
+    final value = _snapshot(_lastMove!).board.filledCells[cell];
+    expect(value?.kind, CellValueKind.stack, reason: 'cell $cell is empty');
+    expect((value!.details as StackCellDetailsDto).colors, colors);
+  }
+
+  /// Checks the move reported, in order, one transfer then one completion.
+  void thenTheMoveReportsATransferThatCompletesAStack({
+    required String from,
+    required String to,
+    required String color,
+    required int amount,
+  }) {
+    final sortEvents = _lastEvents
+        .where((e) => e is StackTransferredDto || e is StackCompletedDto)
+        .toList();
+    expect(sortEvents, hasLength(2));
+    final transfer = sortEvents.first as StackTransferredDto;
+    expect(
+      (transfer.from, transfer.to, transfer.color, transfer.amount),
+      (from, to, color, amount),
+    );
+    final completed = sortEvents.last as StackCompletedDto;
+    expect((completed.color, completed.at), (color, to));
+  }
+
+  void thenAfterTheMoveCellIsEmpty(String cell) {
+    expect(_snapshot(_lastMove!).board.filledCells[cell], isNull);
   }
 
   void thenTheMoveIsAcceptedCoveringCells(int cells) {

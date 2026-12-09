@@ -35,3 +35,18 @@ final class StackCompletedDto extends GameEventDto {
   final String color;
   final String at;
 }
+
+/// [amount] tiles of [color] moved from the Sort stack at [from] onto [to].
+final class StackTransferredDto extends GameEventDto {
+  const StackTransferredDto({
+    required this.from,
+    required this.to,
+    required this.color,
+    required this.amount,
+  });
+
+  final String from;
+  final String to;
+  final String color;
+  final int amount;
+}
