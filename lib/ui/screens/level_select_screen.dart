@@ -4,10 +4,12 @@ import '../../application/dtos/level_dtos.dart';
 import '../../domain/game/hexa_modes.dart';
 import '../audio/sfx.dart';
 import '../audio/sfx_scope.dart';
+import '../navigation/app_route_observer.dart';
 import '../suite_scope.dart';
 import '../theme/retro_palette.dart';
 import '../widgets/felt_background.dart';
 import '../widgets/pixel_panel.dart';
+import '../widgets/pixel_icon.dart';
 import 'game_routes.dart';
 
 /// A grid of the levels of a level-based mode, with locks and progress.
@@ -27,30 +29,42 @@ class LevelSelectScreen extends StatefulWidget {
   State<LevelSelectScreen> createState() => _LevelSelectScreenState();
 }
 
-class _LevelSelectScreenState extends State<LevelSelectScreen> {
+class _LevelSelectScreenState extends State<LevelSelectScreen> with RouteAware {
   Future<List<LevelEntryDto>>? _levels;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     _levels ??= _load();
+    final route = ModalRoute.of(context);
+    if (route != null) appRouteObserver.subscribe(this, route);
+  }
+
+  @override
+  void dispose() {
+    appRouteObserver.unsubscribe(this);
+    super.dispose();
+  }
+
+  /// Back on this screen after any level, including those reached through
+  /// "Next level": a finished level may have unlocked the next one.
+  @override
+  void didPopNext() {
+    // A block body: setState must not receive the Future it assigns.
+    setState(() {
+      _levels = _load();
+    });
   }
 
   Future<List<LevelEntryDto>> _load() =>
       SuiteScope.of(context).listLevels.execute(widget.mode);
 
-  Future<void> _open(List<LevelEntryDto> levels, int index) async {
+  void _open(List<LevelEntryDto> levels, int index) {
     SfxScope.of(context).play(Sfx.tap);
     final ids = [for (final level in levels) level.levelId];
-    await Navigator.of(context).push(
+    Navigator.of(context).push(
       MaterialPageRoute<void>(builder: (_) => GameRoutes.level(ids, index)),
     );
-    // A finished level may have unlocked the next one.
-    if (!mounted) return;
-    // A block body: setState must not receive the Future it assigns.
-    setState(() {
-      _levels = _load();
-    });
   }
 
   @override
@@ -119,9 +133,9 @@ class _LevelTile extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             if (locked)
-              const Icon(
+              const PixelIcon(
                 Icons.lock_rounded,
-                semanticLabel: 'Locked',
+                label: 'Locked',
                 color: RetroPalette.muted,
               )
             else
@@ -136,7 +150,7 @@ class _LevelTile extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   for (var star = 1; star <= 3; star++)
-                    Icon(
+                    PixelIcon(
                       star <= stars
                           ? Icons.star_rounded
                           : Icons.star_outline_rounded,
@@ -146,7 +160,7 @@ class _LevelTile extends StatelessWidget {
                 ],
               )
             else if (entry.completed)
-              const Icon(
+              const PixelIcon(
                 Icons.check_rounded,
                 size: 18,
                 color: RetroPalette.mint,

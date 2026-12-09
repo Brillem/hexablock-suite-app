@@ -9,6 +9,7 @@ import '../theme/retro_palette.dart';
 import '../widgets/chip_counter.dart';
 import '../widgets/felt_background.dart';
 import '../widgets/pixel_panel.dart';
+import '../widgets/pixel_icon.dart';
 import 'game_controller.dart';
 
 /// One value shown in the stats strip above the board.
@@ -183,7 +184,7 @@ class _GameScaffoldState extends State<GameScaffold> {
               if (widget.showUndo)
                 IconButton(
                   tooltip: 'Undo',
-                  icon: const Icon(Icons.undo_rounded),
+                  icon: const PixelIcon(Icons.undo_rounded),
                   onPressed: snapshot != null && snapshot.canUndo
                       ? _undo
                       : null,
@@ -191,7 +192,7 @@ class _GameScaffoldState extends State<GameScaffold> {
               if (widget.showRedo)
                 IconButton(
                   tooltip: 'Redo',
-                  icon: const Icon(Icons.redo_rounded),
+                  icon: const PixelIcon(Icons.redo_rounded),
                   onPressed: snapshot != null && snapshot.canRedo
                       ? _redo
                       : null,
@@ -200,7 +201,7 @@ class _GameScaffoldState extends State<GameScaffold> {
                 valueListenable: _sfx!.muted,
                 builder: (context, muted, _) => IconButton(
                   tooltip: muted ? 'Unmute' : 'Mute',
-                  icon: Icon(
+                  icon: PixelIcon(
                     muted ? Icons.volume_off_rounded : Icons.volume_up_rounded,
                   ),
                   onPressed: _sfx!.toggleMute,
@@ -208,7 +209,7 @@ class _GameScaffoldState extends State<GameScaffold> {
               ),
               IconButton(
                 tooltip: 'Restart',
-                icon: const Icon(Icons.refresh_rounded),
+                icon: const PixelIcon(Icons.refresh_rounded),
                 onPressed: snapshot == null ? null : () => _restart(snapshot),
               ),
             ],
@@ -277,12 +278,8 @@ class _EndBanner extends StatelessWidget {
       ),
       child: Text(
         won ? 'WIN' : 'BUST',
-        style: Theme.of(context).textTheme.displaySmall?.copyWith(
-          color: won ? RetroPalette.outline : RetroPalette.cream,
-          shadows: const [
-            Shadow(color: RetroPalette.shadow, offset: Offset(3, 3)),
-          ],
-        ),
+        style: Theme.of(context).textTheme.displaySmall
+            ?.copyWith(color: won ? RetroPalette.outline : RetroPalette.cream),
       ),
     );
   }
@@ -309,7 +306,7 @@ class _StatTile extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(stat.icon, size: 12, color: RetroPalette.blue),
+                PixelIcon(stat.icon, size: 12, color: RetroPalette.blue),
                 const SizedBox(width: 4),
                 Flexible(
                   child: Text(

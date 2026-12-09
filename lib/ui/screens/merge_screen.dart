@@ -11,6 +11,7 @@ import '../board/hex_layout.dart';
 import '../game/game_controller.dart';
 import '../game/game_scaffold.dart';
 import '../suite_scope.dart';
+import '../widgets/pixel_icon.dart';
 import '../theme/retro_palette.dart';
 
 /// Hexa Merge: select one tile, then swipe it or pick a direction.
@@ -113,10 +114,10 @@ class _MergeScreenState extends State<MergeScreen> {
             children: [
               Text(
                 selected == null
-                    ? 'Tap a tile, then pick a direction — or swipe it.'
+                    ? 'Tap a tile, then pick a direction - or swipe it.'
                     : 'Move the selected tile',
-                style: Theme.of(context).textTheme.bodySmall
-                    ?.copyWith(color: RetroPalette.cream),
+                style: Theme.of(context).textTheme.labelMedium
+                    ?.copyWith(color: RetroPalette.cream, height: 1.7),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 12),
@@ -156,7 +157,7 @@ class _DirectionPad extends StatelessWidget {
       onPressed: onDirection == null ? null : () => onDirection!(direction),
       icon: Transform.rotate(
         angle: math.atan2(v.dy, v.dx),
-        child: const Icon(Icons.arrow_forward_rounded),
+        child: const PixelIcon(Icons.arrow_forward_rounded),
       ),
     );
   }

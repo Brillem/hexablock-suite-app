@@ -242,17 +242,28 @@ class _HexBoardPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final radius = transform.scale * (1 - gap);
+    // Stacks rise above their cell, so they are painted after every cell,
+    // from the top of the screen down: a lower stack covers the one behind.
+    final stacks = <(Offset, CellVisual)>[];
     for (final key in positions) {
       final c = transform.toScreen(key);
       final visual = cells[key];
       if (visual == null) {
         if (drawEmpty) _paintEmpty(canvas, c, radius);
       } else if (visual.stack.isNotEmpty) {
-        _paintStack(canvas, c, radius, visual);
+        _paintEmpty(canvas, c, radius);
+        stacks.add((c, visual));
       } else {
         _paintTile(canvas, c, radius, visual.fill);
         _paintLabel(canvas, c, radius, visual);
       }
+    }
+    stacks.sort((a, b) => a.$1.dy.compareTo(b.$1.dy));
+    for (final (c, visual) in stacks) {
+      _paintStack(canvas, c, radius, visual.stack);
+    }
+    for (final key in positions) {
+      final c = transform.toScreen(key);
       final ghostColor = ghost[key];
       if (ghostColor != null) {
         canvas.drawPath(
@@ -288,7 +299,7 @@ class _HexBoardPainter extends CustomPainter {
       );
   }
 
-  /// Draws one flat pixel slab: shadow, outline, fill, top and bottom bands.
+  /// Draws one flat pixel token: hard shadow, outline, fill, one bottom band.
   void _paintTile(
     Canvas canvas,
     Offset c,
@@ -299,7 +310,7 @@ class _HexBoardPainter extends CustomPainter {
     final outline = _px(radius * 0.06);
     if (shadow) {
       canvas.drawPath(
-        HexLayout.hexPath(c + Offset(0, radius * 0.08), radius),
+        HexLayout.hexPath(c + Offset(0, _px(radius * 0.08)), radius),
         Paint()..color = Colors.black.withValues(alpha: 0.55),
       );
     }
@@ -311,59 +322,32 @@ class _HexBoardPainter extends CustomPainter {
     canvas.drawPath(body, Paint()..color = fill);
     final inner = radius - outline;
     final half = inner * 0.866;
-    final height = half * 2;
     canvas
       ..save()
       ..clipPath(body)
       ..drawRect(
         Rect.fromLTRB(
           c.dx - inner,
-          c.dy - half,
-          c.dx + inner,
-          c.dy - half + height * 0.25,
-        ),
-        Paint()..color = Color.lerp(fill, Colors.white, 0.25)!,
-      )
-      ..drawRect(
-        Rect.fromLTRB(
-          c.dx - inner,
-          c.dy + half - height * 0.25,
+          c.dy + half - half * 2 * 0.18,
           c.dx + inner,
           c.dy + half,
         ),
-        Paint()..color = Color.lerp(fill, Colors.black, 0.3)!,
+        Paint()..color = Color.lerp(fill, Colors.black, 0.25)!,
       )
       ..restore();
-    // Small 2x2 highlight pixel near the top-left.
-    final pixel = _px(radius * 0.07);
-    canvas.drawRect(
-      Rect.fromLTWH(
-        c.dx - inner * 0.45,
-        c.dy - half + height * 0.06,
-        pixel * 2,
-        pixel * 2,
-      ),
-      Paint()..color = Colors.white.withValues(alpha: 0.8),
-    );
   }
 
-  void _paintStack(Canvas canvas, Offset c, double radius, CellVisual visual) {
-    _paintEmpty(canvas, c, radius);
-    final layers = visual.stack;
-    final slab = radius * 0.72;
-    final half = slab * 0.866;
-    final side = math.max(2.0, radius * 0.07);
-    // Total rise of the stack, compressed so the group fits in the cell.
-    final rise = math.min(
-      radius * 0.45,
-      math.max(0, layers.length - 1) * side * 1.4,
-    );
+  /// Draws a chip stack: the bottom chip fills the cell and each chip above
+  /// rises a little, so a tall stack overflows the top of its cell.
+  void _paintStack(Canvas canvas, Offset c, double radius, List<Color> layers) {
+    final slab = radius * 0.92;
+    final side = math.max(2.0, radius * 0.08);
+    // Very tall stacks are compressed so they never climb past one cell.
+    final rise = math.min(radius, math.max(0, layers.length - 1) * side * 1.5);
     final step = layers.length > 1 ? rise / (layers.length - 1) : 0.0;
-    // Center the group (top edge to bottom side band) on the cell.
-    final extent = half * 2 + side + rise;
-    final topCenterY = c.dy - extent / 2 + half;
+    final base = c - Offset(0, side / 2);
     for (var i = 0; i < layers.length; i++) {
-      final center = Offset(c.dx, topCenterY + rise - step * i);
+      final center = base - Offset(0, step * i);
       final isTop = i == layers.length - 1;
       canvas.drawPath(
         HexLayout.hexPath(center + Offset(0, side), slab),
@@ -387,7 +371,6 @@ class _HexBoardPainter extends CustomPainter {
           );
       }
     }
-    _paintLabel(canvas, Offset(c.dx, topCenterY), slab, visual);
   }
 
   void _paintLabel(Canvas canvas, Offset c, double radius, CellVisual visual) {

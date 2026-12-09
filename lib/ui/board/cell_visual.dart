@@ -82,7 +82,6 @@ abstract final class CellPalette {
     ColorCellDetailsDto(:final name) => CellVisual(fill: named(name)),
     StackCellDetailsDto(:final colors) => CellVisual(
       fill: colors.isEmpty ? Colors.grey : named(colors.last),
-      label: '${colors.length}',
       stack: [for (final c in colors) named(c)],
     ),
     _ => const CellVisual(fill: Colors.grey),
