@@ -10,14 +10,14 @@ final class ApplyMoveUseCase
     implements
         ICommandHandler<
           ApplyMoveCommand<Object>,
-          Either<GameError, GameSnapshotDto>
+          Either<GameError, MoveResultDto>
         > {
   ApplyMoveUseCase(this._activeSession);
 
   final IActiveGameSession _activeSession;
 
   @override
-  Future<Either<GameError, GameSnapshotDto>> execute(
+  Future<Either<GameError, MoveResultDto>> execute(
     ApplyMoveCommand<Object> command,
   ) async {
     final session = _activeSession.getActive();

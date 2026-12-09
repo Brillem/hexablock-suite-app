@@ -55,7 +55,8 @@ final class GameEngine<
   bool get canRedo => _history?.canRedo() ?? false;
 
   /// Validates, applies, resolves and scores one move, then evaluates the end.
-  Either<GameError, TContext> applyMovement(TMove move) {
+  /// Returns the confirmed context with the events of the turn.
+  Either<GameError, TurnStepResult<TContext>> applyMovement(TMove move) {
     final admitting = _state;
     if (!admitting.canApplyMovement()) {
       return admitting.applyMovement(move, _rules, _currentContext);
@@ -73,10 +74,12 @@ final class GameEngine<
         _state = admitting;
         return Left(error);
       },
-      (context) {
+      (turn) {
         _history?.save(_currentContext);
-        _confirm(context);
-        return Right(currentContext);
+        _confirm(turn.context);
+        return Right(
+          TurnStepResult(context: currentContext, events: turn.events),
+        );
       },
     );
   }

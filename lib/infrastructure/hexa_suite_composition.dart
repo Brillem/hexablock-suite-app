@@ -1,3 +1,4 @@
+import '../adapters/mappers/event_mapper.dart';
 import '../adapters/levels/i_level_file_source.dart';
 import '../adapters/levels/json_level_repository.dart';
 import '../adapters/mappers/fit_mappers.dart';
@@ -61,6 +62,7 @@ final class HexaSuiteComposition {
             mapper: LinesMappers.start,
             moves: LinesMappers.moves,
             activeSession: session,
+            events: const HexEventMapper(),
             saveProgress: SaveProgressUseCase(
               lines.createProgressModel(),
               progress,
@@ -76,6 +78,7 @@ final class HexaSuiteComposition {
             mapper: MergeMappers.start,
             moves: MergeMappers.moves(geometry),
             activeSession: session,
+            events: const HexEventMapper(),
             saveProgress: SaveProgressUseCase(
               merge.createProgressModel(),
               progress,
@@ -91,6 +94,7 @@ final class HexaSuiteComposition {
             mapper: SortMappers.start,
             moves: SortMappers.moves,
             activeSession: session,
+            events: const HexEventMapper(),
             saveProgress: SaveProgressUseCase(
               sort.createProgressModel(),
               progress,
@@ -106,6 +110,7 @@ final class HexaSuiteComposition {
             mapper: FitMappers.start,
             moves: FitMappers.moves,
             activeSession: session,
+            events: const HexEventMapper(),
             saveProgress: SaveProgressUseCase(
               fit.createProgressModel(),
               progress,
@@ -143,7 +148,7 @@ final class HexaSuiteComposition {
   final ICommandHandler<StartLevelCommand, StartGameDto> startLevel;
   final ICommandHandler<
     ApplyMoveCommand<Object>,
-    Either<GameError, GameSnapshotDto>
+    Either<GameError, MoveResultDto>
   >
   applyMove;
   final ICommandHandler<UndoMoveCommand, Either<GameError, GameSnapshotDto>>

@@ -4,7 +4,7 @@ import '../dtos/snapshot_dtos.dart';
 
 /// The game in progress, seen through DTOs only.
 abstract interface class IGameSession {
-  Either<GameError, GameSnapshotDto> apply(Object details);
+  Either<GameError, MoveResultDto> apply(Object details);
 
   Either<GameError, GameSnapshotDto> undo();
 

@@ -27,12 +27,19 @@ final class GameRules<
   final IScorePolicy<TContext> _scorePolicy;
 
   /// Applies the move, resolves the board and scores both sets of events.
-  Either<GameError, TContext> applyMovement(TContext context, TMove move) =>
-      _movement.applyMovement(context, move).map((moved) {
-        final resolved = _resolutionModel.checkResolution(moved.context);
-        final events = [...moved.events, ...resolved.events];
-        return changeScore(resolved.context, events);
-      });
+  ///
+  /// Returns the scored context with the events of the whole turn.
+  Either<GameError, TurnStepResult<TContext>> applyMovement(
+    TContext context,
+    TMove move,
+  ) => _movement.applyMovement(context, move).map((moved) {
+    final resolved = _resolutionModel.checkResolution(moved.context);
+    final events = [...moved.events, ...resolved.events];
+    return TurnStepResult(
+      context: changeScore(resolved.context, events),
+      events: events,
+    );
+  });
 
   bool checkMovement(TContext context, TMove move) =>
       _movement.isValid(context, move);

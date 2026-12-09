@@ -1,0 +1,37 @@
+/// Something that happened during one move, for sounds and effects.
+///
+/// Cell keys follow the geometry, e.g. `q,r`.
+sealed class GameEventDto {
+  const GameEventDto();
+}
+
+/// A piece covered [numberOfCells] cells.
+final class PiecePlacedDto extends GameEventDto {
+  const PiecePlacedDto({required this.numberOfCells});
+
+  final int numberOfCells;
+}
+
+/// Two Merge tiles fused into [value] at [at].
+final class TilesMergedDto extends GameEventDto {
+  const TilesMergedDto({required this.value, required this.at});
+
+  final int value;
+  final String at;
+}
+
+/// A Lines line left the board.
+final class LineClearedDto extends GameEventDto {
+  LineClearedDto({required Iterable<String> cells})
+    : cells = List.unmodifiable(cells);
+
+  final List<String> cells;
+}
+
+/// A Sort stack of [color] was completed at [at] and left the board.
+final class StackCompletedDto extends GameEventDto {
+  const StackCompletedDto({required this.color, required this.at});
+
+  final String color;
+  final String at;
+}

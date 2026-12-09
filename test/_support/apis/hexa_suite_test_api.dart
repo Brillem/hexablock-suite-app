@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hexablock_suite/adapters/repositories/in_memory_progress_repository.dart';
 import 'package:hexablock_suite/application/dtos/cell_dtos.dart';
 import 'package:hexablock_suite/application/dtos/command_dtos.dart';
+import 'package:hexablock_suite/application/dtos/event_dtos.dart';
 import 'package:hexablock_suite/application/dtos/level_dtos.dart';
 import 'package:hexablock_suite/application/dtos/snapshot_dtos.dart';
 import 'package:hexablock_suite/application/ports/i_command_authorization.dart';
@@ -46,6 +47,7 @@ final class HexaSuiteTestApi {
   StartGameDto? _started;
   Object? _startFailure;
   Either<GameError, GameSnapshotDto>? _lastMove;
+  List<GameEventDto> _lastEvents = const [];
   Object? _undoFailure;
   GameSnapshotDto? _snapshotBeforeMove;
   ProgressInfo? _loadedProgress;
@@ -69,6 +71,9 @@ final class HexaSuiteTestApi {
 
   Future<HexaSuiteTestApi> givenTheFitTwoDominoLevelInProgress() =>
       whenLevelStarts(HexaModes.hexaFit, LevelFileMother.fitTwoDominoLevelId);
+
+  int get firstTrayPieceSize =>
+      _currentSnapshot.visiblePieces.first.components.length;
 
   Future<HexaSuiteTestApi> givenAFirstPiecePlacedInTheCenter() async {
     await whenTheFirstTrayPieceIsPlacedAt('0,0');
@@ -197,6 +202,13 @@ final class HexaSuiteTestApi {
     expect(snapshot.moves, 1);
   }
 
+  void thenTheTurnReportsAPlacedPieceOf(int cells) {
+    expect(
+      _lastEvents.whereType<PiecePlacedDto>().map((e) => e.numberOfCells),
+      [cells],
+    );
+  }
+
   void thenTheMoveIsRejectedWith(String message) {
     _lastMove!.fold(
       (error) => expect(error.message, message),
@@ -282,9 +294,11 @@ final class HexaSuiteTestApi {
 
   Future<HexaSuiteTestApi> _move(Object details) async {
     _snapshotBeforeMove = _currentSnapshotOrNull;
-    _lastMove = await _suite.applyMove.execute(
+    final result = await _suite.applyMove.execute(
       ApplyMoveCommand<Object>(details: details),
     );
+    _lastMove = result.map((turn) => turn.snapshot);
+    _lastEvents = result.fold((_) => const [], (turn) => turn.events);
     return this;
   }
 
