@@ -1,6 +1,7 @@
 import '../../board/i_board.dart';
 import '../../core/either.dart';
 import '../../core/game_error.dart';
+import '../../events/tile_slid.dart';
 import '../../events/tiles_merged.dart';
 import '../../game/turn_step_result.dart';
 import '../../geometry/coordinate.dart';
@@ -31,12 +32,14 @@ final class MergeSlideMovement
     final plan = _plan(context.board, move);
     if (plan == null) return const Left(GameError('Invalid move'));
     final board = context.board;
+    final value = board.getValue(move.origin)!;
     board.setValue(move.origin, null);
     board.setValue(plan.destination, plan.value);
     return Right(
       TurnStepResult(
         context: context,
         events: [
+          TileSlid(from: move.origin, to: plan.destination, value: value),
           if (plan.merged) TilesMerged(value: plan.value, at: plan.destination),
         ],
       ),

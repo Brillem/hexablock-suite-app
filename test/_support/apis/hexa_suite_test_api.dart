@@ -34,8 +34,12 @@ final class HexaSuiteTestApi {
             LevelFileMother.fitDominoLevel(),
         const LevelID(HexaModes.hexaFit, LevelFileMother.fitTwoDominoLevelId):
             LevelFileMother.fitTwoDominoLevel(),
+        const LevelID(HexaModes.hexaFit, LevelFileMother.fitOpenRowLevelId):
+            LevelFileMother.fitOpenRowLevel(),
         const LevelID(HexaModes.hexaSort, LevelFileMother.sortStarterLevelId):
             LevelFileMother.sortStarterLevel(),
+        const LevelID(HexaModes.hexaSort, LevelFileMother.sortSplitRunLevelId):
+            LevelFileMother.sortSplitRunLevel(),
       },
       indexFile: LevelFileMother.index(),
     ),
@@ -48,6 +52,7 @@ final class HexaSuiteTestApi {
   Object? _startFailure;
   Either<GameError, GameSnapshotDto>? _lastMove;
   List<GameEventDto> _lastEvents = const [];
+  String? _slideOrigin;
   Object? _undoFailure;
   GameSnapshotDto? _snapshotBeforeMove;
   ProgressInfo? _loadedProgress;
@@ -68,6 +73,9 @@ final class HexaSuiteTestApi {
 
   Future<HexaSuiteTestApi> givenTheFitDominoLevelInProgress() =>
       whenLevelStarts(HexaModes.hexaFit, LevelFileMother.fitDominoLevelId);
+
+  Future<HexaSuiteTestApi> givenTheFitOpenRowLevelInProgress() =>
+      whenLevelStarts(HexaModes.hexaFit, LevelFileMother.fitOpenRowLevelId);
 
   Future<HexaSuiteTestApi> givenTheFitTwoDominoLevelInProgress() =>
       whenLevelStarts(HexaModes.hexaFit, LevelFileMother.fitTwoDominoLevelId);
@@ -122,6 +130,7 @@ final class HexaSuiteTestApi {
   /// Slides the first tile, trying each direction until one changes the board.
   Future<HexaSuiteTestApi> whenATileSlides() async {
     final origin = _currentSnapshot.board.filledCells.keys.first;
+    _slideOrigin = origin;
     for (final direction in const [
       '1,0',
       '0,1',
@@ -148,6 +157,13 @@ final class HexaSuiteTestApi {
   Future<HexaSuiteTestApi> whenTheFirstDominoIsPlacedAtTheStart() => _move(
     const PlaceFitPieceDto(pieceId: 1, anchor: '0,0', rotationSteps: 0),
   );
+
+  Future<HexaSuiteTestApi> whenTheSecondDominoIsPlacedAtTheEnd() => _move(
+    const PlaceFitPieceDto(pieceId: 2, anchor: '2,0', rotationSteps: 0),
+  );
+
+  Future<HexaSuiteTestApi> whenThePlacedDominoIsMovedBy(String offset) =>
+      _move(MoveFitPieceDto(pieceId: 1, offset: offset));
 
   Future<HexaSuiteTestApi> whenThePlayerRedoes() async {
     _lastMove = await _suite.redoMove.execute(const RedoMoveCommand());
@@ -196,10 +212,58 @@ final class HexaSuiteTestApi {
     expect((value.details as StackCellDetailsDto).colors, colors);
   }
 
+  void thenAfterTheMoveCellHoldsAStackOf(String cell, List<String> colors) {
+    final value = _snapshot(_lastMove!).board.filledCells[cell];
+    expect(value?.kind, CellValueKind.stack, reason: 'cell $cell is empty');
+    expect((value!.details as StackCellDetailsDto).colors, colors);
+  }
+
+  /// Checks the move reported, in order, one transfer then one completion.
+  void thenTheMoveReportsATransferThatCompletesAStack({
+    required String from,
+    required String to,
+    required String color,
+    required int amount,
+  }) {
+    final sortEvents = _lastEvents
+        .where((e) => e is StackTransferredDto || e is StackCompletedDto)
+        .toList();
+    expect(sortEvents, hasLength(2));
+    final transfer = sortEvents.first as StackTransferredDto;
+    expect(
+      (transfer.from, transfer.to, transfer.color, transfer.amount),
+      (from, to, color, amount),
+    );
+    final completed = sortEvents.last as StackCompletedDto;
+    expect((completed.color, completed.at), (color, to));
+  }
+
+  void thenAfterTheMoveCellIsEmpty(String cell) {
+    expect(_snapshot(_lastMove!).board.filledCells[cell], isNull);
+  }
+
+  void thenTheMergeBoardHoldsTilesAfterMoves(int tiles, int moves) {
+    final snapshot = _snapshot(_lastMove!);
+    expect(snapshot.board.filledCells, hasLength(tiles));
+    expect(snapshot.moves, moves);
+  }
+
   void thenTheMoveIsAcceptedCoveringCells(int cells) {
     final snapshot = _snapshot(_lastMove!);
     expect(snapshot.board.filledCells, hasLength(cells));
     expect(snapshot.moves, 1);
+  }
+
+  /// Checks the slide left its origin and landed where the board shows it.
+  void thenTheTurnReportsTheSlideFromItsOrigin() {
+    final slides = _lastEvents.whereType<TileSlidDto>().toList();
+    expect(slides, hasLength(1));
+    final slide = slides.single;
+    final before = _snapshotBeforeMove!.board.filledCells[_slideOrigin]!;
+    expect(slide.from, _slideOrigin);
+    expect(slide.value, (before.details as NumericCellDetailsDto).value);
+    expect(slide.to, isNot(_slideOrigin));
+    expect(_snapshot(_lastMove!).board.filledCells[slide.to], isNotNull);
   }
 
   void thenTheTurnReportsAPlacedPieceOf(int cells) {
@@ -207,6 +271,19 @@ final class HexaSuiteTestApi {
       _lastEvents.whereType<PiecePlacedDto>().map((e) => e.numberOfCells),
       [cells],
     );
+  }
+
+  /// Checks the piece covers exactly [cells] and the move counter.
+  void thenThePieceCoversAfterMoves(int pieceId, Set<String> cells, int moves) {
+    final snapshot = _snapshot(_lastMove!);
+    final covered = {
+      for (final entry in snapshot.board.filledCells.entries)
+        if ((entry.value.details as NumericCellDetailsDto).value == pieceId)
+          entry.key,
+    };
+    expect(covered, cells);
+    expect(snapshot.board.filledCells, hasLength(cells.length));
+    expect(snapshot.moves, moves);
   }
 
   void thenTheMoveIsRejectedWith(String message) {

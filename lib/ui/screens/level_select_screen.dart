@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../application/dtos/level_dtos.dart';
 import '../../domain/game/hexa_modes.dart';
+import '../../l10n/app_localizations.dart';
 import '../audio/sfx.dart';
 import '../audio/sfx_scope.dart';
 import '../navigation/app_route_observer.dart';
@@ -76,7 +77,9 @@ class _LevelSelectScreenState extends State<LevelSelectScreen> with RouteAware {
           future: _levels,
           builder: (context, snapshot) {
             if (snapshot.hasError) {
-              return const Center(child: Text('Could not load levels.'));
+              return Center(
+                child: Text(AppLocalizations.of(context).levelsLoadError),
+              );
             }
             final levels = snapshot.data;
             if (levels == null) {
@@ -117,6 +120,7 @@ class _LevelTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
     final locked = entry.locked;
     final stars = entry.stars;
     final tile = PixelPanel(
@@ -133,9 +137,9 @@ class _LevelTile extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             if (locked)
-              const PixelIcon(
+              PixelIcon(
                 Icons.lock_rounded,
-                label: 'Locked',
+                label: l10n.lockedLevel,
                 color: RetroPalette.muted,
               )
             else

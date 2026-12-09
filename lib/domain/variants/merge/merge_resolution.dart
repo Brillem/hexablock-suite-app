@@ -10,7 +10,10 @@ import '../../rules/i_resolution_model.dart';
 import 'merge_context.dart';
 import 'merge_slide_movement.dart';
 
-/// Spawns one tile after every move and decides the outcome.
+/// Spawns one tile after every second move and decides the outcome.
+///
+/// Skipping a spawn on every other move leaves room to line tiles up and
+/// merge them before the board fills.
 ///
 /// Merging happens inside the move, so the resolution emits no events. The
 /// spawn cell comes from a generator fixed by [seed], so the same seed and
@@ -20,15 +23,23 @@ final class MergeResolution implements IResolutionModel<int, MergeContext> {
     required this.geometry,
     required this.tileSource,
     required int seed,
-  }) : _random = Random(seed);
+    this.spawnEvery = defaultSpawnEvery,
+  }) : assert(spawnEvery > 0, 'A tile must spawn every 1 or more moves'),
+       _random = Random(seed);
+
+  /// A tile spawns after every second move.
+  static const defaultSpawnEvery = 2;
 
   final IGeometry geometry;
   final PieceSource<int> tileSource;
   final Random _random;
 
+  /// How many moves pass between two spawns.
+  final int spawnEvery;
+
   @override
   TurnStepResult<MergeContext> checkResolution(MergeContext context) {
-    spawnTile(context.board);
+    if (context.moves % spawnEvery == 0) spawnTile(context.board);
     return TurnStepResult(context: context, events: const []);
   }
 

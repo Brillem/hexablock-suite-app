@@ -1,0 +1,458 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations_en.dart';
+import 'app_localizations_es.dart';
+
+// ignore_for_file: type=lint
+
+/// Callers can lookup localized strings with an instance of AppLocalizations
+/// returned by `AppLocalizations.of(context)`.
+///
+/// Applications need to include `AppLocalizations.delegate()` in their app's
+/// `localizationDelegates` list, and the locales they support in the app's
+/// `supportedLocales` list. For example:
+///
+/// ```dart
+/// import 'l10n/app_localizations.dart';
+///
+/// return MaterialApp(
+///   localizationsDelegates: AppLocalizations.localizationsDelegates,
+///   supportedLocales: AppLocalizations.supportedLocales,
+///   home: MyApplicationHome(),
+/// );
+/// ```
+///
+/// ## Update pubspec.yaml
+///
+/// Please make sure to update your pubspec.yaml to include the following
+/// packages:
+///
+/// ```yaml
+/// dependencies:
+///   # Internationalization support.
+///   flutter_localizations:
+///     sdk: flutter
+///   intl: any # Use the pinned version from flutter_localizations
+///
+///   # Rest of dependencies
+/// ```
+///
+/// ## iOS Applications
+///
+/// iOS applications define key application metadata, including supported
+/// locales, in an Info.plist file that is built into the application bundle.
+/// To configure the locales supported by your app, you’ll need to edit this
+/// file.
+///
+/// First, open your project’s ios/Runner.xcworkspace Xcode workspace file.
+/// Then, in the Project Navigator, open the Info.plist file under the Runner
+/// project’s Runner folder.
+///
+/// Next, select the Information Property List item, select Add Item from the
+/// Editor menu, then select Localizations from the pop-up menu.
+///
+/// Select and expand the newly-created Localizations item then, for each
+/// locale your application supports, add a new item and select the locale
+/// you wish to add from the pop-up menu in the Value field. This list should
+/// be consistent with the languages listed in the AppLocalizations.supportedLocales
+/// property.
+abstract class AppLocalizations {
+  AppLocalizations(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+
+  final String localeName;
+
+  static AppLocalizations of(BuildContext context) {
+    return Localizations.of<AppLocalizations>(context, AppLocalizations)!;
+  }
+
+  static const LocalizationsDelegate<AppLocalizations> delegate =
+      _AppLocalizationsDelegate();
+
+  /// A list of this localizations delegate along with the default localizations
+  /// delegates.
+  ///
+  /// Returns a list of localizations delegates containing this delegate along with
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
+  ///
+  /// Additional delegates can be added by appending to this list in
+  /// MaterialApp. This list does not have to be used at all if a custom list
+  /// of delegates is preferred or required.
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ];
+
+  /// A list of this localizations delegate's supported locales.
+  static const List<Locale> supportedLocales = <Locale>[
+    Locale('en'),
+    Locale('es'),
+  ];
+
+  /// No description provided for @appTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'HexaBlock Suite'**
+  String get appTitle;
+
+  /// No description provided for @homeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'HexaBlock'**
+  String get homeTitle;
+
+  /// No description provided for @homeSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'SUITE - four puzzles, one hex grid'**
+  String get homeSubtitle;
+
+  /// No description provided for @variantLinesDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Drop pieces and clear full lines. How long can you last?'**
+  String get variantLinesDescription;
+
+  /// No description provided for @variantMergeDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Slide one tile at a time and merge your way to 2048.'**
+  String get variantMergeDescription;
+
+  /// No description provided for @variantFitDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Rotate the pieces until they fill the figure exactly.'**
+  String get variantFitDescription;
+
+  /// No description provided for @variantSortDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Stack matching colors to clear the goals.'**
+  String get variantSortDescription;
+
+  /// No description provided for @languageTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get languageTooltip;
+
+  /// No description provided for @languageSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'Device language'**
+  String get languageSystem;
+
+  /// No description provided for @languageEnglish.
+  ///
+  /// In en, this message translates to:
+  /// **'English'**
+  String get languageEnglish;
+
+  /// No description provided for @languageSpanish.
+  ///
+  /// In en, this message translates to:
+  /// **'Español'**
+  String get languageSpanish;
+
+  /// No description provided for @levelsLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load levels.'**
+  String get levelsLoadError;
+
+  /// No description provided for @lockedLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Locked'**
+  String get lockedLevel;
+
+  /// No description provided for @levelTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{game} · Level {level}'**
+  String levelTitle(String game, int level);
+
+  /// No description provided for @nextLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Next level'**
+  String get nextLevel;
+
+  /// No description provided for @statScore.
+  ///
+  /// In en, this message translates to:
+  /// **'Score'**
+  String get statScore;
+
+  /// No description provided for @statMoves.
+  ///
+  /// In en, this message translates to:
+  /// **'Moves'**
+  String get statMoves;
+
+  /// No description provided for @statMultiplier.
+  ///
+  /// In en, this message translates to:
+  /// **'Multiplier'**
+  String get statMultiplier;
+
+  /// No description provided for @statTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get statTime;
+
+  /// No description provided for @statPieces.
+  ///
+  /// In en, this message translates to:
+  /// **'Pieces'**
+  String get statPieces;
+
+  /// No description provided for @summaryScore.
+  ///
+  /// In en, this message translates to:
+  /// **'SCORE'**
+  String get summaryScore;
+
+  /// No description provided for @summaryBest.
+  ///
+  /// In en, this message translates to:
+  /// **'BEST'**
+  String get summaryBest;
+
+  /// No description provided for @summaryMoves.
+  ///
+  /// In en, this message translates to:
+  /// **'{moves, plural, =1{1 move} other{{moves} moves}}'**
+  String summaryMoves(int moves);
+
+  /// No description provided for @invalidMove.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid move'**
+  String get invalidMove;
+
+  /// No description provided for @bannerCombo.
+  ///
+  /// In en, this message translates to:
+  /// **'COMBO ×{count}'**
+  String bannerCombo(int count);
+
+  /// No description provided for @bannerStreak.
+  ///
+  /// In en, this message translates to:
+  /// **'STREAK ×{count}'**
+  String bannerStreak(int count);
+
+  /// No description provided for @fitHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag a piece onto the figure or tap to place · drag a placed piece to move it or tap it to lift it'**
+  String get fitHint;
+
+  /// No description provided for @statGoals.
+  ///
+  /// In en, this message translates to:
+  /// **'Goals'**
+  String get statGoals;
+
+  /// No description provided for @statTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Target'**
+  String get statTarget;
+
+  /// No description provided for @victoryYouWon.
+  ///
+  /// In en, this message translates to:
+  /// **'You won!'**
+  String get victoryYouWon;
+
+  /// No description provided for @victoryAllGoals.
+  ///
+  /// In en, this message translates to:
+  /// **'All goals cleared!'**
+  String get victoryAllGoals;
+
+  /// No description provided for @victoryFigure.
+  ///
+  /// In en, this message translates to:
+  /// **'Figure complete!'**
+  String get victoryFigure;
+
+  /// No description provided for @victoryReached.
+  ///
+  /// In en, this message translates to:
+  /// **'You reached {target}!'**
+  String victoryReached(int target);
+
+  /// No description provided for @defeatNoMoves.
+  ///
+  /// In en, this message translates to:
+  /// **'No more moves.'**
+  String get defeatNoMoves;
+
+  /// No description provided for @defeatBoardFull.
+  ///
+  /// In en, this message translates to:
+  /// **'The board is full.'**
+  String get defeatBoardFull;
+
+  /// No description provided for @defeatNoPieceFits.
+  ///
+  /// In en, this message translates to:
+  /// **'No piece fits on the board.'**
+  String get defeatNoPieceFits;
+
+  /// No description provided for @defeatNoTileMoves.
+  ///
+  /// In en, this message translates to:
+  /// **'No tile can move.'**
+  String get defeatNoTileMoves;
+
+  /// No description provided for @bannerWin.
+  ///
+  /// In en, this message translates to:
+  /// **'WIN'**
+  String get bannerWin;
+
+  /// No description provided for @bannerBust.
+  ///
+  /// In en, this message translates to:
+  /// **'BUST'**
+  String get bannerBust;
+
+  /// No description provided for @actionBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get actionBack;
+
+  /// No description provided for @actionPlayAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Play again'**
+  String get actionPlayAgain;
+
+  /// No description provided for @actionCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get actionCancel;
+
+  /// No description provided for @actionRestart.
+  ///
+  /// In en, this message translates to:
+  /// **'Restart'**
+  String get actionRestart;
+
+  /// No description provided for @restartTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Restart?'**
+  String get restartTitle;
+
+  /// No description provided for @restartMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Your current progress in this game will be lost.'**
+  String get restartMessage;
+
+  /// No description provided for @tooltipUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get tooltipUndo;
+
+  /// No description provided for @tooltipRedo.
+  ///
+  /// In en, this message translates to:
+  /// **'Redo'**
+  String get tooltipRedo;
+
+  /// No description provided for @tooltipMute.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute'**
+  String get tooltipMute;
+
+  /// No description provided for @tooltipUnmute.
+  ///
+  /// In en, this message translates to:
+  /// **'Unmute'**
+  String get tooltipUnmute;
+
+  /// No description provided for @loadGameError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not start the game.\n{error}'**
+  String loadGameError(String error);
+
+  /// No description provided for @tooltipRotateLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Rotate left'**
+  String get tooltipRotateLeft;
+
+  /// No description provided for @tooltipRotateRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Rotate right'**
+  String get tooltipRotateRight;
+
+  /// No description provided for @mergeHintSelect.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a tile, then pick a direction - or swipe it.'**
+  String get mergeHintSelect;
+
+  /// No description provided for @mergeHintMove.
+  ///
+  /// In en, this message translates to:
+  /// **'Move the selected tile'**
+  String get mergeHintMove;
+}
+
+class _AppLocalizationsDelegate
+    extends LocalizationsDelegate<AppLocalizations> {
+  const _AppLocalizationsDelegate();
+
+  @override
+  Future<AppLocalizations> load(Locale locale) {
+    return SynchronousFuture<AppLocalizations>(lookupAppLocalizations(locale));
+  }
+
+  @override
+  bool isSupported(Locale locale) =>
+      <String>['en', 'es'].contains(locale.languageCode);
+
+  @override
+  bool shouldReload(_AppLocalizationsDelegate old) => false;
+}
+
+AppLocalizations lookupAppLocalizations(Locale locale) {
+  // Lookup logic when only language code is specified.
+  switch (locale.languageCode) {
+    case 'en':
+      return AppLocalizationsEn();
+    case 'es':
+      return AppLocalizationsEs();
+  }
+
+  throw FlutterError(
+    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
+}

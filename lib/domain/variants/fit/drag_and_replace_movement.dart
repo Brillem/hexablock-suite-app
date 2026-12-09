@@ -1,5 +1,6 @@
 import '../../core/either.dart';
 import '../../core/game_error.dart';
+import '../../events/piece_placed.dart';
 import '../../game/turn_step_result.dart';
 import '../../moves/fit_move.dart';
 import '../../rules/i_piece_rotation.dart';
@@ -31,6 +32,12 @@ final class DragAndReplaceMovement
   ) => move.plan(context, _rotation).map((plan) {
     // The time is updated before scoring, like the move counter.
     context.setElapsedTime(_elapsedTime.elapsedSeconds());
-    return TurnStepResult(context: context.applyPlan(plan), events: []);
+    // A placement or a move writes the piece cells; a removal only clears
+    // them. Both writing moves report the piece as placed.
+    final placed = plan.writes.values.where((value) => value != null).length;
+    return TurnStepResult(
+      context: context.applyPlan(plan),
+      events: [if (placed > 0) PiecePlaced(numberOfCells: placed)],
+    );
   });
 }
