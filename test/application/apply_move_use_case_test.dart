@@ -4,6 +4,29 @@ import '../_support/apis/hexa_suite_test_api.dart';
 
 void main() {
   group('ApplyMoveUseCase', () {
+    test('should_not_spawn_a_merge_tile_after_the_first_slide', () async {
+      // Given
+      final api = await HexaSuiteTestApi().givenAMergeGameInProgress();
+
+      // When
+      await api.whenATileSlides();
+
+      // Then
+      api.thenTheMergeBoardHoldsTilesAfterMoves(2, 1);
+    });
+
+    test('should_spawn_a_merge_tile_after_every_second_slide', () async {
+      // Given
+      final api = await HexaSuiteTestApi().givenAMergeGameInProgress();
+      await api.whenATileSlides();
+
+      // When
+      await api.whenATileSlides();
+
+      // Then
+      api.thenTheMergeBoardHoldsTilesAfterMoves(3, 2);
+    });
+
     test('should_reject_the_move_when_no_game_is_in_progress', () async {
       // Given / When
       final api = await HexaSuiteTestApi().whenAMoveIsSentWithoutAGame();

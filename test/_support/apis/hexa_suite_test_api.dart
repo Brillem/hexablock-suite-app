@@ -196,6 +196,12 @@ final class HexaSuiteTestApi {
     expect((value.details as StackCellDetailsDto).colors, colors);
   }
 
+  void thenTheMergeBoardHoldsTilesAfterMoves(int tiles, int moves) {
+    final snapshot = _snapshot(_lastMove!);
+    expect(snapshot.board.filledCells, hasLength(tiles));
+    expect(snapshot.moves, moves);
+  }
+
   void thenTheMoveIsAcceptedCoveringCells(int cells) {
     final snapshot = _snapshot(_lastMove!);
     expect(snapshot.board.filledCells, hasLength(cells));
