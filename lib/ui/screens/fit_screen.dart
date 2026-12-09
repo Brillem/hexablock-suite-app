@@ -12,6 +12,7 @@ import '../board/piece_preview.dart';
 import '../game/game_controller.dart';
 import '../game/game_scaffold.dart';
 import '../suite_scope.dart';
+import '../widgets/pixel_icon.dart';
 
 /// Hexa Fit: rotate pieces and fill the figure; tap a placed piece to lift it.
 class FitScreen extends StatefulWidget {
@@ -164,7 +165,7 @@ class _FitScreenState extends State<FitScreen> {
                     onPressed: selected == null
                         ? null
                         : () => setState(() => _rotation = (_rotation + 5) % 6),
-                    icon: const Icon(Icons.rotate_left_rounded),
+                    icon: const PixelIcon(Icons.rotate_left_rounded),
                   ),
                   IconButton.filled(
                     key: const ValueKey('rotate-right'),
@@ -172,7 +173,7 @@ class _FitScreenState extends State<FitScreen> {
                     onPressed: selected == null
                         ? null
                         : () => setState(() => _rotation = (_rotation + 1) % 6),
-                    icon: const Icon(Icons.rotate_right_rounded),
+                    icon: const PixelIcon(Icons.rotate_right_rounded),
                   ),
                 ],
               ),

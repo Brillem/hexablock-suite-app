@@ -137,7 +137,6 @@ class _PiecePreviewState extends State<PiecePreview> {
         color: widget.selected
             ? const Color(0xFF14503F)
             : const Color(0xFF0B2F25),
-        borderRadius: BorderRadius.circular(4),
         border: Border.all(
           color: widget.selected
               ? const Color(0xFFF2B233)
@@ -151,7 +150,6 @@ class _PiecePreviewState extends State<PiecePreview> {
       child: Material(
         type: MaterialType.transparency,
         child: InkWell(
-          borderRadius: BorderRadius.circular(4),
           onTap: widget.onTap,
           child: Padding(
             padding: const EdgeInsets.all(12),

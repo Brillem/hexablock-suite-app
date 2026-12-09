@@ -288,7 +288,7 @@ class _HexBoardPainter extends CustomPainter {
       );
   }
 
-  /// Draws one flat pixel slab: shadow, outline, fill, top and bottom bands.
+  /// Draws one flat pixel token: hard shadow, outline, fill, one bottom band.
   void _paintTile(
     Canvas canvas,
     Offset c,
@@ -299,7 +299,7 @@ class _HexBoardPainter extends CustomPainter {
     final outline = _px(radius * 0.06);
     if (shadow) {
       canvas.drawPath(
-        HexLayout.hexPath(c + Offset(0, radius * 0.08), radius),
+        HexLayout.hexPath(c + Offset(0, _px(radius * 0.08)), radius),
         Paint()..color = Colors.black.withValues(alpha: 0.55),
       );
     }
@@ -311,40 +311,19 @@ class _HexBoardPainter extends CustomPainter {
     canvas.drawPath(body, Paint()..color = fill);
     final inner = radius - outline;
     final half = inner * 0.866;
-    final height = half * 2;
     canvas
       ..save()
       ..clipPath(body)
       ..drawRect(
         Rect.fromLTRB(
           c.dx - inner,
-          c.dy - half,
-          c.dx + inner,
-          c.dy - half + height * 0.25,
-        ),
-        Paint()..color = Color.lerp(fill, Colors.white, 0.25)!,
-      )
-      ..drawRect(
-        Rect.fromLTRB(
-          c.dx - inner,
-          c.dy + half - height * 0.25,
+          c.dy + half - half * 2 * 0.18,
           c.dx + inner,
           c.dy + half,
         ),
-        Paint()..color = Color.lerp(fill, Colors.black, 0.3)!,
+        Paint()..color = Color.lerp(fill, Colors.black, 0.25)!,
       )
       ..restore();
-    // Small 2x2 highlight pixel near the top-left.
-    final pixel = _px(radius * 0.07);
-    canvas.drawRect(
-      Rect.fromLTWH(
-        c.dx - inner * 0.45,
-        c.dy - half + height * 0.06,
-        pixel * 2,
-        pixel * 2,
-      ),
-      Paint()..color = Colors.white.withValues(alpha: 0.8),
-    );
   }
 
   void _paintStack(Canvas canvas, Offset c, double radius, CellVisual visual) {
