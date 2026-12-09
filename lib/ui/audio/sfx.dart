@@ -2,7 +2,7 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 
 /// One chiptune effect per bundled WAV in `assets/sfx/`.
-enum Sfx { tap, place, merge, line, stack, chip, error, win, lose }
+enum Sfx { tap, place, slide, merge, line, stack, chip, error, win, lose }
 
 /// Plays the effects with low latency. It never throws: a missing plugin or
 /// asset only logs, so the game keeps working without sound.
