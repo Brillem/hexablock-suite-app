@@ -347,6 +347,32 @@ class _HexBoardPainter extends CustomPainter {
         );
       }
     }
+    _paintEffects(canvas, radius);
+  }
+
+  /// Draws the sliding tile and the line bursts above every cell.
+  void _paintEffects(Canvas canvas, double radius) {
+    final slide = sliding;
+    if (slide != null) {
+      final t = Curves.easeInOutCubic.transform(slide.t);
+      final at = Offset.lerp(
+        transform.toScreen(slide.from),
+        transform.toScreen(slide.to),
+        t,
+      )!;
+      _paintTile(canvas, at, radius, slide.visual.fill);
+      _paintLabel(canvas, at, radius, slide.visual);
+    }
+    for (final MapEntry(:key, value: strength) in flash.entries) {
+      if (strength <= 0) continue;
+      canvas.drawPath(
+        HexLayout.hexPath(
+          transform.toScreen(key),
+          radius * (1.25 - 0.25 * strength),
+        ),
+        Paint()..color = _RetroInk.cream.withValues(alpha: strength * 0.9),
+      );
+    }
   }
 
   /// Whole logical pixels, never below one.
