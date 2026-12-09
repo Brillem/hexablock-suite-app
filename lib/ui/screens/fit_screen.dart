@@ -158,7 +158,7 @@ class _FitScreenState extends State<FitScreen> {
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                   ),
-                  IconButton.filledTonal(
+                  IconButton.filled(
                     key: const ValueKey('rotate-left'),
                     tooltip: 'Rotate left',
                     onPressed: selected == null
@@ -166,7 +166,7 @@ class _FitScreenState extends State<FitScreen> {
                         : () => setState(() => _rotation = (_rotation + 5) % 6),
                     icon: const Icon(Icons.rotate_left_rounded),
                   ),
-                  IconButton.filledTonal(
+                  IconButton.filled(
                     key: const ValueKey('rotate-right'),
                     tooltip: 'Rotate right',
                     onPressed: selected == null
