@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../domain/game/hexa_modes.dart';
+import '../audio/sfx.dart';
+import '../audio/sfx_scope.dart';
 import '../board/cell_visual.dart';
 import '../board/hex_board.dart';
 import 'game_routes.dart';
@@ -101,7 +103,10 @@ class HomeScreen extends StatelessWidget {
                   separatorBuilder: (_, _) => const SizedBox(height: 12),
                   itemBuilder: (context, index) => _VariantCard(
                     variant: _variants[index],
-                    onTap: () => _open(context, _variants[index]),
+                    onTap: () {
+                      SfxScope.of(context).play(Sfx.tap);
+                      _open(context, _variants[index]);
+                    },
                   ),
                 ),
               ),

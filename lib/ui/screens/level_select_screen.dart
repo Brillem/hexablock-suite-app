@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../application/dtos/level_dtos.dart';
 import '../../domain/game/hexa_modes.dart';
+import '../audio/sfx.dart';
+import '../audio/sfx_scope.dart';
 import '../suite_scope.dart';
 import '../theme/retro_palette.dart';
 import '../widgets/felt_background.dart';
@@ -38,6 +40,7 @@ class _LevelSelectScreenState extends State<LevelSelectScreen> {
       SuiteScope.of(context).listLevels.execute(widget.mode);
 
   Future<void> _open(List<LevelEntryDto> levels, int index) async {
+    SfxScope.of(context).play(Sfx.tap);
     final ids = [for (final level in levels) level.levelId];
     await Navigator.of(context).push(
       MaterialPageRoute<void>(builder: (_) => GameRoutes.level(ids, index)),
