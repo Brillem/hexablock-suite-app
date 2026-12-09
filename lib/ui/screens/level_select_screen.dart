@@ -2,7 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../../application/dtos/level_dtos.dart';
 import '../../domain/game/hexa_modes.dart';
+import '../audio/sfx.dart';
+import '../audio/sfx_scope.dart';
 import '../suite_scope.dart';
+import '../theme/retro_palette.dart';
+import '../widgets/felt_background.dart';
+import '../widgets/pixel_panel.dart';
 import 'game_routes.dart';
 
 /// A grid of the levels of a level-based mode, with locks and progress.
@@ -35,6 +40,7 @@ class _LevelSelectScreenState extends State<LevelSelectScreen> {
       SuiteScope.of(context).listLevels.execute(widget.mode);
 
   Future<void> _open(List<LevelEntryDto> levels, int index) async {
+    SfxScope.of(context).play(Sfx.tap);
     final ids = [for (final level in levels) level.levelId];
     await Navigator.of(context).push(
       MaterialPageRoute<void>(builder: (_) => GameRoutes.level(ids, index)),
@@ -51,31 +57,33 @@ class _LevelSelectScreenState extends State<LevelSelectScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: Text(widget.title)),
-      body: FutureBuilder<List<LevelEntryDto>>(
-        future: _levels,
-        builder: (context, snapshot) {
-          if (snapshot.hasError) {
-            return Center(child: Text('Could not load levels.'));
-          }
-          final levels = snapshot.data;
-          if (levels == null) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          return GridView.builder(
-            padding: const EdgeInsets.all(16),
-            gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-              maxCrossAxisExtent: 96,
-              mainAxisSpacing: 12,
-              crossAxisSpacing: 12,
-            ),
-            itemCount: levels.length,
-            itemBuilder: (context, index) => _LevelTile(
-              entry: levels[index],
-              accent: widget.accent,
-              onTap: () => _open(levels, index),
-            ),
-          );
-        },
+      body: FeltBackground(
+        child: FutureBuilder<List<LevelEntryDto>>(
+          future: _levels,
+          builder: (context, snapshot) {
+            if (snapshot.hasError) {
+              return const Center(child: Text('Could not load levels.'));
+            }
+            final levels = snapshot.data;
+            if (levels == null) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            return GridView.builder(
+              padding: const EdgeInsets.all(16),
+              gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                maxCrossAxisExtent: 96,
+                mainAxisSpacing: 12,
+                crossAxisSpacing: 12,
+              ),
+              itemCount: levels.length,
+              itemBuilder: (context, index) => _LevelTile(
+                entry: levels[index],
+                accent: widget.accent,
+                onTap: () => _open(levels, index),
+              ),
+            );
+          },
+        ),
       ),
     );
   }
@@ -97,32 +105,30 @@ class _LevelTile extends StatelessWidget {
     final theme = Theme.of(context);
     final locked = entry.locked;
     final stars = entry.stars;
-    return Material(
+    final tile = PixelPanel(
       color: locked
-          ? theme.colorScheme.surfaceContainerHigh.withValues(alpha: 0.5)
+          ? RetroPalette.panel.withValues(alpha: 0.6)
           : Color.alphaBlend(
-              accent.withValues(alpha: entry.completed ? 0.32 : 0.18),
-              theme.colorScheme.surfaceContainerHigh,
+              accent.withValues(alpha: entry.completed ? 0.4 : 0.2),
+              RetroPalette.panelLight,
             ),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      child: InkWell(
-        key: ValueKey('level-${entry.levelId.key}'),
-        borderRadius: BorderRadius.circular(20),
-        onTap: locked ? null : onTap,
+      padding: EdgeInsets.zero,
+      shadowOffset: locked ? 2 : 3,
+      child: SizedBox.expand(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             if (locked)
-              Icon(
+              const Icon(
                 Icons.lock_rounded,
                 semanticLabel: 'Locked',
-                color: theme.colorScheme.onSurfaceVariant,
+                color: RetroPalette.muted,
               )
             else
               Text(
                 '${entry.levelId.id}',
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w800,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  color: RetroPalette.cream,
                 ),
               ),
             if (stars != null)
@@ -135,15 +141,24 @@ class _LevelTile extends StatelessWidget {
                           ? Icons.star_rounded
                           : Icons.star_outline_rounded,
                       size: 16,
-                      color: accent,
+                      color: RetroPalette.gold,
                     ),
                 ],
               )
             else if (entry.completed)
-              Icon(Icons.check_rounded, size: 18, color: accent),
+              const Icon(
+                Icons.check_rounded,
+                size: 18,
+                color: RetroPalette.mint,
+              ),
           ],
         ),
       ),
+    );
+    return InkWell(
+      key: ValueKey('level-${entry.levelId.key}'),
+      onTap: locked ? null : onTap,
+      child: tile,
     );
   }
 }

@@ -11,6 +11,7 @@ import '../board/hex_layout.dart';
 import '../game/game_controller.dart';
 import '../game/game_scaffold.dart';
 import '../suite_scope.dart';
+import '../theme/retro_palette.dart';
 
 /// Hexa Merge: select one tile, then swipe it or pick a direction.
 class MergeScreen extends StatefulWidget {
@@ -114,7 +115,8 @@ class _MergeScreenState extends State<MergeScreen> {
                 selected == null
                     ? 'Tap a tile, then pick a direction — or swipe it.'
                     : 'Move the selected tile',
-                style: Theme.of(context).textTheme.bodyMedium,
+                style: Theme.of(context).textTheme.bodySmall
+                    ?.copyWith(color: RetroPalette.cream),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 12),
@@ -139,7 +141,17 @@ class _DirectionPad extends StatelessWidget {
 
   Widget _button(String direction) {
     final v = HexLayout.center(direction);
-    return IconButton.filledTonal(
+    return IconButton.filled(
+      style: IconButton.styleFrom(
+        backgroundColor: RetroPalette.blue,
+        foregroundColor: RetroPalette.cream,
+        disabledBackgroundColor: RetroPalette.panelLight,
+        disabledForegroundColor: RetroPalette.muted.withValues(alpha: 0.5),
+        side: const BorderSide(
+          color: RetroPalette.outline,
+          width: RetroPalette.outlineWidth,
+        ),
+      ),
       key: ValueKey('dir-$direction'),
       onPressed: onDirection == null ? null : () => onDirection!(direction),
       icon: Transform.rotate(

@@ -2,6 +2,13 @@ import 'package:flutter/material.dart';
 
 import '../../application/dtos/snapshot_dtos.dart';
 import '../../domain/game/game_outcome.dart';
+import '../audio/game_sounds.dart';
+import '../audio/sfx.dart';
+import '../audio/sfx_scope.dart';
+import '../theme/retro_palette.dart';
+import '../widgets/chip_counter.dart';
+import '../widgets/felt_background.dart';
+import '../widgets/pixel_panel.dart';
 import 'game_controller.dart';
 
 /// One value shown in the stats strip above the board.
@@ -44,6 +51,15 @@ class GameScaffold extends StatefulWidget {
 
 class _GameScaffoldState extends State<GameScaffold> {
   GameOutcome _lastOutcome = GameOutcome.playing;
+  GameSounds? _sounds;
+  SfxService? _sfx;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _sfx = SfxScope.of(context);
+    _sounds = GameSounds(_sfx!);
+  }
 
   @override
   void initState() {
@@ -58,6 +74,7 @@ class _GameScaffoldState extends State<GameScaffold> {
   }
 
   void _onChange() {
+    _sounds?.onChange(widget.controller);
     final outcome = widget.controller.snapshot?.outcome ?? GameOutcome.playing;
     if (outcome != _lastOutcome && outcome != GameOutcome.playing) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -75,15 +92,12 @@ class _GameScaffoldState extends State<GameScaffold> {
       context: context,
       barrierDismissible: false,
       builder: (dialogContext) => AlertDialog(
-        icon: Icon(
-          won ? Icons.emoji_events_rounded : Icons.sentiment_dissatisfied,
-          size: 40,
-        ),
-        title: Text(won ? 'Victory' : 'Game over'),
+        title: _EndBanner(won: won),
         content: Text(
-          '${won ? widget.victoryMessage : widget.defeatMessage}\n'
-          'Score ${snapshot.score} · ${snapshot.moves} moves',
+          '${won ? widget.victoryMessage : widget.defeatMessage}\n\n'
+          'Score ${snapshot.score} - ${snapshot.moves} moves',
           textAlign: TextAlign.center,
+          style: Theme.of(dialogContext).textTheme.bodyMedium,
         ),
         actions: [
           TextButton(
@@ -145,13 +159,15 @@ class _GameScaffoldState extends State<GameScaffold> {
 
   Future<void> _undo() async {
     final error = await widget.controller.undo();
-    if (mounted) showMoveError(context, error);
+    if (mounted) _reportError(error);
   }
 
   Future<void> _redo() async {
     final error = await widget.controller.redo();
-    if (mounted) showMoveError(context, error);
+    if (mounted) _reportError(error);
   }
+
+  void _reportError(String? error) => showMoveError(context, error);
 
   @override
   Widget build(BuildContext context) {
@@ -180,6 +196,16 @@ class _GameScaffoldState extends State<GameScaffold> {
                       ? _redo
                       : null,
                 ),
+              ValueListenableBuilder<bool>(
+                valueListenable: _sfx!.muted,
+                builder: (context, muted, _) => IconButton(
+                  tooltip: muted ? 'Unmute' : 'Mute',
+                  icon: Icon(
+                    muted ? Icons.volume_off_rounded : Icons.volume_up_rounded,
+                  ),
+                  onPressed: _sfx!.toggleMute,
+                ),
+              ),
               IconButton(
                 tooltip: 'Restart',
                 icon: const Icon(Icons.refresh_rounded),
@@ -187,7 +213,9 @@ class _GameScaffoldState extends State<GameScaffold> {
               ),
             ],
           ),
-          body: SafeArea(child: _body(context, snapshot)),
+          body: FeltBackground(
+            child: SafeArea(child: _body(context, snapshot)),
+          ),
         );
       },
     );
@@ -209,7 +237,7 @@ class _GameScaffoldState extends State<GameScaffold> {
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
           child: Row(
             children: [
               for (final stat in widget.stats(snapshot))
@@ -229,6 +257,37 @@ class _GameScaffoldState extends State<GameScaffold> {
   }
 }
 
+/// The big "WIN" (gold) or "BUST" (red) banner of the end dialog.
+class _EndBanner extends StatelessWidget {
+  const _EndBanner({required this.won});
+
+  final bool won;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 14),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: won ? RetroPalette.gold : RetroPalette.red,
+        border: Border.all(
+          color: RetroPalette.outline,
+          width: RetroPalette.outlineWidth,
+        ),
+      ),
+      child: Text(
+        won ? 'WIN' : 'BUST',
+        style: Theme.of(context).textTheme.displaySmall?.copyWith(
+          color: won ? RetroPalette.outline : RetroPalette.cream,
+          shadows: const [
+            Shadow(color: RetroPalette.shadow, offset: Offset(3, 3)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _StatTile extends StatelessWidget {
   const _StatTile({required this.stat});
 
@@ -237,18 +296,20 @@ class _StatTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Card(
-      elevation: 0,
-      color: theme.colorScheme.surfaceContainerHigh,
-      margin: const EdgeInsets.symmetric(horizontal: 4),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+    final valueStyle = theme.textTheme.titleMedium?.copyWith(
+      color: RetroPalette.gold,
+    );
+    final number = int.tryParse(stat.value);
+    return Padding(
+      padding: const EdgeInsets.only(left: 4, right: 8, bottom: 4),
+      child: PixelPanel(
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
         child: Column(
           children: [
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(stat.icon, size: 14, color: theme.colorScheme.primary),
+                Icon(stat.icon, size: 12, color: RetroPalette.blue),
                 const SizedBox(width: 4),
                 Flexible(
                   child: Text(
@@ -259,14 +320,11 @@ class _StatTile extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 2),
+            const SizedBox(height: 6),
             FittedBox(
-              child: Text(
-                stat.value,
-                style: theme.textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
+              child: number == null
+                  ? Text(stat.value, style: valueStyle)
+                  : ChipCounter(value: number, style: valueStyle),
             ),
           ],
         ),
@@ -275,7 +333,7 @@ class _StatTile extends StatelessWidget {
   }
 }
 
-/// A bottom panel with a rounded top, used for trays and controls.
+/// A bottom panel with a flat outlined top, used for trays and controls.
 class GamePanel extends StatelessWidget {
   const GamePanel({super.key, required this.child});
 
@@ -286,9 +344,14 @@ class GamePanel extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerLow,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+      decoration: const BoxDecoration(
+        color: RetroPalette.panel,
+        border: Border(
+          top: BorderSide(
+            color: RetroPalette.outline,
+            width: RetroPalette.outlineWidth,
+          ),
+        ),
       ),
       child: child,
     );
@@ -298,12 +361,14 @@ class GamePanel extends StatelessWidget {
 /// Shows a rejected move briefly and keeps the board.
 void showMoveError(BuildContext context, String? message) {
   if (message == null) return;
+  SfxScope.of(context).play(Sfx.error);
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(
       SnackBar(
         content: Text(message),
         behavior: SnackBarBehavior.floating,
+        backgroundColor: RetroPalette.red,
         duration: const Duration(milliseconds: 1600),
       ),
     );

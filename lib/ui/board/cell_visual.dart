@@ -18,27 +18,42 @@ final class CellVisual {
 /// Maps cell DTOs to visuals. The single place that knows the palettes.
 abstract final class CellPalette {
   static const _named = <String, Color>{
-    'red': Color(0xFFEF5350),
-    'blue': Color(0xFF42A5F5),
-    'green': Color(0xFF66BB6A),
-    'yellow': Color(0xFFFFCA28),
-    'purple': Color(0xFFAB47BC),
-    'orange': Color(0xFFFF7043),
+    'red': Color(0xFFE0343A),
+    'blue': Color(0xFF2F7DE1),
+    'green': Color(0xFF3FBF7F),
+    'yellow': Color(0xFFF2B233),
+    'purple': Color(0xFF8E4FD6),
+    'orange': Color(0xFFF07A2A),
   };
 
   static const _pieces = <Color>[
-    Color(0xFF5C6BC0),
-    Color(0xFFFF7043),
-    Color(0xFF26A69A),
-    Color(0xFFEC407A),
-    Color(0xFFFFCA28),
-    Color(0xFF8D6E63),
-    Color(0xFF42A5F5),
-    Color(0xFF9CCC65),
-    Color(0xFFAB47BC),
-    Color(0xFF26C6DA),
-    Color(0xFFFFA726),
-    Color(0xFF78909C),
+    Color(0xFF2F7DE1),
+    Color(0xFFF07A2A),
+    Color(0xFF3FBF7F),
+    Color(0xFFE85DA8),
+    Color(0xFFF2B233),
+    Color(0xFF8E4FD6),
+    Color(0xFF3CC8D8),
+    Color(0xFFE0343A),
+    Color(0xFF7FCB45),
+    Color(0xFFB8793E),
+    Color(0xFF5A6FD6),
+    Color(0xFF9AA6B2),
+  ];
+
+  /// Merge ladder, cool to warm, ending in gold: 2, 4, 8 ... 2048.
+  static const _mergeLadder = <Color>[
+    Color(0xFF3CC8D8),
+    Color(0xFF2F7DE1),
+    Color(0xFF3FBF7F),
+    Color(0xFF8E4FD6),
+    Color(0xFFE85DA8),
+    Color(0xFFF07A2A),
+    Color(0xFFE0343A),
+    Color(0xFFF2B233),
+    Color(0xFFF7C94E),
+    Color(0xFFFBD96A),
+    Color(0xFFFFE58A),
   ];
 
   static Color named(String name) => _named[name] ?? Colors.grey;
@@ -46,15 +61,10 @@ abstract final class CellPalette {
   /// A distinct color per Fit piece ID.
   static Color piece(int id) => _pieces[(id - 1) % _pieces.length];
 
-  /// A warm ramp for Merge values: 2, 4, 8 ... 2048.
+  /// A ladder for Merge values: 2, 4, 8 ... 2048, high values in gold.
   static Color merge(int value) {
     final step = value <= 1 ? 0 : (math.log(value) / math.ln2).round() - 1;
-    final t = (step / 10).clamp(0.0, 1.0);
-    return HSVColor.lerp(
-      const HSVColor.fromAHSV(1, 200, 0.45, 0.85),
-      const HSVColor.fromAHSV(1, 340, 0.85, 0.95),
-      t,
-    )!.toColor();
+    return _mergeLadder[step.clamp(0, _mergeLadder.length - 1)];
   }
 
   /// The visual of a cell value. [numbersArePieces] colors numbers as Fit IDs.

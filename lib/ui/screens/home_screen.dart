@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
 
 import '../../domain/game/hexa_modes.dart';
+import '../audio/sfx.dart';
+import '../audio/sfx_scope.dart';
 import '../board/cell_visual.dart';
 import '../board/hex_board.dart';
 import 'game_routes.dart';
+import '../theme/retro_palette.dart';
+import '../widgets/felt_background.dart';
+import '../widgets/pixel_panel.dart';
 import 'level_select_screen.dart';
 
 /// The four variants as cards.
@@ -15,28 +20,28 @@ class HomeScreen extends StatelessWidget {
       mode: HexaModes.hexaLine,
       title: 'Hexa Lines',
       description: 'Drop pieces and clear full lines. How long can you last?',
-      accent: Color(0xFF42A5F5),
+      accent: Color(0xFF2F7DE1),
       shape: ['0,0', '1,0', '-1,1', '0,1'],
     ),
     _Variant(
       mode: HexaModes.hexaMerge,
       title: 'Hexa Merge',
       description: 'Slide one tile at a time and merge your way to 2048.',
-      accent: Color(0xFFEC407A),
+      accent: Color(0xFFE0343A),
       shape: ['0,0', '1,0', '0,1'],
     ),
     _Variant(
       mode: HexaModes.hexaFit,
       title: 'Hexa Fit',
       description: 'Rotate the pieces until they fill the figure exactly.',
-      accent: Color(0xFF26A69A),
+      accent: Color(0xFF3FBF7F),
       shape: ['0,0', '1,0', '1,-1', '0,1', '-1,1'],
     ),
     _Variant(
       mode: HexaModes.hexaSort,
       title: 'Hexa Sort',
       description: 'Stack matching colors to clear the goals.',
-      accent: Color(0xFFFFA726),
+      accent: Color(0xFFF2B233),
       shape: ['0,0', '1,-1', '-1,1'],
     ),
   ];
@@ -58,44 +63,55 @@ class HomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
-      body: SafeArea(
-        child: CustomScrollView(
-          slivers: [
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(20, 32, 20, 8),
-              sliver: SliverToBoxAdapter(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'HexaBlock',
-                      style: theme.textTheme.displaySmall?.copyWith(
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: -1,
+      body: FeltBackground(
+        child: SafeArea(
+          child: CustomScrollView(
+            slivers: [
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(20, 32, 20, 8),
+                sliver: SliverToBoxAdapter(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'HexaBlock',
+                        style: theme.textTheme.displaySmall?.copyWith(
+                          color: RetroPalette.gold,
+                          shadows: const [
+                            Shadow(
+                              color: RetroPalette.outline,
+                              offset: Offset(4, 4),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                    Text(
-                      'Suite · four puzzles, one hex grid',
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
+                      const SizedBox(height: 12),
+                      Text(
+                        'SUITE - four puzzles, one hex grid',
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: RetroPalette.cream,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
-            ),
-            SliverPadding(
-              padding: const EdgeInsets.all(16),
-              sliver: SliverList.separated(
-                itemCount: _variants.length,
-                separatorBuilder: (_, _) => const SizedBox(height: 12),
-                itemBuilder: (context, index) => _VariantCard(
-                  variant: _variants[index],
-                  onTap: () => _open(context, _variants[index]),
+              SliverPadding(
+                padding: const EdgeInsets.all(16),
+                sliver: SliverList.separated(
+                  itemCount: _variants.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 12),
+                  itemBuilder: (context, index) => _VariantCard(
+                    variant: _variants[index],
+                    onTap: () {
+                      SfxScope.of(context).play(Sfx.tap);
+                      _open(context, _variants[index]);
+                    },
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -127,61 +143,50 @@ class _VariantCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Material(
-      borderRadius: BorderRadius.circular(24),
-      clipBehavior: Clip.antiAlias,
-      color: theme.colorScheme.surfaceContainerHigh,
-      child: InkWell(
-        key: ValueKey('variant-${variant.mode.name}'),
-        onTap: onTap,
-        child: Ink(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [
-                variant.accent.withValues(alpha: 0.28),
-                variant.accent.withValues(alpha: 0.04),
-              ],
+    return InkWell(
+      key: ValueKey('variant-${variant.mode.name}'),
+      onTap: onTap,
+      child: PixelPanel(
+        color: RetroPalette.feltDark,
+        accent: variant.accent,
+        padding: const EdgeInsets.all(14),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 64,
+              height: 64,
+              child: HexBoard(
+                positions: variant.shape,
+                cells: {
+                  for (final key in variant.shape)
+                    key: CellVisual(fill: variant.accent),
+                },
+                drawEmpty: false,
+              ),
             ),
-          ),
-          padding: const EdgeInsets.all(18),
-          child: Row(
-            children: [
-              SizedBox(
-                width: 64,
-                height: 64,
-                child: HexBoard(
-                  positions: variant.shape,
-                  cells: {
-                    for (final key in variant.shape)
-                      key: CellVisual(fill: variant.accent),
-                  },
-                  drawEmpty: false,
-                ),
-              ),
-              const SizedBox(width: 18),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      variant.title,
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    variant.title,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      color: RetroPalette.gold,
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      variant.description,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    variant.description,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: RetroPalette.cream,
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-              Icon(Icons.chevron_right_rounded, color: variant.accent),
-            ],
-          ),
+            ),
+            Icon(Icons.chevron_right_rounded, color: variant.accent),
+          ],
         ),
       ),
     );
