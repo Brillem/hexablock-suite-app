@@ -53,6 +53,9 @@ class _MergeScreenState extends State<MergeScreen>
   String? _spawned;
   int _playback = 0;
 
+  /// True while a slide plays, so the end dialog waits for it.
+  final _animating = ValueNotifier<bool>(false);
+
   /// Whether a move is being applied, so a second swipe waits its turn.
   bool _moving = false;
 
@@ -77,6 +80,7 @@ class _MergeScreenState extends State<MergeScreen>
   void dispose() {
     _controller?.dispose();
     _motion.dispose();
+    _animating.dispose();
     super.dispose();
   }
 
@@ -114,6 +118,20 @@ class _MergeScreenState extends State<MergeScreen>
     required bool merged,
   }) async {
     final playback = ++_playback;
+    _animating.value = true;
+    try {
+      await _animate(before, slide, merged: merged, playback: playback);
+    } finally {
+      if (mounted && playback == _playback) _animating.value = false;
+    }
+  }
+
+  Future<void> _animate(
+    GameSnapshotDto before,
+    TileSlidDto slide, {
+    required bool merged,
+    required int playback,
+  }) async {
     final after = _controller!.snapshot!.board.filledCells;
     final cells = HexLayout.distance(slide.from, slide.to);
     final travel = firstCell + perExtraCell * (cells - 1);
@@ -164,6 +182,7 @@ class _MergeScreenState extends State<MergeScreen>
   @override
   Widget build(BuildContext context) {
     return GameScaffold(
+      animating: _animating,
       title: 'Hexa Merge',
       controller: _controller!,
       showUndo: true,

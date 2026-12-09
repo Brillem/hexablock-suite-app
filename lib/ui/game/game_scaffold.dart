@@ -76,6 +76,7 @@ class _GameScaffoldState extends State<GameScaffold> {
   @override
   void dispose() {
     widget.controller.removeListener(_onChange);
+    _stopWaiting();
     super.dispose();
   }
 
@@ -83,10 +84,10 @@ class _GameScaffoldState extends State<GameScaffold> {
     _sounds?.onChange(widget.controller);
     final outcome = widget.controller.snapshot?.outcome ?? GameOutcome.playing;
     if (outcome != _lastOutcome && outcome != GameOutcome.playing) {
-      _whenIdle(() {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) _showEnd(outcome);
-        });
+      // Checked after the frame: the screen starts its playback only once the
+      // move it awaited returns, which is after this notification.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _whenIdle(() => _showEnd(outcome));
       });
     }
     _lastOutcome = outcome;
@@ -96,13 +97,24 @@ class _GameScaffoldState extends State<GameScaffold> {
   void _whenIdle(VoidCallback action) {
     final animating = widget.animating;
     if (animating == null || !animating.value) return action();
+    _stopWaiting();
     void listener() {
       if (animating.value) return;
-      animating.removeListener(listener);
-      action();
+      _stopWaiting();
+      if (mounted) action();
     }
 
     animating.addListener(listener);
+    _idleListener = listener;
+  }
+
+  /// The pending [_whenIdle] listener, removed on dispose.
+  VoidCallback? _idleListener;
+
+  void _stopWaiting() {
+    final listener = _idleListener;
+    if (listener != null) widget.animating?.removeListener(listener);
+    _idleListener = null;
   }
 
   Future<void> _showEnd(GameOutcome outcome) async {
