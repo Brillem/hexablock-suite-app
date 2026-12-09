@@ -2,7 +2,9 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../application/dtos/cell_dtos.dart';
 import '../../application/dtos/command_dtos.dart';
+import '../../application/dtos/event_dtos.dart';
 import '../../application/dtos/snapshot_dtos.dart';
 import '../../domain/game/hexa_modes.dart';
 import '../board/cell_visual.dart';
@@ -24,9 +26,38 @@ class MergeScreen extends StatefulWidget {
   State<MergeScreen> createState() => _MergeScreenState();
 }
 
-class _MergeScreenState extends State<MergeScreen> {
+class _MergeScreenState extends State<MergeScreen>
+    with SingleTickerProviderStateMixin {
+  /// Slide time: a base for the first cell, more per extra cell, capped.
+  static const firstCell = Duration(milliseconds: 100);
+  static const perExtraCell = Duration(milliseconds: 40);
+  static const maxSlide = Duration(milliseconds: 240);
+
+  /// The landing bounce after the slide.
+  static const landing = Duration(milliseconds: 220);
+
+  late final _motion = AnimationController(vsync: this)
+    ..addListener(() => setState(() {}));
   GameController? _controller;
   String? _selected;
+
+  /// The board shown while a tile slides; null shows the snapshot.
+  Map<String, CellValueDto<Object>>? _shown;
+  TileSlidDto? _slide;
+  bool _merged = false;
+
+  /// Cells that bounce after the slide: the destination and the new tile.
+  Set<String> _landed = const {};
+
+  /// The newly spawned tile, which grows from nothing.
+  String? _spawned;
+  int _playback = 0;
+
+  /// True while a slide plays, so the end dialog waits for it.
+  final _animating = ValueNotifier<bool>(false);
+
+  /// Whether a move is being applied, so a second swipe waits its turn.
+  bool _moving = false;
 
   @override
   void didChangeDependencies() {
@@ -48,16 +79,99 @@ class _MergeScreenState extends State<MergeScreen> {
   @override
   void dispose() {
     _controller?.dispose();
+    _motion.dispose();
+    _animating.dispose();
     super.dispose();
   }
 
-  Future<void> _slide(String origin, String direction) async {
-    final error = await _controller!.move(
-      SlideTileDto(origin: origin, direction: direction),
-    );
+  Future<void> _slideTile(
+    GameSnapshotDto before,
+    String origin,
+    String direction,
+  ) async {
+    // One move at a time: a second swipe while the first is still being
+    // applied or animated would replay from an outdated board.
+    if (_moving || _shown != null) return;
+    _moving = true;
+    final String? error;
+    try {
+      error = await _controller!.move(
+        SlideTileDto(origin: origin, direction: direction),
+      );
+    } finally {
+      _moving = false;
+    }
     if (!mounted) return;
     showMoveError(context, error);
-    if (error == null) setState(() => _selected = null);
+    if (error != null) return;
+    setState(() => _selected = null);
+    final events = _controller!.lastEvents;
+    final slide = events.whereType<TileSlidDto>().firstOrNull;
+    if (slide == null) return;
+    await _play(before, slide, merged: events.any((e) => e is TilesMergedDto));
+  }
+
+  /// Slides the tile across the old board, then bounces where it landed.
+  Future<void> _play(
+    GameSnapshotDto before,
+    TileSlidDto slide, {
+    required bool merged,
+  }) async {
+    final playback = ++_playback;
+    _animating.value = true;
+    try {
+      await _animate(before, slide, merged: merged, playback: playback);
+    } finally {
+      if (mounted && playback == _playback) _animating.value = false;
+    }
+  }
+
+  Future<void> _animate(
+    GameSnapshotDto before,
+    TileSlidDto slide, {
+    required bool merged,
+    required int playback,
+  }) async {
+    final after = _controller!.snapshot!.board.filledCells;
+    final cells = HexLayout.distance(slide.from, slide.to);
+    final travel = firstCell + perExtraCell * (cells - 1);
+    setState(() {
+      _shown = {...before.board.filledCells}..remove(slide.from);
+      _slide = slide;
+      _merged = merged;
+      _landed = const {};
+      _spawned = null;
+    });
+    _motion.duration = travel < maxSlide ? travel : maxSlide;
+    await _motion.forward(from: 0).orCancel.catchError((_) {});
+    if (!mounted || playback != _playback) return;
+    final spawned = after.keys
+        .where((k) => k != slide.to && !before.board.filledCells.containsKey(k))
+        .firstOrNull;
+    setState(() {
+      _shown = null;
+      _slide = null;
+      _landed = {slide.to};
+      _spawned = spawned;
+    });
+    _motion.duration = landing;
+    await _motion.forward(from: 0).orCancel.catchError((_) {});
+    if (!mounted || playback != _playback) return;
+    setState(() {
+      _landed = const {};
+      _spawned = null;
+    });
+  }
+
+  /// Landing bounce: a merge swells, a plain slide settles, a spawn grows.
+  Map<String, double> get _pop {
+    if (_slide != null || !_motion.isAnimating) return const {};
+    final t = _motion.value;
+    final bump = math.sin(math.pi * t);
+    return {
+      for (final key in _landed) key: 1 + bump * (_merged ? 0.22 : 0.08),
+      ?_spawned: Curves.easeOutBack.transform(t),
+    };
   }
 
   void _tap(GameSnapshotDto snapshot, String key) {
@@ -68,6 +182,7 @@ class _MergeScreenState extends State<MergeScreen> {
   @override
   Widget build(BuildContext context) {
     return GameScaffold(
+      animating: _animating,
       title: 'Hexa Merge',
       controller: _controller!,
       showUndo: true,
@@ -89,17 +204,31 @@ class _MergeScreenState extends State<MergeScreen> {
         final selected = snapshot.board.filledCells.containsKey(_selected)
             ? _selected
             : null;
+        final slide = _slide;
+        final shown = _shown ?? snapshot.board.filledCells;
         return HexBoard(
           positions: snapshot.board.positions,
           cells: {
-            for (final entry in snapshot.board.filledCells.entries)
+            for (final entry in shown.entries)
               entry.key: CellPalette.of(entry.value),
           },
-          highlighted: {?selected},
+          highlighted: _shown == null ? {?selected} : const {},
+          sliding: slide == null
+              ? null
+              : SlidingTile(
+                  from: slide.from,
+                  to: slide.to,
+                  visual: CellVisual(
+                    fill: CellPalette.merge(slide.value),
+                    label: '${slide.value}',
+                  ),
+                  t: _motion.value,
+                ),
+          pop: _pop,
           onTapCell: (key) => _tap(snapshot, key),
           onSwipeCell: (origin, direction) {
             if (snapshot.board.filledCells.containsKey(origin)) {
-              _slide(origin, direction);
+              _slideTile(snapshot, origin, direction);
             }
           },
         );
@@ -124,7 +253,7 @@ class _MergeScreenState extends State<MergeScreen> {
               _DirectionPad(
                 onDirection: selected == null
                     ? null
-                    : (direction) => _slide(selected, direction),
+                    : (direction) => _slideTile(snapshot, selected, direction),
               ),
             ],
           ),

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../application/dtos/snapshot_dtos.dart';
@@ -33,6 +34,7 @@ class GameScaffold extends StatefulWidget {
     this.victoryMessage = 'You won!',
     this.defeatMessage = 'No more moves.',
     this.nextAction,
+    this.animating,
   });
 
   final String title;
@@ -45,6 +47,9 @@ class GameScaffold extends StatefulWidget {
   final String victoryMessage;
   final String defeatMessage;
   final EndAction? nextAction;
+
+  /// True while the board plays a move; the end dialog waits for it.
+  final ValueListenable<bool>? animating;
 
   @override
   State<GameScaffold> createState() => _GameScaffoldState();
@@ -71,6 +76,7 @@ class _GameScaffoldState extends State<GameScaffold> {
   @override
   void dispose() {
     widget.controller.removeListener(_onChange);
+    _stopWaiting();
     super.dispose();
   }
 
@@ -78,11 +84,37 @@ class _GameScaffoldState extends State<GameScaffold> {
     _sounds?.onChange(widget.controller);
     final outcome = widget.controller.snapshot?.outcome ?? GameOutcome.playing;
     if (outcome != _lastOutcome && outcome != GameOutcome.playing) {
+      // Checked after the frame: the screen starts its playback only once the
+      // move it awaited returns, which is after this notification.
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _showEnd(outcome);
+        if (mounted) _whenIdle(() => _showEnd(outcome));
       });
     }
     _lastOutcome = outcome;
+  }
+
+  /// Runs [action] once [GameScaffold.animating] is false.
+  void _whenIdle(VoidCallback action) {
+    final animating = widget.animating;
+    if (animating == null || !animating.value) return action();
+    _stopWaiting();
+    void listener() {
+      if (animating.value) return;
+      _stopWaiting();
+      if (mounted) action();
+    }
+
+    animating.addListener(listener);
+    _idleListener = listener;
+  }
+
+  /// The pending [_whenIdle] listener, removed on dispose.
+  VoidCallback? _idleListener;
+
+  void _stopWaiting() {
+    final listener = _idleListener;
+    if (listener != null) widget.animating?.removeListener(listener);
+    _idleListener = null;
   }
 
   Future<void> _showEnd(GameOutcome outcome) async {
@@ -94,11 +126,10 @@ class _GameScaffoldState extends State<GameScaffold> {
       barrierDismissible: false,
       builder: (dialogContext) => AlertDialog(
         title: _EndBanner(won: won),
-        content: Text(
-          '${won ? widget.victoryMessage : widget.defeatMessage}\n\n'
-          'Score ${snapshot.score} - ${snapshot.moves} moves',
-          textAlign: TextAlign.center,
-          style: Theme.of(dialogContext).textTheme.bodyMedium,
+        content: _EndSummary(
+          message: won ? widget.victoryMessage : widget.defeatMessage,
+          score: snapshot.score,
+          moves: snapshot.moves,
         ),
         actions: [
           TextButton(
@@ -369,4 +400,43 @@ void showMoveError(BuildContext context, String? message) {
         duration: const Duration(milliseconds: 1600),
       ),
     );
+}
+
+/// The end dialog body: the message, then the final score as its headline.
+class _EndSummary extends StatelessWidget {
+  const _EndSummary({
+    required this.message,
+    required this.score,
+    required this.moves,
+  });
+
+  final String message;
+  final int score;
+  final int moves;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          message,
+          textAlign: TextAlign.center,
+          style: theme.textTheme.bodyMedium,
+        ),
+        const SizedBox(height: 20),
+        Text('SCORE', style: theme.textTheme.labelSmall),
+        const SizedBox(height: 8),
+        ChipCounter(
+          value: score,
+          style: theme.textTheme.headlineMedium?.copyWith(
+            color: RetroPalette.gold,
+          ),
+        ),
+        const SizedBox(height: 12),
+        Text('$moves moves', style: theme.textTheme.labelSmall),
+      ],
+    );
+  }
 }

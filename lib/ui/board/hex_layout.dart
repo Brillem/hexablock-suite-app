@@ -18,6 +18,15 @@ abstract final class HexLayout {
 
   static String encode(int q, int r) => '$q,$r';
 
+  /// How many steps apart two cells are on the hex grid.
+  static int distance(String from, String to) {
+    final a = parse(from);
+    final b = parse(to);
+    final dq = b.q - a.q;
+    final dr = b.r - a.r;
+    return (dq.abs() + dr.abs() + (dq + dr).abs()) ~/ 2;
+  }
+
   /// Adds two keys, for example a piece component to an anchor.
   static String add(String a, String b) {
     final x = parse(a);

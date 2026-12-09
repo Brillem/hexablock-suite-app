@@ -1,6 +1,7 @@
 import '../../cells/stack.dart';
 import '../../events/game_event.dart';
 import '../../events/stack_completed.dart';
+import '../../events/stack_transferred.dart';
 import '../../game/game_outcome.dart';
 import '../../game/turn_step_result.dart';
 import '../../geometry/coordinate.dart';
@@ -29,7 +30,7 @@ final class SortResolution implements IResolutionModel<Stack, SortContext> {
     for (var i = 0; i < maxTransfers; i++) {
       final transfer = _nextTransfer(context, changedAt);
       if (transfer == null) break;
-      transfer.apply(context);
+      events.add(transfer.apply(context));
       step++;
       changedAt[transfer.from] = step;
       changedAt[transfer.to] = step;
@@ -143,12 +144,15 @@ final class _Transfer {
   final Coordinate to;
   final int amount;
 
-  void apply(SortContext context) {
+  /// Moves the tiles and reports what moved.
+  StackTransferred apply(SortContext context) {
     final source = context.board.getValue(from)!;
     final target = context.board.getValue(to)!;
+    final color = source.top!;
     for (var i = 0; i < amount; i++) {
       target.addColor(source.removeColor());
     }
     if (source.isEmpty) context.board.setValue(from, null);
+    return StackTransferred(from: from, to: to, color: color, amount: amount);
   }
 }
