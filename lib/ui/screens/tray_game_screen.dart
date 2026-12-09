@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../application/dtos/board_dtos.dart';
 import '../../application/dtos/command_dtos.dart';
+import '../../application/dtos/event_dtos.dart';
 import '../../application/dtos/snapshot_dtos.dart';
 import '../../infrastructure/hexa_suite_composition.dart';
 import '../board/cell_visual.dart';
@@ -35,7 +36,21 @@ class TrayGameScreen extends StatefulWidget {
   State<TrayGameScreen> createState() => _TrayGameScreenState();
 }
 
-class _TrayGameScreenState extends State<TrayGameScreen> {
+class _TrayGameScreenState extends State<TrayGameScreen>
+    with SingleTickerProviderStateMixin {
+  /// How long the landing bounce and the line burst last.
+  static const effectDuration = Duration(milliseconds: 420);
+
+  late final _effect = AnimationController(
+    vsync: this,
+    duration: effectDuration,
+  )..addListener(() => setState(() {}));
+
+  /// Cells of the last placed piece, which bounce as they land.
+  Set<String> _landed = const {};
+
+  /// Cells of the lines cleared by the last move, which burst.
+  Set<String> _cleared = const {};
   final _cellScale = ValueNotifier<double>(0);
   GameController? _controller;
   int? _selectedId;
@@ -51,6 +66,7 @@ class _TrayGameScreenState extends State<TrayGameScreen> {
   @override
   void dispose() {
     _controller?.dispose();
+    _effect.dispose();
     _cellScale.dispose();
     super.dispose();
   }
@@ -72,7 +88,33 @@ class _TrayGameScreenState extends State<TrayGameScreen> {
     );
     if (!mounted) return;
     showMoveError(context, error);
-    if (error == null) setState(() => _selectedId = null);
+    if (error != null) return;
+    final events = _controller!.lastEvents;
+    setState(() {
+      _selectedId = null;
+      _cleared = {
+        for (final line in events.whereType<LineClearedDto>()) ...line.cells,
+      };
+      _landed = {
+        for (final component in piece.components)
+          HexLayout.add(anchor, component),
+      }.difference(_cleared);
+    });
+    _effect.forward(from: 0);
+  }
+
+  /// The bounce of a landed cell: it grows from 60 % and overshoots a bit.
+  Map<String, double> get _pop {
+    if (!_effect.isAnimating) return const {};
+    final t = (_effect.value / 0.5).clamp(0.0, 1.0);
+    final scale = 0.6 + 0.4 * Curves.easeOutBack.transform(t);
+    return {for (final key in _landed) key: scale};
+  }
+
+  Map<String, double> get _flash {
+    if (!_effect.isAnimating) return const {};
+    final strength = 1 - Curves.easeIn.transform(_effect.value);
+    return {for (final key in _cleared) key: strength};
   }
 
   @override
@@ -101,6 +143,8 @@ class _TrayGameScreenState extends State<TrayGameScreen> {
               entry.key: CellPalette.of(entry.value),
           },
           ghost: ghost,
+          pop: _pop,
+          flash: _flash,
           onTapCell: (key) => _place(snapshot, key),
           cellScale: _cellScale,
           onDropCell: (key) => _place(snapshot, key),

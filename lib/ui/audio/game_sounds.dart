@@ -48,6 +48,8 @@ class GameSounds {
       _sfx.play(Sfx.merge, rate: mergeRate(value));
     } else if (events.any((e) => e is PiecePlacedDto)) {
       _sfx.play(Sfx.place);
+    } else if (events.any((e) => e is TileSlidDto)) {
+      _sfx.play(Sfx.slide);
     }
   }
 

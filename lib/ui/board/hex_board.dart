@@ -22,6 +22,22 @@ final class HexPieceDrag {
   final String grabbed;
 }
 
+/// A flat tile moving in a straight line from [from] to [to]; [t] runs from
+/// 0 (leaving) to 1 (landed).
+final class SlidingTile {
+  const SlidingTile({
+    required this.from,
+    required this.to,
+    required this.visual,
+    required this.t,
+  });
+
+  final String from;
+  final String to;
+  final CellVisual visual;
+  final double t;
+}
+
 class HexBoard extends StatefulWidget {
   const HexBoard({
     super.key,
@@ -29,6 +45,9 @@ class HexBoard extends StatefulWidget {
     this.cells = const {},
     this.highlighted = const {},
     this.ghost = const {},
+    this.sliding,
+    this.flash = const {},
+    this.pop = const {},
     this.drawEmpty = true,
     this.gap = defaultGap,
     this.onTapCell,
@@ -49,6 +68,15 @@ class HexBoard extends StatefulWidget {
 
   /// Translucent preview colors, for example where a piece would land.
   final Map<String, Color> ghost;
+
+  /// A tile drawn above the board while it slides between two cells.
+  final SlidingTile? sliding;
+
+  /// Cells covered by a bright burst; the value (0..1) is its strength.
+  final Map<String, double> flash;
+
+  /// Scale of the flat tile on each listed cell, for landing bounces.
+  final Map<String, double> pop;
 
   /// Whether empty positions are drawn (off for piece previews).
   final bool drawEmpty;
@@ -125,6 +153,9 @@ class _HexBoardState extends State<HexBoard> {
             cells: widget.cells,
             highlighted: widget.highlighted,
             ghost: widget.ghost,
+            sliding: widget.sliding,
+            flash: widget.flash,
+            pop: widget.pop,
             drawEmpty: widget.drawEmpty,
             gap: widget.gap,
             transform: transform,
@@ -220,6 +251,9 @@ class _HexBoardPainter extends CustomPainter {
     required this.cells,
     required this.highlighted,
     required this.ghost,
+    required this.sliding,
+    required this.flash,
+    required this.pop,
     required this.drawEmpty,
     required this.gap,
     required this.transform,
@@ -232,6 +266,9 @@ class _HexBoardPainter extends CustomPainter {
   final Map<String, CellVisual> cells;
   final Set<String> highlighted;
   final Map<String, Color> ghost;
+  final SlidingTile? sliding;
+  final Map<String, double> flash;
+  final Map<String, double> pop;
   final bool drawEmpty;
   final double gap;
   final _BoardTransform transform;
@@ -250,8 +287,12 @@ class _HexBoardPainter extends CustomPainter {
       } else if (visual.stack.isNotEmpty) {
         _paintStack(canvas, c, radius, visual);
       } else {
-        _paintTile(canvas, c, radius, visual.fill);
-        _paintLabel(canvas, c, radius, visual);
+        final scale = pop[key] ?? 1;
+        if (scale != 1 && drawEmpty) _paintEmpty(canvas, c, radius);
+        if (scale > 0) {
+          _paintTile(canvas, c, radius * scale, visual.fill);
+          _paintLabel(canvas, c, radius * scale, visual);
+        }
       }
       final ghostColor = ghost[key];
       if (ghostColor != null) {
@@ -424,6 +465,9 @@ class _HexBoardPainter extends CustomPainter {
       old.cells != cells ||
       old.highlighted != highlighted ||
       old.ghost != ghost ||
+      old.sliding != sliding ||
+      old.flash != flash ||
+      old.pop != pop ||
       old.transform.scale != transform.scale ||
       old.transform.origin != transform.origin ||
       old.emptyColor != emptyColor ||
