@@ -257,7 +257,7 @@ class _HexBoardPainter extends CustomPainter {
       if (ghostColor != null) {
         canvas.drawPath(
           HexLayout.hexPath(c, radius),
-          Paint()..color = ghostColor.withValues(alpha: 0.5),
+          Paint()..color = ghostColor.withValues(alpha: 0.55),
         );
       }
       if (highlighted.contains(key)) {
@@ -265,80 +265,157 @@ class _HexBoardPainter extends CustomPainter {
           HexLayout.hexPath(c, radius * 0.94),
           Paint()
             ..style = PaintingStyle.stroke
-            ..strokeWidth = math.max(2, radius * 0.12)
-            ..color = highlightColor,
+            ..strokeWidth = _px(radius * 0.1)
+            ..color = _RetroInk.gold,
         );
       }
     }
   }
 
+  /// Whole logical pixels, never below one.
+  static double _px(double v) => math.max(1, v.roundToDouble());
+
   void _paintEmpty(Canvas canvas, Offset c, double radius) {
-    final path = HexLayout.hexPath(c, radius);
+    final outline = _px(radius * 0.06);
+    final outer = HexLayout.hexPath(c, radius * 0.96);
+    final inner = HexLayout.hexPath(c, radius * 0.96 - outline);
     canvas
-      ..drawPath(path, Paint()..color = emptyColor)
+      ..drawPath(outer, Paint()..color = _RetroInk.outline)
+      ..drawPath(inner, Paint()..color = _RetroInk.feltRim)
       ..drawPath(
-        path,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1
-          ..color = emptyEdge.withValues(alpha: 0.5),
+        HexLayout.hexPath(c + Offset(0, outline), radius * 0.96 - outline * 2),
+        Paint()..color = _RetroInk.felt,
       );
   }
 
-  void _paintTile(Canvas canvas, Offset c, double radius, Color fill) {
-    final depth = radius * 0.08;
+  /// Draws one flat pixel slab: shadow, outline, fill, top and bottom bands.
+  void _paintTile(
+    Canvas canvas,
+    Offset c,
+    double radius,
+    Color fill, {
+    bool shadow = true,
+  }) {
+    final outline = _px(radius * 0.06);
+    if (shadow) {
+      canvas.drawPath(
+        HexLayout.hexPath(c + Offset(0, radius * 0.08), radius),
+        Paint()..color = Colors.black.withValues(alpha: 0.55),
+      );
+    }
     canvas.drawPath(
-      HexLayout.hexPath(c + Offset(0, depth), radius),
-      Paint()..color = Color.lerp(fill, Colors.black, 0.35)!,
+      HexLayout.hexPath(c, radius),
+      Paint()..color = _RetroInk.outline,
     );
-    final path = HexLayout.hexPath(c, radius);
-    canvas.drawPath(
-      path,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color.lerp(fill, Colors.white, 0.25)!, fill],
-        ).createShader(Rect.fromCircle(center: c, radius: radius)),
+    final body = HexLayout.hexPath(c, radius - outline);
+    canvas.drawPath(body, Paint()..color = fill);
+    final inner = radius - outline;
+    final half = inner * 0.866;
+    final height = half * 2;
+    canvas
+      ..save()
+      ..clipPath(body)
+      ..drawRect(
+        Rect.fromLTRB(
+          c.dx - inner,
+          c.dy - half,
+          c.dx + inner,
+          c.dy - half + height * 0.25,
+        ),
+        Paint()..color = Color.lerp(fill, Colors.white, 0.25)!,
+      )
+      ..drawRect(
+        Rect.fromLTRB(
+          c.dx - inner,
+          c.dy + half - height * 0.25,
+          c.dx + inner,
+          c.dy + half,
+        ),
+        Paint()..color = Color.lerp(fill, Colors.black, 0.3)!,
+      )
+      ..restore();
+    // Small 2x2 highlight pixel near the top-left.
+    final pixel = _px(radius * 0.07);
+    canvas.drawRect(
+      Rect.fromLTWH(
+        c.dx - inner * 0.45,
+        c.dy - half + height * 0.06,
+        pixel * 2,
+        pixel * 2,
+      ),
+      Paint()..color = Colors.white.withValues(alpha: 0.8),
     );
   }
 
   void _paintStack(Canvas canvas, Offset c, double radius, CellVisual visual) {
+    _paintEmpty(canvas, c, radius);
     final layers = visual.stack;
-    final step = math.min(radius * 0.12, radius * 0.5 / layers.length);
-    final layerRadius = radius * 0.86;
-    final base = c + Offset(0, step * (layers.length - 1) / 2);
-    for (var i = 0; i < layers.length; i++) {
-      _paintTile(canvas, base - Offset(0, step * i), layerRadius, layers[i]);
-    }
-    _paintLabel(
-      canvas,
-      base - Offset(0, step * (layers.length - 1)),
-      layerRadius,
-      visual,
+    final slab = radius * 0.72;
+    final half = slab * 0.866;
+    final side = math.max(2.0, radius * 0.07);
+    // Total rise of the stack, compressed so the group fits in the cell.
+    final rise = math.min(
+      radius * 0.45,
+      math.max(0, layers.length - 1) * side * 1.4,
     );
+    final step = layers.length > 1 ? rise / (layers.length - 1) : 0.0;
+    // Center the group (top edge to bottom side band) on the cell.
+    final extent = half * 2 + side + rise;
+    final topCenterY = c.dy - extent / 2 + half;
+    for (var i = 0; i < layers.length; i++) {
+      final center = Offset(c.dx, topCenterY + rise - step * i);
+      final isTop = i == layers.length - 1;
+      canvas.drawPath(
+        HexLayout.hexPath(center + Offset(0, side), slab),
+        Paint()..color = _RetroInk.outline,
+      );
+      if (isTop) {
+        canvas.drawPath(
+          HexLayout.hexPath(center + Offset(0, side - 1), slab - 1),
+          Paint()..color = Color.lerp(layers[i], Colors.black, 0.4)!,
+        );
+        _paintTile(canvas, center, slab, layers[i], shadow: false);
+      } else {
+        canvas
+          ..drawPath(
+            HexLayout.hexPath(center + Offset(0, side * 0.6), slab - 1),
+            Paint()..color = Color.lerp(layers[i], Colors.black, 0.4)!,
+          )
+          ..drawPath(
+            HexLayout.hexPath(center, slab - 1),
+            Paint()..color = layers[i],
+          );
+      }
+    }
+    _paintLabel(canvas, Offset(c.dx, topCenterY), slab, visual);
   }
 
   void _paintLabel(Canvas canvas, Offset c, double radius, CellVisual visual) {
     final label = visual.label;
     if (label == null) return;
-    final fontSize = radius * (label.length <= 2 ? 0.75 : 1.6 / label.length);
-    final color = visual.fill.computeLuminance() > 0.55
-        ? Colors.black87
-        : Colors.white;
-    final painter = TextPainter(
+    final fontSize = math.max(
+      6.0,
+      radius * (label.length <= 2 ? 0.5 : 1.2 / label.length),
+    );
+    TextPainter build(Color color) => TextPainter(
       text: TextSpan(
         text: label,
         style: TextStyle(
+          fontFamily: 'PressStart2P',
           fontSize: fontSize,
-          fontWeight: FontWeight.w800,
           color: color,
+          height: 1,
         ),
       ),
       textDirection: TextDirection.ltr,
     )..layout();
-    painter.paint(canvas, c - Offset(painter.width / 2, painter.height / 2));
-    painter.dispose();
+    final shadow = build(_RetroInk.outline);
+    final text = build(_RetroInk.cream);
+    final at = c - Offset(text.width / 2, text.height / 2);
+    shadow.paint(canvas, at + const Offset(1, 1));
+    text.paint(canvas, at);
+    shadow.dispose();
+    text.dispose();
   }
 
   @override
@@ -351,4 +428,13 @@ class _HexBoardPainter extends CustomPainter {
       old.transform.origin != transform.origin ||
       old.emptyColor != emptyColor ||
       old.highlightColor != highlightColor;
+}
+
+/// Local retro palette used by the painter.
+abstract final class _RetroInk {
+  static const outline = Color(0xFF0A0612);
+  static const felt = Color(0xFF0B2F25);
+  static const feltRim = Color(0xFF082219);
+  static const cream = Color(0xFFF4EBD0);
+  static const gold = Color(0xFFF2B233);
 }

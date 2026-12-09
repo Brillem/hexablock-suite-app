@@ -129,25 +129,29 @@ class _PiecePreviewState extends State<PiecePreview> {
   }
 
   Widget _card(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     return AnimatedContainer(
       duration: const Duration(milliseconds: 180),
       width: widget.size,
       height: widget.size,
       decoration: BoxDecoration(
         color: widget.selected
-            ? scheme.primaryContainer
-            : scheme.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(18),
+            ? const Color(0xFF14503F)
+            : const Color(0xFF0B2F25),
+        borderRadius: BorderRadius.circular(4),
         border: Border.all(
-          color: widget.selected ? scheme.primary : Colors.transparent,
-          width: 2.5,
+          color: widget.selected
+              ? const Color(0xFFF2B233)
+              : const Color(0xFF0A0612),
+          width: 3,
         ),
+        boxShadow: const [
+          BoxShadow(color: Color(0x8C000000), offset: Offset(0, 3)),
+        ],
       ),
       child: Material(
         type: MaterialType.transparency,
         child: InkWell(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(4),
           onTap: widget.onTap,
           child: Padding(
             padding: const EdgeInsets.all(12),
