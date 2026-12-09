@@ -7,6 +7,7 @@ import '../../application/dtos/cell_dtos.dart';
 import '../../application/dtos/command_dtos.dart';
 import '../../application/dtos/snapshot_dtos.dart';
 import '../../domain/game/game_outcome.dart';
+import '../../domain/game/hexa_modes.dart';
 import '../../domain/game/level_id.dart';
 import '../board/cell_visual.dart';
 import '../board/hex_board.dart';
@@ -77,6 +78,16 @@ class _FitScreenState extends State<FitScreen> {
       _clock.start();
     }
     if (snapshot.outcome != GameOutcome.playing) _clock.stop();
+  }
+
+  /// The best stars saved for this level, which include this win.
+  Future<int?> _bestStars() async {
+    final levels = await SuiteScope.of(context).listLevels
+        .execute(HexaModes.hexaFit);
+    for (final level in levels) {
+      if (level.levelId == widget.levelId) return level.stars;
+    }
+    return null;
   }
 
   String get _time {
@@ -199,6 +210,7 @@ class _FitScreenState extends State<FitScreen> {
       showRedo: true,
       victoryMessage: 'Figure complete!',
       nextAction: widget.nextAction,
+      victoryStars: _bestStars,
       stats: (snapshot) => [
         (label: 'Score', value: '${snapshot.score}', icon: Icons.star_rounded),
         (label: 'Moves', value: '${snapshot.moves}', icon: Icons.touch_app),

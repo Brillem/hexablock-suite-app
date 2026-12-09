@@ -35,6 +35,7 @@ class GameScaffold extends StatefulWidget {
     this.defeatMessage = 'No more moves.',
     this.nextAction,
     this.animating,
+    this.victoryStars,
   });
 
   final String title;
@@ -50,6 +51,9 @@ class GameScaffold extends StatefulWidget {
 
   /// True while the board plays a move; the end dialog waits for it.
   final ValueListenable<bool>? animating;
+
+  /// The best stars of this level, read when the victory dialog opens.
+  final Future<int?> Function()? victoryStars;
 
   @override
   State<GameScaffold> createState() => _GameScaffoldState();
@@ -121,6 +125,8 @@ class _GameScaffoldState extends State<GameScaffold> {
     final snapshot = widget.controller.snapshot!;
     final won = outcome == GameOutcome.victory;
     final next = widget.nextAction;
+    final stars = won ? await widget.victoryStars?.call() : null;
+    if (!mounted) return;
     await showDialog<void>(
       context: context,
       barrierDismissible: false,
@@ -130,6 +136,7 @@ class _GameScaffoldState extends State<GameScaffold> {
           message: won ? widget.victoryMessage : widget.defeatMessage,
           score: snapshot.score,
           moves: snapshot.moves,
+          stars: stars,
         ),
         actions: [
           TextButton(
@@ -408,11 +415,13 @@ class _EndSummary extends StatelessWidget {
     required this.message,
     required this.score,
     required this.moves,
+    this.stars,
   });
 
   final String message;
   final int score;
   final int moves;
+  final int? stars;
 
   @override
   Widget build(BuildContext context) {
@@ -436,6 +445,22 @@ class _EndSummary extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         Text('$moves moves', style: theme.textTheme.labelSmall),
+        if (stars case final stars?) ...[
+          const SizedBox(height: 16),
+          Text('BEST', style: theme.textTheme.labelSmall),
+          const SizedBox(height: 6),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (var i = 0; i < 3; i++)
+                PixelIcon(
+                  i < stars ? Icons.star_rounded : Icons.star_outline_rounded,
+                  size: 28,
+                  color: RetroPalette.gold,
+                ),
+            ],
+          ),
+        ],
       ],
     );
   }
