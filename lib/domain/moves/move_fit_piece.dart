@@ -9,7 +9,8 @@ import 'fit_move_plan.dart';
 /// Shifts a placed piece by [offset], keeping its orientation, in one move.
 ///
 /// The piece may slide over its own cells; every new cell must be on the
-/// figure and either empty or already covered by this piece.
+/// figure and either empty or already covered by this piece. A shift that
+/// leaves the piece where it is is rejected, so it never costs a move.
 final class MoveFitPiece extends FitMove {
   const MoveFitPiece({required int pieceId, required this.offset})
     : super(pieceId);
@@ -28,6 +29,9 @@ final class MoveFitPiece extends FitMove {
     }
     final targets = [for (final cell in cells) cell.calculatePosition(offset)];
     final own = cells.toSet();
+    if (own.containsAll(targets)) {
+      return const Left(GameError('The piece would not move'));
+    }
     if (!context.canOccupy(targets.where((cell) => !own.contains(cell)))) {
       return const Left(GameError('The piece does not fit there'));
     }

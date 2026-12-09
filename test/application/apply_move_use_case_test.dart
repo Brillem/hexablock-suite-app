@@ -101,6 +101,21 @@ void main() {
         ..thenTheBoardIsUnchanged();
     });
 
+    test('should_reject_moving_a_placed_fit_piece_by_no_offset_and_keep_the_move_count', () async {
+      // Given
+      final api = await HexaSuiteTestApi()
+          .givenTheFitTwoDominoLevelInProgress();
+      await api.whenTheFirstDominoIsPlacedAtTheStart();
+
+      // When
+      await api.whenThePlacedDominoIsMovedBy('0,0');
+
+      // Then
+      api
+        ..thenTheMoveIsRejectedWith('Invalid move')
+        ..thenTheBoardIsUnchanged();
+    });
+
     test('should_keep_the_lower_colors_of_a_stack_when_its_top_run_completes_another', () async {
       // Given
       final api = await HexaSuiteTestApi().whenLevelStarts(

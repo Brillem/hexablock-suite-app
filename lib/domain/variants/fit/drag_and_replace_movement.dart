@@ -32,7 +32,8 @@ final class DragAndReplaceMovement
   ) => move.plan(context, _rotation).map((plan) {
     // The time is updated before scoring, like the move counter.
     context.setElapsedTime(_elapsedTime.elapsedSeconds());
-    // A placement writes the piece cells; a removal only clears them.
+    // A placement or a move writes the piece cells; a removal only clears
+    // them. Both writing moves report the piece as placed.
     final placed = plan.writes.values.where((value) => value != null).length;
     return TurnStepResult(
       context: context.applyPlan(plan),
