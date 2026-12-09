@@ -24,7 +24,8 @@ final class MergeResolution implements IResolutionModel<int, MergeContext> {
     required this.tileSource,
     required int seed,
     this.spawnEvery = defaultSpawnEvery,
-  }) : _random = Random(seed);
+  }) : assert(spawnEvery > 0, 'A tile must spawn every 1 or more moves'),
+       _random = Random(seed);
 
   /// A tile spawns after every second move.
   static const defaultSpawnEvery = 2;
