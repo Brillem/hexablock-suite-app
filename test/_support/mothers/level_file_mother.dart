@@ -13,6 +13,18 @@ abstract final class LevelFileMother {
 
   static const sortInitialStackCell = '1,0';
 
+  /// A Sort level whose two neighbor stacks complete one when they meet.
+  static const sortSplitRunLevelId = 2;
+
+  /// Blue at the bottom, four reds on top.
+  static const sortMixedStackCell = '0,0';
+
+  /// Six reds: with the four from [sortMixedStackCell] they fill a stack.
+  static const sortRedStackCell = '1,0';
+
+  /// Far from both stacks, so the placed piece touches neither.
+  static const sortFarCell = '-2,2';
+
   static String fitDominoLevel() => jsonEncode({
     'schemaVersion': 1,
     'gameId': 'fit',
@@ -97,8 +109,35 @@ abstract final class LevelFileMother {
     },
   });
 
+  static String sortSplitRunLevel() => jsonEncode({
+    'schemaVersion': 1,
+    'gameId': 'sort',
+    'levelId': sortSplitRunLevelId,
+    'order': 2,
+    'board': {
+      'shape': 'radius',
+      'center': {'q': 0, 'r': 0},
+      'radius': 2,
+    },
+    'sort': {
+      'goalsTarget': 3,
+      'seed': 7,
+      'colors': ['red', 'blue'],
+      'initialStacks': [
+        {
+          'cell': {'q': 0, 'r': 0},
+          'colors': ['blue', 'red', 'red', 'red', 'red'],
+        },
+        {
+          'cell': {'q': 1, 'r': 0},
+          'colors': ['red', 'red', 'red', 'red', 'red', 'red'],
+        },
+      ],
+    },
+  });
+
   static String index() => jsonEncode({
     'fit': [fitDominoLevelId, fitTwoDominoLevelId],
-    'sort': [sortStarterLevelId],
+    'sort': [sortStarterLevelId, sortSplitRunLevelId],
   });
 }
