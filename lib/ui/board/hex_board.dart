@@ -242,17 +242,28 @@ class _HexBoardPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final radius = transform.scale * (1 - gap);
+    // Stacks rise above their cell, so they are painted after every cell,
+    // from the top of the screen down: a lower stack covers the one behind.
+    final stacks = <(Offset, CellVisual)>[];
     for (final key in positions) {
       final c = transform.toScreen(key);
       final visual = cells[key];
       if (visual == null) {
         if (drawEmpty) _paintEmpty(canvas, c, radius);
       } else if (visual.stack.isNotEmpty) {
-        _paintStack(canvas, c, radius, visual);
+        _paintEmpty(canvas, c, radius);
+        stacks.add((c, visual));
       } else {
         _paintTile(canvas, c, radius, visual.fill);
         _paintLabel(canvas, c, radius, visual);
       }
+    }
+    stacks.sort((a, b) => a.$1.dy.compareTo(b.$1.dy));
+    for (final (c, visual) in stacks) {
+      _paintStack(canvas, c, radius, visual.stack);
+    }
+    for (final key in positions) {
+      final c = transform.toScreen(key);
       final ghostColor = ghost[key];
       if (ghostColor != null) {
         canvas.drawPath(
@@ -347,23 +358,17 @@ class _HexBoardPainter extends CustomPainter {
     );
   }
 
-  void _paintStack(Canvas canvas, Offset c, double radius, CellVisual visual) {
-    _paintEmpty(canvas, c, radius);
-    final layers = visual.stack;
-    final slab = radius * 0.72;
-    final half = slab * 0.866;
-    final side = math.max(2.0, radius * 0.07);
-    // Total rise of the stack, compressed so the group fits in the cell.
-    final rise = math.min(
-      radius * 0.45,
-      math.max(0, layers.length - 1) * side * 1.4,
-    );
+  /// Draws a chip stack: the bottom chip fills the cell and each chip above
+  /// rises a little, so a tall stack overflows the top of its cell.
+  void _paintStack(Canvas canvas, Offset c, double radius, List<Color> layers) {
+    final slab = radius * 0.92;
+    final side = math.max(2.0, radius * 0.08);
+    // Very tall stacks are compressed so they never climb past one cell.
+    final rise = math.min(radius, math.max(0, layers.length - 1) * side * 1.5);
     final step = layers.length > 1 ? rise / (layers.length - 1) : 0.0;
-    // Center the group (top edge to bottom side band) on the cell.
-    final extent = half * 2 + side + rise;
-    final topCenterY = c.dy - extent / 2 + half;
+    final base = c - Offset(0, side / 2);
     for (var i = 0; i < layers.length; i++) {
-      final center = Offset(c.dx, topCenterY + rise - step * i);
+      final center = base - Offset(0, step * i);
       final isTop = i == layers.length - 1;
       canvas.drawPath(
         HexLayout.hexPath(center + Offset(0, side), slab),
@@ -387,7 +392,6 @@ class _HexBoardPainter extends CustomPainter {
           );
       }
     }
-    _paintLabel(canvas, Offset(c.dx, topCenterY), slab, visual);
   }
 
   void _paintLabel(Canvas canvas, Offset c, double radius, CellVisual visual) {
