@@ -19,24 +19,29 @@ final class GameSession<
     required this._engine,
     required this._moves,
     required this._snapshotOf,
+    required this._events,
     this._onFinished,
   });
 
   final GameEngine<TCellValue, TContext, TResult, TMove> _engine;
   final IMoveMapper<TMove> _moves;
   final GameSnapshotDto Function(TContext context) _snapshotOf;
+  final IEventMapper _events;
   final void Function(TResult result)? _onFinished;
 
   /// The snapshot of the confirmed context.
   GameSnapshotDto current() => _project(_engine.currentContext);
 
   @override
-  Either<GameError, GameSnapshotDto> apply(Object details) =>
-      _moves.toMove(details).flatMap(_engine.applyMovement).map((context) {
+  Either<GameError, MoveResultDto> apply(Object details) =>
+      _moves.toMove(details).flatMap(_engine.applyMovement).map((turn) {
         if (_engine.outcome != GameOutcome.playing) {
           _engine.getEndGameResult().fold((_) {}, (r) => _onFinished?.call(r));
         }
-        return _project(context);
+        return MoveResultDto(
+          snapshot: _project(turn.context),
+          events: _events.toView(turn.events),
+        );
       });
 
   @override

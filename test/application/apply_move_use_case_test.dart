@@ -27,6 +27,21 @@ void main() {
     );
 
     test(
+      'should_report_the_placed_piece_when_a_lines_piece_is_placed',
+      () async {
+        // Given
+        final api = await HexaSuiteTestApi().givenALinesGameInProgress();
+        final cells = api.firstTrayPieceSize;
+
+        // When
+        await api.whenTheFirstTrayPieceIsPlacedAt('0,0');
+
+        // Then
+        api.thenTheTurnReportsAPlacedPieceOf(cells);
+      },
+    );
+
+    test(
       'should_reject_the_placement_and_keep_the_board_when_a_cell_is_occupied',
       () async {
         // Given

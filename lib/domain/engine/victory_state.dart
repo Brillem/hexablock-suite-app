@@ -2,6 +2,7 @@ import '../core/either.dart';
 import '../core/game_error.dart';
 import '../game/game_context.dart';
 import '../game/game_outcome.dart';
+import '../game/turn_step_result.dart';
 import '../rules/game_rules.dart';
 import 'state_engine.dart';
 
@@ -19,7 +20,7 @@ final class VictoryState<
   bool canApplyMovement() => false;
 
   @override
-  Either<GameError, TContext> applyMovement(
+  Either<GameError, TurnStepResult<TContext>> applyMovement(
     TMove move,
     GameRules<TCellValue, TContext, TMove> rules,
     TContext context,

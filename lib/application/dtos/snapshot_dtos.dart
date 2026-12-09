@@ -2,6 +2,7 @@ import '../../domain/game/game_outcome.dart';
 import '../../domain/game/hexa_modes.dart';
 import '../../domain/game/level_id.dart';
 import 'board_dtos.dart';
+import 'event_dtos.dart';
 
 /// Variant-specific values, with exactly one details DTO.
 final class VariantStateDto<TVariantDetails> {
@@ -80,6 +81,17 @@ final class GameSnapshotDto {
     canUndo: canUndo,
     canRedo: canRedo,
   );
+}
+
+/// The result of an accepted move: the new state and what happened.
+final class MoveResultDto {
+  MoveResultDto({
+    required this.snapshot,
+    required Iterable<GameEventDto> events,
+  }) : events = List.unmodifiable(events);
+
+  final GameSnapshotDto snapshot;
+  final List<GameEventDto> events;
 }
 
 /// The result of starting a game.

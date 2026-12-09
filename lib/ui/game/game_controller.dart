@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../../application/dtos/command_dtos.dart';
+import '../../application/dtos/event_dtos.dart';
 import '../../application/dtos/snapshot_dtos.dart';
 import '../../domain/core/either.dart';
 import '../../domain/core/game_error.dart';
@@ -14,16 +15,21 @@ class GameController extends ChangeNotifier {
   final Future<StartGameDto> Function(HexaSuiteComposition suite) _start;
 
   GameSnapshotDto? _snapshot;
+  List<GameEventDto> _lastEvents = const [];
   Object? _loadError;
   bool _busy = false;
 
   GameSnapshotDto? get snapshot => _snapshot;
+
+  /// What happened in the last command; empty unless it was an accepted move.
+  List<GameEventDto> get lastEvents => _lastEvents;
   Object? get loadError => _loadError;
   bool get busy => _busy;
 
   /// Starts (or restarts) the game.
   Future<void> start() async {
     _snapshot = null;
+    _lastEvents = const [];
     _loadError = null;
     notifyListeners();
     try {
@@ -35,9 +41,15 @@ class GameController extends ChangeNotifier {
   }
 
   /// Applies a move. Returns the error message of a rejected move.
-  Future<String?> move(Object details) => _run(
-    () => _suite.applyMove.execute(ApplyMoveCommand<Object>(details: details)),
-  );
+  Future<String?> move(Object details) => _run(() async {
+    final result = await _suite.applyMove.execute(
+      ApplyMoveCommand<Object>(details: details),
+    );
+    return result.map((turn) {
+      _lastEvents = turn.events;
+      return turn.snapshot;
+    });
+  });
 
   /// Undoes the last move. Returns the error message of a rejection.
   Future<String?> undo() =>
@@ -52,6 +64,7 @@ class GameController extends ChangeNotifier {
   ) async {
     if (_busy || _snapshot == null) return null;
     _busy = true;
+    _lastEvents = const [];
     try {
       final result = await action();
       return result.fold<String?>((error) => error.message, (next) {

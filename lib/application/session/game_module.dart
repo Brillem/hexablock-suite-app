@@ -22,6 +22,7 @@ final class GameModule<
     required this._mapper,
     required this._moves,
     required this._activeSession,
+    required this._events,
     this._saveProgress,
   });
 
@@ -29,6 +30,7 @@ final class GameModule<
   final IStartGameMapper<TDetails, TContext, TConfig> _mapper;
   final IMoveMapper<TMove> _moves;
   final IActiveGameSession _activeSession;
+  final IEventMapper _events;
   final SaveProgressUseCase<TResult>? _saveProgress;
 
   StartGameDto start(StartGameInput<TDetails> input) {
@@ -45,6 +47,7 @@ final class GameModule<
       engine: engine,
       moves: _moves,
       snapshotOf: (confirmed) => _mapper.toView(input, confirmed).snapshot,
+      events: _events,
       onFinished: (result) => _saveProgress?.execute(input.mode, result),
     );
     _activeSession.replace(session);
