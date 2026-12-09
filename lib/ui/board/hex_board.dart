@@ -22,6 +22,20 @@ final class HexPieceDrag {
   final String grabbed;
 }
 
+/// A piece lifted from the board to drag it elsewhere: its [id], the board
+/// cell it was held by ([origin]), and its cells relative to that cell.
+final class BoardGrab {
+  const BoardGrab({
+    required this.id,
+    required this.origin,
+    required this.cells,
+  });
+
+  final Object id;
+  final String origin;
+  final Map<String, CellVisual> cells;
+}
+
 /// A Sort chip in flight from the top of the stack at [from] to the top of
 /// the stack at [to]; [t] runs from 0 (leaving) to 1 (landed).
 final class FlyingChip {
@@ -71,6 +85,9 @@ class HexBoard extends StatefulWidget {
     this.onSwipeCell,
     this.onHoverCell,
     this.onDropCell,
+    this.grabAt,
+    this.onGrabStarted,
+    this.onGrabEnded,
     this.cellScale,
   });
 
@@ -114,6 +131,13 @@ class HexBoard extends StatefulWidget {
   /// finger minus the piece cell held there. It may lie off the board.
   final ValueChanged<String>? onDropCell;
 
+  /// The piece a drag starting on a cell would lift, or null to keep the
+  /// cell still. The lifted piece is dropped like a tray piece, so the board
+  /// needs [onDropCell] too.
+  final BoardGrab? Function(String cell)? grabAt;
+  final ValueChanged<BoardGrab>? onGrabStarted;
+  final VoidCallback? onGrabEnded;
+
   /// Receives the board's pixels per hex radius, so dragged pieces can be
   /// drawn at the same size as the board cells.
   final ValueNotifier<double>? cellScale;
@@ -127,6 +151,25 @@ class _HexBoardState extends State<HexBoard> {
   Offset _drag = Offset.zero;
   String? _dragCell;
   String? Function(Offset local)? _hit;
+
+  /// The piece under the pointer that is down, if a drag may lift one.
+  BoardGrab? _grab;
+
+  /// Whether the pointer that is down rests on a cell nothing can lift. The
+  /// rebuild it causes lands before the drag slop, so no drag starts.
+  bool _still = false;
+
+  void _press(String? cell) {
+    final grab = cell == null ? null : widget.grabAt!(cell);
+    setState(() {
+      _grab = grab;
+      _still = grab == null;
+    });
+  }
+
+  void _release() {
+    if (_still) setState(() => _still = false);
+  }
 
   void _previewAt(String? key) {
     if (key == _dragCell) return;
@@ -206,7 +249,7 @@ class _HexBoardState extends State<HexBoard> {
           );
         }
         if (!interactive) return board;
-        return GestureDetector(
+        board = GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTapUp: widget.onTapCell == null
               ? null
@@ -236,7 +279,53 @@ class _HexBoardState extends State<HexBoard> {
                 },
           child: board,
         );
+        if (widget.grabAt == null) return board;
+        final grab = _grab;
+        return Draggable<HexPieceDrag>(
+          data: grab == null ? null : HexPieceDrag(grab.id, '0,0'),
+          maxSimultaneousDrags: _still ? 0 : 1,
+          dragAnchorStrategy: pointerDragAnchorStrategy,
+          feedback: grab == null
+              ? const SizedBox.shrink()
+              : _grabFeedback(grab, transform.scale),
+          onDragStarted: () {
+            if (grab != null) widget.onGrabStarted?.call(grab);
+          },
+          onDragEnd: (_) => widget.onGrabEnded?.call(),
+          // Inside the draggable, so it sees the press first.
+          child: Listener(
+            onPointerDown: (event) => _press(hit(event.localPosition)),
+            onPointerUp: (_) => _release(),
+            onPointerCancel: (_) => _release(),
+            child: board,
+          ),
+        );
       },
+    );
+  }
+
+  /// The lifted piece at board scale, moved so the held cell is the pointer.
+  Widget _grabFeedback(BoardGrab grab, double scale) {
+    final keys = grab.cells.keys.toList();
+    final bounds = HexLayout.bounds(keys);
+    final size = Size(bounds.width * scale, bounds.height * scale);
+    final held = size.center(Offset.zero) - bounds.center * scale;
+    return IgnorePointer(
+      child: Transform.translate(
+        offset: -held,
+        child: Opacity(
+          opacity: 0.85,
+          child: SizedBox.fromSize(
+            size: size,
+            child: HexBoard(
+              positions: keys,
+              cells: grab.cells,
+              drawEmpty: false,
+              gap: widget.gap,
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

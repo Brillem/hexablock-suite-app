@@ -153,6 +153,9 @@ final class HexaSuiteTestApi {
     const PlaceFitPieceDto(pieceId: 1, anchor: '0,0', rotationSteps: 0),
   );
 
+  Future<HexaSuiteTestApi> whenThePlacedDominoIsMovedBy(String offset) =>
+      _move(MoveFitPieceDto(pieceId: 1, offset: offset));
+
   Future<HexaSuiteTestApi> whenThePlayerRedoes() async {
     _lastMove = await _suite.redoMove.execute(const RedoMoveCommand());
     return this;
@@ -253,6 +256,19 @@ final class HexaSuiteTestApi {
       _lastEvents.whereType<PiecePlacedDto>().map((e) => e.numberOfCells),
       [cells],
     );
+  }
+
+  /// Checks the piece covers exactly [cells] and the move counter.
+  void thenThePieceCoversAfterMoves(int pieceId, Set<String> cells, int moves) {
+    final snapshot = _snapshot(_lastMove!);
+    final covered = {
+      for (final entry in snapshot.board.filledCells.entries)
+        if ((entry.value.details as NumericCellDetailsDto).value == pieceId)
+          entry.key,
+    };
+    expect(covered, cells);
+    expect(snapshot.board.filledCells, hasLength(cells.length));
+    expect(snapshot.moves, moves);
   }
 
   void thenTheMoveIsRejectedWith(String message) {

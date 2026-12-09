@@ -5,6 +5,7 @@ import '../../application/dtos/snapshot_dtos.dart';
 import '../../domain/core/either.dart';
 import '../../domain/core/game_error.dart';
 import '../../domain/moves/fit_move.dart';
+import '../../domain/moves/move_fit_piece.dart';
 import '../../domain/moves/place_fit_piece.dart';
 import '../../domain/moves/remove_fit_piece.dart';
 import '../../domain/pieces/piece.dart';
@@ -64,6 +65,9 @@ abstract final class FitMappers {
         ),
       ),
       RemoveFitPieceDto() => Right(RemoveFitPiece(pieceId: details.pieceId)),
+      MoveFitPieceDto() => HexKeys.decode(details.offset).map<FitMove>(
+        (offset) => MoveFitPiece(pieceId: details.pieceId, offset: offset),
+      ),
       _ => const Left(GameError('Expected a Fit placement or removal')),
     },
   );

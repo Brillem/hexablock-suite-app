@@ -34,6 +34,13 @@ abstract final class HexLayout {
     return encode(x.q + y.q, x.r + y.r);
   }
 
+  /// Subtracts [b] from [a], for example to make a cell relative to another.
+  static String subtract(String a, String b) {
+    final x = parse(a);
+    final y = parse(b);
+    return encode(x.q - y.q, x.r - y.r);
+  }
+
   /// Rotates a relative key [steps] times clockwise: (q, r) -> (-r, q + r).
   static String rotate(String key, int steps) {
     var cell = parse(key);

@@ -87,3 +87,11 @@ final class RemoveFitPieceDto {
 
   final int pieceId;
 }
+
+/// Fit: shift a placed piece by [offset] (a cell key delta), as one move.
+final class MoveFitPieceDto {
+  const MoveFitPieceDto({required this.pieceId, required this.offset});
+
+  final int pieceId;
+  final String offset;
+}

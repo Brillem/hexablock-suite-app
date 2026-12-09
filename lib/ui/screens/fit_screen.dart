@@ -14,7 +14,8 @@ import '../game/game_scaffold.dart';
 import '../suite_scope.dart';
 import '../widgets/pixel_icon.dart';
 
-/// Hexa Fit: rotate pieces and fill the figure; tap a placed piece to lift it.
+/// Hexa Fit: rotate pieces and fill the figure. A placed piece is lifted with
+/// a tap or dragged straight to another spot.
 class FitScreen extends StatefulWidget {
   const FitScreen({super.key, required this.levelId, this.nextAction});
 
@@ -31,6 +32,9 @@ class _FitScreenState extends State<FitScreen> {
   int? _selectedId;
   int _rotation = 0;
   String? _hover;
+
+  /// The placed piece being dragged across the board, if any.
+  BoardGrab? _lifted;
 
   @override
   void didChangeDependencies() {
@@ -87,6 +91,57 @@ class _FitScreenState extends State<FitScreen> {
     }
   }
 
+  int? _pieceAt(GameSnapshotDto snapshot, String cell) {
+    final details = snapshot.board.filledCells[cell]?.details;
+    return details is NumericCellDetailsDto ? details.value : null;
+  }
+
+  /// The placed piece under [cell], with its cells relative to that cell.
+  BoardGrab? _grabAt(GameSnapshotDto snapshot, String cell) {
+    final id = _pieceAt(snapshot, cell);
+    if (id == null) return null;
+    final visual = CellVisual(fill: CellPalette.piece(id));
+    return BoardGrab(
+      id: id,
+      origin: cell,
+      cells: {
+        for (final key in snapshot.board.filledCells.keys)
+          if (_pieceAt(snapshot, key) == id)
+            HexLayout.subtract(key, cell): visual,
+      },
+    );
+  }
+
+  /// Whether the lifted piece would lie on the figure with its held cell on
+  /// [target], over empty cells or its own.
+  bool _fitsAt(GameSnapshotDto snapshot, BoardGrab grab, String target) {
+    final positions = snapshot.board.positions.toSet();
+    return grab.cells.keys.every((c) {
+      final cell = HexLayout.add(target, c);
+      return positions.contains(cell) &&
+          (!snapshot.board.filledCells.containsKey(cell) ||
+              _pieceAt(snapshot, cell) == grab.id);
+    });
+  }
+
+  /// Moves a placed piece so its held cell lands on [target], as one move.
+  ///
+  /// A drop where the piece cannot lie is rejected before anything moves.
+  Future<void> _reposition(BoardGrab grab, String target) async {
+    if (target == grab.origin) return;
+    final snapshot = _controller!.snapshot;
+    final error = snapshot == null || !_fitsAt(snapshot, grab, target)
+        ? 'Invalid move'
+        : await _controller!.move(
+            MoveFitPieceDto(
+              pieceId: grab.id as int,
+              offset: HexLayout.subtract(target, grab.origin),
+            ),
+          );
+    if (!mounted) return;
+    showMoveError(context, error);
+  }
+
   void _select(GameSnapshotDto snapshot, int id) {
     setState(() {
       // Compare with the shown selection, which defaults to the first piece.
@@ -115,9 +170,15 @@ class _FitScreenState extends State<FitScreen> {
       ],
       board: (snapshot) {
         final selected = _selected(snapshot);
+        final lifted = _lifted;
         final hover = _hover;
         final ghost = <String, Color>{};
-        if (selected != null &&
+        if (lifted != null && hover != null) {
+          final fill = CellPalette.piece(lifted.id as int);
+          for (final c in lifted.cells.keys) {
+            ghost[HexLayout.add(hover, c)] = fill;
+          }
+        } else if (selected != null &&
             hover != null &&
             !snapshot.board.filledCells.containsKey(hover)) {
           final fill = CellPalette.piece(selected.id);
@@ -129,14 +190,21 @@ class _FitScreenState extends State<FitScreen> {
           positions: snapshot.board.positions,
           cells: {
             for (final entry in snapshot.board.filledCells.entries)
-              entry.key: CellPalette.of(entry.value, numbersArePieces: true),
+              // The dragged piece leaves its cells looking empty.
+              if (lifted == null || _pieceAt(snapshot, entry.key) != lifted.id)
+                entry.key: CellPalette.of(entry.value, numbersArePieces: true),
           },
           ghost: ghost,
           onTapCell: (key) => _tap(snapshot, key),
-          // A drag only places; lifting a piece stays a deliberate tap.
           cellScale: _cellScale,
+          grabAt: (cell) => _grabAt(snapshot, cell),
+          onGrabStarted: (grab) => setState(() => _lifted = grab),
+          onGrabEnded: () => setState(() => _lifted = null),
           onDropCell: (key) {
-            if (!snapshot.board.filledCells.containsKey(key)) {
+            final lifted = _lifted;
+            if (lifted != null) {
+              _reposition(lifted, key);
+            } else if (!snapshot.board.filledCells.containsKey(key)) {
               _tap(snapshot, key);
             }
           },
@@ -155,7 +223,7 @@ class _FitScreenState extends State<FitScreen> {
                 children: [
                   Expanded(
                     child: Text(
-                      'Drag a piece onto the figure or tap to place · tap a placed piece to lift it',
+                      'Drag a piece onto the figure or tap to place · drag a placed piece to move it or tap it to lift it',
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                   ),

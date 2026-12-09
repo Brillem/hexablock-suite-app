@@ -73,6 +73,34 @@ void main() {
         ..thenTheLevelIsWonWithScore(100);
     });
 
+    test('should_move_a_placed_fit_piece_in_one_move_when_it_slides_over_its_own_cells', () async {
+      // Given
+      final api = await HexaSuiteTestApi()
+          .givenTheFitTwoDominoLevelInProgress();
+      await api.whenTheFirstDominoIsPlacedAtTheStart();
+
+      // When
+      await api.whenThePlacedDominoIsMovedBy('1,0');
+
+      // Then
+      api.thenThePieceCoversAfterMoves(1, {'1,0', '2,0'}, 2);
+    });
+
+    test('should_reject_moving_a_placed_fit_piece_and_keep_the_board_when_it_leaves_the_figure', () async {
+      // Given
+      final api = await HexaSuiteTestApi()
+          .givenTheFitTwoDominoLevelInProgress();
+      await api.whenTheFirstDominoIsPlacedAtTheStart();
+
+      // When
+      await api.whenThePlacedDominoIsMovedBy('3,0');
+
+      // Then
+      api
+        ..thenTheMoveIsRejectedWith('Invalid move')
+        ..thenTheBoardIsUnchanged();
+    });
+
     test('should_keep_the_lower_colors_of_a_stack_when_its_top_run_completes_another', () async {
       // Given
       final api = await HexaSuiteTestApi().whenLevelStarts(
