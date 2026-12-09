@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../infrastructure/hexa_suite_composition.dart';
+import 'audio/sfx_scope.dart';
 import 'screens/home_screen.dart';
 import 'suite_scope.dart';
 import 'theme/retro_theme.dart';
@@ -14,14 +15,16 @@ class HexaSuiteApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SuiteScope(
-      suite: suite,
-      child: MaterialApp(
-        title: 'HexaBlock Suite',
-        debugShowCheckedModeBanner: false,
-        theme: RetroTheme.build(),
-        builder: (context, child) => CrtOverlay(child: child!),
-        home: const HomeScreen(),
+    return SfxScope(
+      child: SuiteScope(
+        suite: suite,
+        child: MaterialApp(
+          title: 'HexaBlock Suite',
+          debugShowCheckedModeBanner: false,
+          theme: RetroTheme.build(),
+          builder: (context, child) => CrtOverlay(child: child!),
+          home: const HomeScreen(),
+        ),
       ),
     );
   }

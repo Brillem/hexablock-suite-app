@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../application/dtos/snapshot_dtos.dart';
 import '../../domain/game/game_outcome.dart';
+import '../audio/game_sounds.dart';
+import '../audio/sfx.dart';
+import '../audio/sfx_scope.dart';
 import '../theme/retro_palette.dart';
 import '../widgets/chip_counter.dart';
 import '../widgets/felt_background.dart';
@@ -48,6 +51,15 @@ class GameScaffold extends StatefulWidget {
 
 class _GameScaffoldState extends State<GameScaffold> {
   GameOutcome _lastOutcome = GameOutcome.playing;
+  GameSounds? _sounds;
+  SfxService? _sfx;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _sfx = SfxScope.of(context);
+    _sounds = GameSounds(_sfx!);
+  }
 
   @override
   void initState() {
@@ -62,6 +74,7 @@ class _GameScaffoldState extends State<GameScaffold> {
   }
 
   void _onChange() {
+    _sounds?.onChange(widget.controller);
     final outcome = widget.controller.snapshot?.outcome ?? GameOutcome.playing;
     if (outcome != _lastOutcome && outcome != GameOutcome.playing) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -183,6 +196,16 @@ class _GameScaffoldState extends State<GameScaffold> {
                       ? _redo
                       : null,
                 ),
+              ValueListenableBuilder<bool>(
+                valueListenable: _sfx!.muted,
+                builder: (context, muted, _) => IconButton(
+                  tooltip: muted ? 'Unmute' : 'Mute',
+                  icon: Icon(
+                    muted ? Icons.volume_off_rounded : Icons.volume_up_rounded,
+                  ),
+                  onPressed: _sfx!.toggleMute,
+                ),
+              ),
               IconButton(
                 tooltip: 'Restart',
                 icon: const Icon(Icons.refresh_rounded),
@@ -338,6 +361,7 @@ class GamePanel extends StatelessWidget {
 /// Shows a rejected move briefly and keeps the board.
 void showMoveError(BuildContext context, String? message) {
   if (message == null) return;
+  SfxScope.of(context).play(Sfx.error);
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(
