@@ -23,11 +23,12 @@ abstract final class GameRoutes {
     ),
     stats: (snapshot) => [
       (label: 'Score', value: '${snapshot.score}', icon: Icons.star_rounded),
+      // The streak multiplier the next line clear would get.
       (
-        label: 'Streak',
+        label: 'Multiplier',
         value: switch (snapshot.variant.details) {
-          LinesStateDetailsDto(:final streak) => '$streak',
-          _ => '0',
+          LinesStateDetailsDto(:final streak) => '×${streak + 1}',
+          _ => '×1',
         },
         icon: Icons.local_fire_department_rounded,
       ),

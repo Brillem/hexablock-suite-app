@@ -13,6 +13,8 @@ import '../board/piece_preview.dart';
 import '../game/game_controller.dart';
 import '../game/game_scaffold.dart';
 import '../suite_scope.dart';
+import '../theme/retro_palette.dart';
+import '../widgets/pixel_panel.dart';
 
 /// A tray game (Lines and Sort): pick a tray piece, tap a cell to place it.
 class TrayGameScreen extends StatefulWidget {
@@ -58,6 +60,17 @@ class _TrayGameScreenState extends State<TrayGameScreen>
 
   /// Cells of the lines cleared by the last move, which burst.
   Set<String> _cleared = const {};
+
+  /// How long the combo banner stays on the board.
+  static const bannerDuration = Duration(milliseconds: 1200);
+
+  late final _bannerFade = AnimationController(
+    vsync: this,
+    duration: bannerDuration,
+  )..addListener(() => setState(() {}));
+
+  /// The multipliers of the last Lines clear, such as "COMBO ×2".
+  List<String> _banner = const [];
   final _cellScale = ValueNotifier<double>(0);
   final _animating = ValueNotifier<bool>(false);
   late final _flight = AnimationController(vsync: this, duration: chipFlight)
@@ -86,6 +99,7 @@ class _TrayGameScreenState extends State<TrayGameScreen>
     _controller?.dispose();
     _flight.dispose();
     _effect.dispose();
+    _bannerFade.dispose();
     _cellScale.dispose();
     _animating.dispose();
     super.dispose();
@@ -207,7 +221,26 @@ class _TrayGameScreenState extends State<TrayGameScreen>
       }.difference(_cleared);
     });
     _effect.forward(from: 0);
+    _showBanner(events, _controller!.snapshot);
     await _playTransfers(snapshot, piece, anchor, events);
+  }
+
+  /// Shows the Lines multipliers of a clear: the combo when several lines
+  /// clear at once, and the streak when clears follow each other.
+  void _showBanner(List<GameEventDto> events, GameSnapshotDto? after) {
+    final lines = events.whereType<LineClearedDto>().length;
+    if (lines == 0) return;
+    final streak = switch (after?.variant.details) {
+      LinesStateDetailsDto(:final streak) => streak,
+      _ => 1,
+    };
+    final banner = [
+      if (lines > 1) 'COMBO ×$lines',
+      if (streak > 1) 'STREAK ×$streak',
+    ];
+    if (banner.isEmpty) return;
+    setState(() => _banner = banner);
+    _bannerFade.forward(from: 0);
   }
 
   /// The bounce of a landed cell: it grows from 60 % and overshoots a bit.
@@ -245,7 +278,7 @@ class _TrayGameScreenState extends State<TrayGameScreen>
           }
         }
         final flying = _flying;
-        return HexBoard(
+        final board = HexBoard(
           positions: snapshot.board.positions,
           cells: _cells(snapshot),
           ghost: _shown == null ? ghost : const {},
@@ -265,6 +298,34 @@ class _TrayGameScreenState extends State<TrayGameScreen>
           onHoverCell: (key) {
             if (key != _hover) setState(() => _hover = key);
           },
+        );
+        if (!_bannerFade.isAnimating || _banner.isEmpty) return board;
+        // Full for most of its time, then it fades out.
+        final fade = 1 - ((_bannerFade.value - 0.7) / 0.3).clamp(0.0, 1.0);
+        return Stack(
+          alignment: Alignment.center,
+          children: [
+            board,
+            IgnorePointer(
+              child: Opacity(
+                opacity: fade,
+                // A plain panel: text shadows looked off on the WIN banner.
+                child: PixelPanel(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (final line in _banner)
+                        Text(
+                          line,
+                          style: Theme.of(context).textTheme.titleLarge
+                              ?.copyWith(color: RetroPalette.gold),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
         );
       },
       bottom: (snapshot) {
