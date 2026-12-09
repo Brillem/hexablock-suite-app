@@ -114,11 +114,10 @@ class _GameScaffoldState extends State<GameScaffold> {
       barrierDismissible: false,
       builder: (dialogContext) => AlertDialog(
         title: _EndBanner(won: won),
-        content: Text(
-          '${won ? widget.victoryMessage : widget.defeatMessage}\n\n'
-          'Score ${snapshot.score} - ${snapshot.moves} moves',
-          textAlign: TextAlign.center,
-          style: Theme.of(dialogContext).textTheme.bodyMedium,
+        content: _EndSummary(
+          message: won ? widget.victoryMessage : widget.defeatMessage,
+          score: snapshot.score,
+          moves: snapshot.moves,
         ),
         actions: [
           TextButton(
@@ -389,4 +388,43 @@ void showMoveError(BuildContext context, String? message) {
         duration: const Duration(milliseconds: 1600),
       ),
     );
+}
+
+/// The end dialog body: the message, then the final score as its headline.
+class _EndSummary extends StatelessWidget {
+  const _EndSummary({
+    required this.message,
+    required this.score,
+    required this.moves,
+  });
+
+  final String message;
+  final int score;
+  final int moves;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          message,
+          textAlign: TextAlign.center,
+          style: theme.textTheme.bodyMedium,
+        ),
+        const SizedBox(height: 20),
+        Text('SCORE', style: theme.textTheme.labelSmall),
+        const SizedBox(height: 8),
+        ChipCounter(
+          value: score,
+          style: theme.textTheme.headlineMedium?.copyWith(
+            color: RetroPalette.gold,
+          ),
+        ),
+        const SizedBox(height: 12),
+        Text('$moves moves', style: theme.textTheme.labelSmall),
+      ],
+    );
+  }
 }
