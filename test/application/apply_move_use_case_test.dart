@@ -101,6 +101,21 @@ void main() {
         ..thenTheBoardIsUnchanged();
     });
 
+    test('should_reject_moving_a_placed_fit_piece_onto_another_piece_and_keep_the_board', () async {
+      // Given
+      final api = await HexaSuiteTestApi().givenTheFitOpenRowLevelInProgress();
+      await api.whenTheFirstDominoIsPlacedAtTheStart();
+      await api.whenTheSecondDominoIsPlacedAtTheEnd();
+
+      // When
+      await api.whenThePlacedDominoIsMovedBy('1,0');
+
+      // Then
+      api
+        ..thenTheMoveIsRejectedWith('Invalid move')
+        ..thenTheBoardIsUnchanged();
+    });
+
     test('should_reject_moving_a_placed_fit_piece_by_no_offset_and_keep_the_move_count', () async {
       // Given
       final api = await HexaSuiteTestApi()

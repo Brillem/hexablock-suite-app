@@ -8,6 +8,10 @@ abstract final class LevelFileMother {
   /// A four-cell figure filled by two dominoes: one move leaves it unfinished.
   static const fitTwoDominoLevelId = 2;
 
+  /// A five-cell row with two dominoes: both fit and the figure stays open.
+  /// It is left out of the index so the level lists keep two Fit levels.
+  static const fitOpenRowLevelId = 3;
+
   /// A Sort level with one red stack already on the board.
   static const sortStarterLevelId = 1;
 
@@ -66,6 +70,35 @@ abstract final class LevelFileMother {
         {'q': 1, 'r': 0},
         {'q': 2, 'r': 0},
         {'q': 3, 'r': 0},
+      ],
+    },
+    'fit': {
+      'pieces': [
+        for (final id in [1, 2])
+          {
+            'id': id,
+            'cells': [
+              {'q': 0, 'r': 0},
+              {'q': 1, 'r': 0},
+            ],
+          },
+      ],
+      'scoring': {
+        'maxMoves': [2, 3, 4],
+        'maxTimeSeconds': [10, 20, 30],
+      },
+    },
+  });
+
+  static String fitOpenRowLevel() => jsonEncode({
+    'schemaVersion': 1,
+    'gameId': 'fit',
+    'levelId': fitOpenRowLevelId,
+    'order': 3,
+    'board': {
+      'shape': 'custom',
+      'cells': [
+        for (var q = 0; q < 5; q++) {'q': q, 'r': 0},
       ],
     },
     'fit': {

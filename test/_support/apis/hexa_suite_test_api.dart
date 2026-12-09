@@ -34,6 +34,8 @@ final class HexaSuiteTestApi {
             LevelFileMother.fitDominoLevel(),
         const LevelID(HexaModes.hexaFit, LevelFileMother.fitTwoDominoLevelId):
             LevelFileMother.fitTwoDominoLevel(),
+        const LevelID(HexaModes.hexaFit, LevelFileMother.fitOpenRowLevelId):
+            LevelFileMother.fitOpenRowLevel(),
         const LevelID(HexaModes.hexaSort, LevelFileMother.sortStarterLevelId):
             LevelFileMother.sortStarterLevel(),
         const LevelID(HexaModes.hexaSort, LevelFileMother.sortSplitRunLevelId):
@@ -71,6 +73,9 @@ final class HexaSuiteTestApi {
 
   Future<HexaSuiteTestApi> givenTheFitDominoLevelInProgress() =>
       whenLevelStarts(HexaModes.hexaFit, LevelFileMother.fitDominoLevelId);
+
+  Future<HexaSuiteTestApi> givenTheFitOpenRowLevelInProgress() =>
+      whenLevelStarts(HexaModes.hexaFit, LevelFileMother.fitOpenRowLevelId);
 
   Future<HexaSuiteTestApi> givenTheFitTwoDominoLevelInProgress() =>
       whenLevelStarts(HexaModes.hexaFit, LevelFileMother.fitTwoDominoLevelId);
@@ -151,6 +156,10 @@ final class HexaSuiteTestApi {
 
   Future<HexaSuiteTestApi> whenTheFirstDominoIsPlacedAtTheStart() => _move(
     const PlaceFitPieceDto(pieceId: 1, anchor: '0,0', rotationSteps: 0),
+  );
+
+  Future<HexaSuiteTestApi> whenTheSecondDominoIsPlacedAtTheEnd() => _move(
+    const PlaceFitPieceDto(pieceId: 2, anchor: '2,0', rotationSteps: 0),
   );
 
   Future<HexaSuiteTestApi> whenThePlacedDominoIsMovedBy(String offset) =>
