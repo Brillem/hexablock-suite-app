@@ -52,6 +52,9 @@ class _MergeScreenState extends State<MergeScreen>
   String? _spawned;
   int _playback = 0;
 
+  /// Whether a move is being applied, so a second swipe waits its turn.
+  bool _moving = false;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -81,10 +84,18 @@ class _MergeScreenState extends State<MergeScreen>
     String origin,
     String direction,
   ) async {
-    if (_shown != null) return;
-    final error = await _controller!.move(
-      SlideTileDto(origin: origin, direction: direction),
-    );
+    // One move at a time: a second swipe while the first is still being
+    // applied or animated would replay from an outdated board.
+    if (_moving || _shown != null) return;
+    _moving = true;
+    final String? error;
+    try {
+      error = await _controller!.move(
+        SlideTileDto(origin: origin, direction: direction),
+      );
+    } finally {
+      _moving = false;
+    }
     if (!mounted) return;
     showMoveError(context, error);
     if (error != null) return;
@@ -103,11 +114,7 @@ class _MergeScreenState extends State<MergeScreen>
   }) async {
     final playback = ++_playback;
     final after = _controller!.snapshot!.board.filledCells;
-    final a = HexLayout.parse(slide.from);
-    final b = HexLayout.parse(slide.to);
-    final dq = b.q - a.q;
-    final dr = b.r - a.r;
-    final cells = (dq.abs() + dr.abs() + (dq + dr).abs()) ~/ 2;
+    final cells = HexLayout.distance(slide.from, slide.to);
     final travel = firstCell + perExtraCell * (cells - 1);
     setState(() {
       _shown = {...before.board.filledCells}..remove(slide.from);
