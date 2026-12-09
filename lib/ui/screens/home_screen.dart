@@ -9,6 +9,7 @@ import 'game_routes.dart';
 import '../theme/retro_palette.dart';
 import '../widgets/felt_background.dart';
 import '../widgets/pixel_panel.dart';
+import '../widgets/pixel_icon.dart';
 import 'level_select_screen.dart';
 
 /// The four variants as cards.
@@ -80,7 +81,7 @@ class HomeScreen extends StatelessWidget {
                           shadows: const [
                             Shadow(
                               color: RetroPalette.outline,
-                              offset: Offset(4, 4),
+                              offset: Offset(2, 2),
                             ),
                           ],
                         ),
@@ -179,13 +180,16 @@ class _VariantCard extends StatelessWidget {
                   Text(
                     variant.description,
                     style: theme.textTheme.bodySmall?.copyWith(
+                      fontFamily: RetroPalette.fontFamily,
+                      fontSize: 8,
+                      height: 1.7,
                       color: RetroPalette.cream,
                     ),
                   ),
                 ],
               ),
             ),
-            Icon(Icons.chevron_right_rounded, color: variant.accent),
+            PixelIcon(Icons.chevron_right_rounded, color: variant.accent),
           ],
         ),
       ),

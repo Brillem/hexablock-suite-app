@@ -9,6 +9,7 @@ import '../suite_scope.dart';
 import '../theme/retro_palette.dart';
 import '../widgets/felt_background.dart';
 import '../widgets/pixel_panel.dart';
+import '../widgets/pixel_icon.dart';
 import 'game_routes.dart';
 
 /// A grid of the levels of a level-based mode, with locks and progress.
@@ -132,9 +133,9 @@ class _LevelTile extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             if (locked)
-              const Icon(
+              const PixelIcon(
                 Icons.lock_rounded,
-                semanticLabel: 'Locked',
+                label: 'Locked',
                 color: RetroPalette.muted,
               )
             else
@@ -149,7 +150,7 @@ class _LevelTile extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   for (var star = 1; star <= 3; star++)
-                    Icon(
+                    PixelIcon(
                       star <= stars
                           ? Icons.star_rounded
                           : Icons.star_outline_rounded,
@@ -159,7 +160,7 @@ class _LevelTile extends StatelessWidget {
                 ],
               )
             else if (entry.completed)
-              const Icon(
+              const PixelIcon(
                 Icons.check_rounded,
                 size: 18,
                 color: RetroPalette.mint,
