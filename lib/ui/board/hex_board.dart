@@ -22,6 +22,22 @@ final class HexPieceDrag {
   final String grabbed;
 }
 
+/// A Sort chip in flight from the top of the stack at [from] to the top of
+/// the stack at [to]; [t] runs from 0 (leaving) to 1 (landed).
+final class FlyingChip {
+  const FlyingChip({
+    required this.from,
+    required this.to,
+    required this.color,
+    required this.t,
+  });
+
+  final String from;
+  final String to;
+  final Color color;
+  final double t;
+}
+
 class HexBoard extends StatefulWidget {
   const HexBoard({
     super.key,
@@ -29,6 +45,7 @@ class HexBoard extends StatefulWidget {
     this.cells = const {},
     this.highlighted = const {},
     this.ghost = const {},
+    this.flying,
     this.drawEmpty = true,
     this.gap = defaultGap,
     this.onTapCell,
@@ -49,6 +66,9 @@ class HexBoard extends StatefulWidget {
 
   /// Translucent preview colors, for example where a piece would land.
   final Map<String, Color> ghost;
+
+  /// A chip drawn above every stack while it moves between two cells.
+  final FlyingChip? flying;
 
   /// Whether empty positions are drawn (off for piece previews).
   final bool drawEmpty;
@@ -125,6 +145,7 @@ class _HexBoardState extends State<HexBoard> {
             cells: widget.cells,
             highlighted: widget.highlighted,
             ghost: widget.ghost,
+            flying: widget.flying,
             drawEmpty: widget.drawEmpty,
             gap: widget.gap,
             transform: transform,
@@ -220,6 +241,7 @@ class _HexBoardPainter extends CustomPainter {
     required this.cells,
     required this.highlighted,
     required this.ghost,
+    required this.flying,
     required this.drawEmpty,
     required this.gap,
     required this.transform,
@@ -232,6 +254,7 @@ class _HexBoardPainter extends CustomPainter {
   final Map<String, CellVisual> cells;
   final Set<String> highlighted;
   final Map<String, Color> ghost;
+  final FlyingChip? flying;
   final bool drawEmpty;
   final double gap;
   final _BoardTransform transform;
@@ -262,6 +285,8 @@ class _HexBoardPainter extends CustomPainter {
     for (final (c, visual) in stacks) {
       _paintStack(canvas, c, radius, visual.stack);
     }
+    final chip = flying;
+    if (chip != null) _paintFlying(canvas, radius, chip);
     for (final key in positions) {
       final c = transform.toScreen(key);
       final ghostColor = ghost[key];
@@ -337,17 +362,45 @@ class _HexBoardPainter extends CustomPainter {
       ..restore();
   }
 
+  /// Center of chip [index] in a stack of [count] chips on the cell at [c].
+  /// Very tall stacks are compressed so they never climb past one cell.
+  static Offset _chipCenter(Offset c, double radius, int count, int index) {
+    final side = math.max(2.0, radius * 0.08);
+    final rise = math.min(radius, math.max(0, count - 1) * side * 1.5);
+    final step = count > 1 ? rise / (count - 1) : 0.0;
+    return c - Offset(0, side / 2 + step * index);
+  }
+
+  /// Draws [chip] on an arc from the top of its source stack, which no
+  /// longer holds it, to the slot above the top of its target stack.
+  void _paintFlying(Canvas canvas, double radius, FlyingChip chip) {
+    final fromCount = (cells[chip.from]?.stack.length ?? 0) + 1;
+    final toCount = (cells[chip.to]?.stack.length ?? 0) + 1;
+    final start = _chipCenter(
+      transform.toScreen(chip.from),
+      radius,
+      fromCount,
+      fromCount - 1,
+    );
+    final end = _chipCenter(
+      transform.toScreen(chip.to),
+      radius,
+      toCount,
+      toCount - 1,
+    );
+    final t = Curves.easeInOut.transform(chip.t);
+    final lift = Offset(0, math.sin(math.pi * t) * radius * 0.8);
+    final at = Offset.lerp(start, end, t)! - lift;
+    _paintTile(canvas, at, radius * 0.92, chip.color);
+  }
+
   /// Draws a chip stack: the bottom chip fills the cell and each chip above
   /// rises a little, so a tall stack overflows the top of its cell.
   void _paintStack(Canvas canvas, Offset c, double radius, List<Color> layers) {
     final slab = radius * 0.92;
     final side = math.max(2.0, radius * 0.08);
-    // Very tall stacks are compressed so they never climb past one cell.
-    final rise = math.min(radius, math.max(0, layers.length - 1) * side * 1.5);
-    final step = layers.length > 1 ? rise / (layers.length - 1) : 0.0;
-    final base = c - Offset(0, side / 2);
     for (var i = 0; i < layers.length; i++) {
-      final center = base - Offset(0, step * i);
+      final center = _chipCenter(c, radius, layers.length, i);
       final isTop = i == layers.length - 1;
       canvas.drawPath(
         HexLayout.hexPath(center + Offset(0, side), slab),
@@ -407,6 +460,7 @@ class _HexBoardPainter extends CustomPainter {
       old.cells != cells ||
       old.highlighted != highlighted ||
       old.ghost != ghost ||
+      old.flying != flying ||
       old.transform.scale != transform.scale ||
       old.transform.origin != transform.origin ||
       old.emptyColor != emptyColor ||

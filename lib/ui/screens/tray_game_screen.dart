@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../application/dtos/board_dtos.dart';
+import '../../application/dtos/cell_dtos.dart';
 import '../../application/dtos/command_dtos.dart';
+import '../../application/dtos/event_dtos.dart';
 import '../../application/dtos/snapshot_dtos.dart';
 import '../../infrastructure/hexa_suite_composition.dart';
 import '../board/cell_visual.dart';
@@ -35,24 +37,129 @@ class TrayGameScreen extends StatefulWidget {
   State<TrayGameScreen> createState() => _TrayGameScreenState();
 }
 
-class _TrayGameScreenState extends State<TrayGameScreen> {
+class _TrayGameScreenState extends State<TrayGameScreen>
+    with SingleTickerProviderStateMixin {
+  /// How long one Sort chip takes to fly between two stacks.
+  static const chipFlight = Duration(milliseconds: 110);
+
+  /// The pause that shows a completed stack before it leaves the board.
+  static const completionPause = Duration(milliseconds: 220);
+
   final _cellScale = ValueNotifier<double>(0);
+  final _animating = ValueNotifier<bool>(false);
+  late final _flight = AnimationController(vsync: this, duration: chipFlight)
+    ..addListener(_onFlight);
   GameController? _controller;
   int? _selectedId;
   String? _hover;
+
+  /// Stack colors shown while transfers play; null shows the snapshot.
+  Map<String, List<String>>? _shown;
+  ({String from, String to, String color})? _flying;
+
+  /// Bumped on every new playback or restart, so a stale one stops.
+  int _playback = 0;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     _controller ??= GameController(SuiteScope.of(context), widget.start)
+      ..addListener(_onControllerChange)
       ..start();
   }
 
   @override
   void dispose() {
     _controller?.dispose();
+    _flight.dispose();
     _cellScale.dispose();
+    _animating.dispose();
     super.dispose();
+  }
+
+  void _onFlight() => setState(() {});
+
+  /// A restart (or any snapshot without events) cancels the playback.
+  void _onControllerChange() {
+    if (_shown != null && _controller!.lastEvents.isEmpty) _stopPlayback();
+  }
+
+  void _stopPlayback() {
+    _playback++;
+    _flight.stop();
+    setState(() {
+      _shown = null;
+      _flying = null;
+    });
+    _animating.value = false;
+  }
+
+  static Map<String, List<String>> _stacksOf(GameSnapshotDto snapshot) => {
+    for (final entry in snapshot.board.filledCells.entries)
+      if (entry.value.details case StackCellDetailsDto(:final colors))
+        entry.key: [...colors],
+  };
+
+  /// Replays the Sort transfers of the last move chip by chip, starting
+  /// from [before] with [piece] placed at [anchor].
+  Future<void> _playTransfers(
+    GameSnapshotDto before,
+    PieceDto piece,
+    String anchor,
+    List<GameEventDto> events,
+  ) async {
+    if (!events.any((e) => e is StackTransferredDto)) return;
+    final playback = ++_playback;
+    final stacks = _stacksOf(before);
+    if (piece.value.details case StackCellDetailsDto(:final colors)) {
+      for (final component in piece.components) {
+        stacks[HexLayout.add(anchor, component)] = [...colors];
+      }
+    }
+    _animating.value = true;
+    setState(() => _shown = stacks);
+    bool stale() => !mounted || playback != _playback;
+    for (final event in events) {
+      if (event is StackTransferredDto) {
+        for (var i = 0; i < event.amount; i++) {
+          final source = stacks[event.from];
+          if (source == null || source.isEmpty) break;
+          final color = source.removeLast();
+          if (source.isEmpty) stacks.remove(event.from);
+          setState(
+            () => _flying = (from: event.from, to: event.to, color: color),
+          );
+          await _flight.forward(from: 0).orCancel.catchError((_) {});
+          if (stale()) return;
+          setState(() {
+            (stacks[event.to] ??= []).add(color);
+            _flying = null;
+          });
+        }
+      } else if (event is StackCompletedDto) {
+        await Future<void>.delayed(completionPause);
+        if (stale()) return;
+        setState(() => stacks.remove(event.at));
+      }
+    }
+    if (!stale()) _stopPlayback();
+  }
+
+  Map<String, CellVisual> _cells(GameSnapshotDto snapshot) {
+    final shown = _shown;
+    if (shown == null) {
+      return {
+        for (final entry in snapshot.board.filledCells.entries)
+          entry.key: CellPalette.of(entry.value),
+      };
+    }
+    return {
+      for (final entry in shown.entries)
+        entry.key: CellVisual(
+          fill: CellPalette.named(entry.value.last),
+          stack: [for (final c in entry.value) CellPalette.named(c)],
+        ),
+    };
   }
 
   PieceDto? _selected(GameSnapshotDto snapshot) {
@@ -65,6 +172,7 @@ class _TrayGameScreenState extends State<TrayGameScreen> {
   }
 
   Future<void> _place(GameSnapshotDto snapshot, String anchor) async {
+    if (_animating.value) return;
     final piece = _selected(snapshot);
     if (piece == null) return;
     final error = await _controller!.move(
@@ -72,7 +180,9 @@ class _TrayGameScreenState extends State<TrayGameScreen> {
     );
     if (!mounted) return;
     showMoveError(context, error);
-    if (error == null) setState(() => _selectedId = null);
+    if (error != null) return;
+    setState(() => _selectedId = null);
+    await _playTransfers(snapshot, piece, anchor, _controller!.lastEvents);
   }
 
   @override
@@ -84,6 +194,7 @@ class _TrayGameScreenState extends State<TrayGameScreen> {
       victoryMessage: widget.victoryMessage,
       defeatMessage: widget.defeatMessage,
       nextAction: widget.nextAction,
+      animating: _animating,
       board: (snapshot) {
         final selected = _selected(snapshot);
         final hover = _hover;
@@ -94,13 +205,19 @@ class _TrayGameScreenState extends State<TrayGameScreen> {
             ghost[HexLayout.add(hover, component)] = fill;
           }
         }
+        final flying = _flying;
         return HexBoard(
           positions: snapshot.board.positions,
-          cells: {
-            for (final entry in snapshot.board.filledCells.entries)
-              entry.key: CellPalette.of(entry.value),
-          },
-          ghost: ghost,
+          cells: _cells(snapshot),
+          ghost: _shown == null ? ghost : const {},
+          flying: flying == null
+              ? null
+              : FlyingChip(
+                  from: flying.from,
+                  to: flying.to,
+                  color: CellPalette.named(flying.color),
+                  t: _flight.value,
+                ),
           onTapCell: (key) => _place(snapshot, key),
           cellScale: _cellScale,
           onDropCell: (key) => _place(snapshot, key),
