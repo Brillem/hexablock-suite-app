@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../infrastructure/hexa_suite_composition.dart';
 import 'audio/sfx_scope.dart';
+import 'navigation/app_route_observer.dart';
 import 'screens/home_screen.dart';
 import 'suite_scope.dart';
 import 'theme/retro_theme.dart';
@@ -23,6 +24,7 @@ class HexaSuiteApp extends StatelessWidget {
           debugShowCheckedModeBanner: false,
           theme: RetroTheme.build(),
           builder: (context, child) => CrtOverlay(child: child!),
+          navigatorObservers: [appRouteObserver],
           home: const HomeScreen(),
         ),
       ),
