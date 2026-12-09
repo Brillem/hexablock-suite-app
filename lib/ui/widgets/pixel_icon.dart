@@ -42,14 +42,14 @@ class PixelIcon extends StatelessWidget {
     '...###..',
   ];
   static const _tap = [
-    '#.......',
-    '##......',
-    '###.....',
-    '####....',
-    '#####...',
-    '######..',
-    '####....',
-    '..##....',
+    '...##...',
+    '...##...',
+    '...##...',
+    '...####.',
+    '.#######',
+    '########',
+    '.#######',
+    '..#####.',
   ];
   static const _flag = [
     '#####...',
@@ -92,32 +92,32 @@ class PixelIcon extends StatelessWidget {
     '........',
   ];
   static const _refresh = [
-    '..####.#',
-    '.#....##',
+    '..####..',
+    '.#....#.',
     '#....###',
-    '#......#',
-    '#......#',
-    '###....#',
-    '##....#.',
-    '#.####..',
+    '#.....#.',
+    '#.......',
+    '#.......',
+    '.#....#.',
+    '..####..',
   ];
   static const _volumeOn = [
-    '...#...#',
-    '..##.#..',
-    '####..#.',
-    '####..#.',
-    '####..#.',
-    '..##.#..',
-    '...#...#',
+    '...#..#.',
+    '..##.#.#',
+    '####.#.#',
+    '####.#.#',
+    '####.#.#',
+    '..##.#.#',
+    '...#..#.',
     '........',
   ];
   static const _volumeOff = [
     '...#....',
-    '..##.#.#',
-    '####..#.',
-    '####..#.',
-    '####.#.#',
     '..##....',
+    '####.#.#',
+    '####..#.',
+    '####..#.',
+    '..##.#.#',
     '...#....',
     '........',
   ];
@@ -181,6 +181,7 @@ class PixelIcon extends StatelessWidget {
     Icons.lock_rounded: (rows: _lock, mirror: false),
     Icons.check_rounded: (rows: _check, mirror: false),
     Icons.chevron_right_rounded: (rows: _chevron, mirror: false),
+    Icons.chevron_left_rounded: (rows: _chevron, mirror: true),
     Icons.arrow_forward_rounded: (rows: _arrow, mirror: false),
   };
 

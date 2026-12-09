@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../widgets/pixel_icon.dart';
 import 'retro_palette.dart';
 
 /// The single dark theme of the app: pixel font, square corners, hard shadows.
@@ -84,6 +85,10 @@ abstract final class RetroTheme {
       scaffoldBackgroundColor: RetroPalette.background,
       textTheme: text,
       splashFactory: NoSplash.splashFactory,
+      actionIconTheme: ActionIconThemeData(
+        backButtonIconBuilder: (_) =>
+            const PixelIcon(Icons.chevron_left_rounded),
+      ),
       appBarTheme: AppBarTheme(
         backgroundColor: RetroPalette.panel,
         foregroundColor: RetroPalette.cream,
