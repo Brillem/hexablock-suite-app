@@ -113,5 +113,30 @@ void main() {
         );
       },
     );
+
+    test('should_report_the_placed_piece_when_a_fit_piece_is_placed', () async {
+      // Given
+      final api = await HexaSuiteTestApi().givenTheFitDominoLevelInProgress();
+
+      // When
+      await api.whenTheDominoIsPlacedAfterSeconds(5);
+
+      // Then
+      api.thenTheTurnReportsAPlacedPieceOf(2);
+    });
+
+    test(
+      'should_report_the_slide_from_its_origin_when_a_merge_tile_slides',
+      () async {
+        // Given
+        final api = await HexaSuiteTestApi().givenAMergeGameInProgress();
+
+        // When
+        await api.whenATileSlides();
+
+        // Then
+        api.thenTheTurnReportsTheSlideFromItsOrigin();
+      },
+    );
   });
 }

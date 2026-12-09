@@ -50,3 +50,16 @@ final class StackTransferredDto extends GameEventDto {
   final String color;
   final int amount;
 }
+
+/// A Merge tile of [value] slid from [from] to [to], before any fusion.
+final class TileSlidDto extends GameEventDto {
+  const TileSlidDto({
+    required this.from,
+    required this.to,
+    required this.value,
+  });
+
+  final String from;
+  final String to;
+  final int value;
+}

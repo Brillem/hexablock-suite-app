@@ -50,6 +50,7 @@ final class HexaSuiteTestApi {
   Object? _startFailure;
   Either<GameError, GameSnapshotDto>? _lastMove;
   List<GameEventDto> _lastEvents = const [];
+  String? _slideOrigin;
   Object? _undoFailure;
   GameSnapshotDto? _snapshotBeforeMove;
   ProgressInfo? _loadedProgress;
@@ -124,6 +125,7 @@ final class HexaSuiteTestApi {
   /// Slides the first tile, trying each direction until one changes the board.
   Future<HexaSuiteTestApi> whenATileSlides() async {
     final origin = _currentSnapshot.board.filledCells.keys.first;
+    _slideOrigin = origin;
     for (final direction in const [
       '1,0',
       '0,1',
@@ -232,6 +234,18 @@ final class HexaSuiteTestApi {
     final snapshot = _snapshot(_lastMove!);
     expect(snapshot.board.filledCells, hasLength(cells));
     expect(snapshot.moves, 1);
+  }
+
+  /// Checks the slide left its origin and landed where the board shows it.
+  void thenTheTurnReportsTheSlideFromItsOrigin() {
+    final slides = _lastEvents.whereType<TileSlidDto>().toList();
+    expect(slides, hasLength(1));
+    final slide = slides.single;
+    final before = _snapshotBeforeMove!.board.filledCells[_slideOrigin]!;
+    expect(slide.from, _slideOrigin);
+    expect(slide.value, (before.details as NumericCellDetailsDto).value);
+    expect(slide.to, isNot(_slideOrigin));
+    expect(_snapshot(_lastMove!).board.filledCells[slide.to], isNotNull);
   }
 
   void thenTheTurnReportsAPlacedPieceOf(int cells) {
