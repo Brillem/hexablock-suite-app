@@ -242,6 +242,12 @@ final class HexaSuiteTestApi {
     expect(_snapshot(_lastMove!).board.filledCells[cell], isNull);
   }
 
+  void thenTheMergeBoardHoldsTilesAfterMoves(int tiles, int moves) {
+    final snapshot = _snapshot(_lastMove!);
+    expect(snapshot.board.filledCells, hasLength(tiles));
+    expect(snapshot.moves, moves);
+  }
+
   void thenTheMoveIsAcceptedCoveringCells(int cells) {
     final snapshot = _snapshot(_lastMove!);
     expect(snapshot.board.filledCells, hasLength(cells));
