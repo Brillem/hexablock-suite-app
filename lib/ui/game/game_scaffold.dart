@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../application/dtos/snapshot_dtos.dart';
@@ -32,6 +33,7 @@ class GameScaffold extends StatefulWidget {
     this.victoryMessage = 'You won!',
     this.defeatMessage = 'No more moves.',
     this.nextAction,
+    this.animating,
   });
 
   final String title;
@@ -44,6 +46,9 @@ class GameScaffold extends StatefulWidget {
   final String victoryMessage;
   final String defeatMessage;
   final EndAction? nextAction;
+
+  /// True while the board plays a move; the end dialog waits for it.
+  final ValueListenable<bool>? animating;
 
   @override
   State<GameScaffold> createState() => _GameScaffoldState();
@@ -77,11 +82,26 @@ class _GameScaffoldState extends State<GameScaffold> {
     _sounds?.onChange(widget.controller);
     final outcome = widget.controller.snapshot?.outcome ?? GameOutcome.playing;
     if (outcome != _lastOutcome && outcome != GameOutcome.playing) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _showEnd(outcome);
+      _whenIdle(() {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _showEnd(outcome);
+        });
       });
     }
     _lastOutcome = outcome;
+  }
+
+  /// Runs [action] once [GameScaffold.animating] is false.
+  void _whenIdle(VoidCallback action) {
+    final animating = widget.animating;
+    if (animating == null || !animating.value) return action();
+    void listener() {
+      if (animating.value) return;
+      animating.removeListener(listener);
+      action();
+    }
+
+    animating.addListener(listener);
   }
 
   Future<void> _showEnd(GameOutcome outcome) async {
