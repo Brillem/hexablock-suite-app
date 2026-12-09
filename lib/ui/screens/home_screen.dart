@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../../domain/game/hexa_modes.dart';
+import '../../l10n/app_localizations.dart';
 import '../audio/sfx.dart';
 import '../audio/sfx_scope.dart';
 import '../board/cell_visual.dart';
 import '../board/hex_board.dart';
+import '../locale_scope.dart';
 import 'game_routes.dart';
 import '../theme/retro_palette.dart';
 import '../widgets/felt_background.dart';
@@ -20,28 +22,24 @@ class HomeScreen extends StatelessWidget {
     _Variant(
       mode: HexaModes.hexaLine,
       title: 'Hexa Lines',
-      description: 'Drop pieces and clear full lines. How long can you last?',
       accent: Color(0xFF2F7DE1),
       shape: ['0,0', '1,0', '-1,1', '0,1'],
     ),
     _Variant(
       mode: HexaModes.hexaMerge,
       title: 'Hexa Merge',
-      description: 'Slide one tile at a time and merge your way to 2048.',
       accent: Color(0xFFE0343A),
       shape: ['0,0', '1,0', '0,1'],
     ),
     _Variant(
       mode: HexaModes.hexaFit,
       title: 'Hexa Fit',
-      description: 'Rotate the pieces until they fill the figure exactly.',
       accent: Color(0xFF3FBF7F),
       shape: ['0,0', '1,0', '1,-1', '0,1', '-1,1'],
     ),
     _Variant(
       mode: HexaModes.hexaSort,
       title: 'Hexa Sort',
-      description: 'Stack matching colors to clear the goals.',
       accent: Color(0xFFF2B233),
       shape: ['0,0', '1,-1', '-1,1'],
     ),
@@ -63,7 +61,9 @@ class HomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
+      appBar: AppBar(actions: const [_LanguageMenu()]),
       body: FeltBackground(
         child: SafeArea(
           child: CustomScrollView(
@@ -75,7 +75,7 @@ class HomeScreen extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'HexaBlock',
+                        l10n.homeTitle,
                         style: theme.textTheme.displaySmall?.copyWith(
                           color: RetroPalette.gold,
                           shadows: const [
@@ -88,7 +88,7 @@ class HomeScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 12),
                       Text(
-                        'SUITE - four puzzles, one hex grid',
+                        l10n.homeSubtitle,
                         style: theme.textTheme.labelMedium?.copyWith(
                           color: RetroPalette.cream,
                         ),
@@ -123,14 +123,12 @@ final class _Variant {
   const _Variant({
     required this.mode,
     required this.title,
-    required this.description,
     required this.accent,
     required this.shape,
   });
 
   final HexaModes mode;
   final String title;
-  final String description;
   final Color accent;
   final List<String> shape;
 }
@@ -144,6 +142,13 @@ class _VariantCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
+    final description = switch (variant.mode) {
+      HexaModes.hexaLine => l10n.variantLinesDescription,
+      HexaModes.hexaMerge => l10n.variantMergeDescription,
+      HexaModes.hexaFit => l10n.variantFitDescription,
+      _ => l10n.variantSortDescription,
+    };
     return InkWell(
       key: ValueKey('variant-${variant.mode.name}'),
       onTap: onTap,
@@ -178,7 +183,7 @@ class _VariantCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    variant.description,
+                    description,
                     style: theme.textTheme.bodySmall?.copyWith(
                       fontFamily: RetroPalette.fontFamily,
                       fontSize: 8,
@@ -193,6 +198,35 @@ class _VariantCard extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Switches the app language at runtime; "device" follows the system locale.
+class _LanguageMenu extends StatelessWidget {
+  const _LanguageMenu();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final locale = LocaleScope.of(context);
+    return PopupMenuButton<Locale?>(
+      key: const ValueKey('language-menu'),
+      tooltip: l10n.languageTooltip,
+      icon: const PixelIcon(Icons.language_rounded),
+      initialValue: locale.value,
+      onSelected: (selected) => locale.value = selected,
+      itemBuilder: (_) => [
+        PopupMenuItem<Locale?>(value: null, child: Text(l10n.languageSystem)),
+        PopupMenuItem<Locale?>(
+          value: const Locale('en'),
+          child: Text(l10n.languageEnglish),
+        ),
+        PopupMenuItem<Locale?>(
+          value: const Locale('es'),
+          child: Text(l10n.languageSpanish),
+        ),
+      ],
     );
   }
 }

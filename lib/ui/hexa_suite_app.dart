@@ -1,31 +1,63 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 
 import '../infrastructure/hexa_suite_composition.dart';
+import '../l10n/app_localizations.dart';
 import 'audio/sfx_scope.dart';
+import 'locale_scope.dart';
 import 'navigation/app_route_observer.dart';
 import 'screens/home_screen.dart';
 import 'suite_scope.dart';
 import 'theme/retro_theme.dart';
 import 'widgets/crt_overlay.dart';
 
-/// The root widget: theme, the use cases scope and the home screen.
-class HexaSuiteApp extends StatelessWidget {
+/// The root widget: theme, locale, the use cases scope and the home screen.
+class HexaSuiteApp extends StatefulWidget {
   const HexaSuiteApp({super.key, required this.suite});
 
   final HexaSuiteComposition suite;
 
   @override
+  State<HexaSuiteApp> createState() => _HexaSuiteAppState();
+}
+
+class _HexaSuiteAppState extends State<HexaSuiteApp> {
+  /// The chosen language; null follows the device.
+  final _locale = ValueNotifier<Locale?>(null);
+
+  @override
+  void dispose() {
+    _locale.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return SfxScope(
       child: SuiteScope(
-        suite: suite,
-        child: MaterialApp(
-          title: 'HexaBlock Suite',
-          debugShowCheckedModeBanner: false,
-          theme: RetroTheme.build(),
-          builder: (context, child) => CrtOverlay(child: child!),
-          navigatorObservers: [appRouteObserver],
-          home: const HomeScreen(),
+        suite: widget.suite,
+        child: LocaleScope(
+          locale: _locale,
+          child: ValueListenableBuilder<Locale?>(
+            valueListenable: _locale,
+            builder: (context, locale, _) => MaterialApp(
+              onGenerateTitle: (context) =>
+                  AppLocalizations.of(context).appTitle,
+              debugShowCheckedModeBanner: false,
+              theme: RetroTheme.build(),
+              locale: locale,
+              supportedLocales: AppLocalizations.supportedLocales,
+              localizationsDelegates: const [
+                AppLocalizations.delegate,
+                GlobalMaterialLocalizations.delegate,
+                GlobalWidgetsLocalizations.delegate,
+                GlobalCupertinoLocalizations.delegate,
+              ],
+              builder: (context, child) => CrtOverlay(child: child!),
+              navigatorObservers: [appRouteObserver],
+              home: const HomeScreen(),
+            ),
+          ),
         ),
       ),
     );

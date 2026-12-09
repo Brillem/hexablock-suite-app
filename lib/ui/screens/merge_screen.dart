@@ -7,6 +7,7 @@ import '../../application/dtos/command_dtos.dart';
 import '../../application/dtos/event_dtos.dart';
 import '../../application/dtos/snapshot_dtos.dart';
 import '../../domain/game/hexa_modes.dart';
+import '../../l10n/app_localizations.dart';
 import '../board/cell_visual.dart';
 import '../board/hex_board.dart';
 import '../board/hex_layout.dart';
@@ -181,18 +182,27 @@ class _MergeScreenState extends State<MergeScreen>
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return GameScaffold(
       animating: _animating,
       title: 'Hexa Merge',
       controller: _controller!,
       showUndo: true,
-      victoryMessage: 'You reached ${widget.targetValue}!',
-      defeatMessage: 'No tile can move.',
+      victoryMessage: l10n.victoryReached(widget.targetValue),
+      defeatMessage: l10n.defeatNoTileMoves,
       stats: (snapshot) => [
-        (label: 'Score', value: '${snapshot.score}', icon: Icons.star_rounded),
-        (label: 'Moves', value: '${snapshot.moves}', icon: Icons.swipe_rounded),
         (
-          label: 'Target',
+          label: l10n.statScore,
+          value: '${snapshot.score}',
+          icon: Icons.star_rounded,
+        ),
+        (
+          label: l10n.statMoves,
+          value: '${snapshot.moves}',
+          icon: Icons.swipe_rounded,
+        ),
+        (
+          label: l10n.statTarget,
           value: switch (snapshot.variant.details) {
             MergeStateDetailsDto(:final targetValue) => '$targetValue',
             _ => '${widget.targetValue}',
@@ -242,9 +252,7 @@ class _MergeScreenState extends State<MergeScreen>
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                selected == null
-                    ? 'Tap a tile, then pick a direction - or swipe it.'
-                    : 'Move the selected tile',
+                selected == null ? l10n.mergeHintSelect : l10n.mergeHintMove,
                 style: Theme.of(context).textTheme.labelMedium
                     ?.copyWith(color: RetroPalette.cream, height: 1.7),
                 textAlign: TextAlign.center,

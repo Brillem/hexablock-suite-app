@@ -6,6 +6,7 @@ import '../../application/dtos/command_dtos.dart';
 import '../../application/dtos/event_dtos.dart';
 import '../../application/dtos/snapshot_dtos.dart';
 import '../../infrastructure/hexa_suite_composition.dart';
+import '../../l10n/app_localizations.dart';
 import '../board/cell_visual.dart';
 import '../board/hex_board.dart';
 import '../board/hex_layout.dart';
@@ -23,16 +24,16 @@ class TrayGameScreen extends StatefulWidget {
     required this.title,
     required this.start,
     required this.stats,
-    this.victoryMessage = 'You won!',
-    this.defeatMessage = 'The board is full.',
+    this.victoryMessage,
+    this.defeatMessage,
     this.nextAction,
   });
 
   final String title;
   final Future<StartGameDto> Function(HexaSuiteComposition suite) start;
   final List<GameStat> Function(GameSnapshotDto snapshot) stats;
-  final String victoryMessage;
-  final String defeatMessage;
+  final String? victoryMessage;
+  final String? defeatMessage;
   final EndAction? nextAction;
 
   @override
@@ -234,9 +235,10 @@ class _TrayGameScreenState extends State<TrayGameScreen>
       LinesStateDetailsDto(:final streak) => streak,
       _ => 1,
     };
+    final l10n = AppLocalizations.of(context);
     final banner = [
-      if (lines > 1) 'COMBO ×$lines',
-      if (streak > 1) 'STREAK ×$streak',
+      if (lines > 1) l10n.bannerCombo(lines),
+      if (streak > 1) l10n.bannerStreak(streak),
     ];
     if (banner.isEmpty) return;
     setState(() => _banner = banner);
@@ -264,7 +266,8 @@ class _TrayGameScreenState extends State<TrayGameScreen>
       controller: _controller!,
       stats: widget.stats,
       victoryMessage: widget.victoryMessage,
-      defeatMessage: widget.defeatMessage,
+      defeatMessage:
+          widget.defeatMessage ?? AppLocalizations.of(context).defeatBoardFull,
       nextAction: widget.nextAction,
       animating: _animating,
       board: (snapshot) {

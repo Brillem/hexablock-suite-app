@@ -9,6 +9,7 @@ import '../../application/dtos/snapshot_dtos.dart';
 import '../../domain/game/game_outcome.dart';
 import '../../domain/game/hexa_modes.dart';
 import '../../domain/game/level_id.dart';
+import '../../l10n/app_localizations.dart';
 import '../board/cell_visual.dart';
 import '../board/hex_board.dart';
 import '../board/hex_layout.dart';
@@ -182,7 +183,7 @@ class _FitScreenState extends State<FitScreen> {
     if (target == grab.origin) return;
     final snapshot = _controller!.snapshot;
     final error = snapshot == null || !_fitsAt(snapshot, grab, target)
-        ? 'Invalid move'
+        ? AppLocalizations.of(context).invalidMove
         : await _controller!.move(
             MoveFitPieceDto(
               pieceId: grab.id as int,
@@ -203,20 +204,29 @@ class _FitScreenState extends State<FitScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return GameScaffold(
-      title: 'Hexa Fit · Level ${widget.levelId.id}',
+      title: l10n.levelTitle('Hexa Fit', widget.levelId.id),
       controller: _controller!,
       showUndo: true,
       showRedo: true,
-      victoryMessage: 'Figure complete!',
+      victoryMessage: l10n.victoryFigure,
       nextAction: widget.nextAction,
       victoryStars: _bestStars,
       stats: (snapshot) => [
-        (label: 'Score', value: '${snapshot.score}', icon: Icons.star_rounded),
-        (label: 'Moves', value: '${snapshot.moves}', icon: Icons.touch_app),
-        (label: 'Time', value: _time, icon: Icons.timer_rounded),
         (
-          label: 'Pieces',
+          label: l10n.statScore,
+          value: '${snapshot.score}',
+          icon: Icons.star_rounded,
+        ),
+        (
+          label: l10n.statMoves,
+          value: '${snapshot.moves}',
+          icon: Icons.touch_app,
+        ),
+        (label: l10n.statTime, value: _time, icon: Icons.timer_rounded),
+        (
+          label: l10n.statPieces,
           value: '${snapshot.visiblePieces.length}',
           icon: Icons.extension_rounded,
         ),
@@ -276,13 +286,13 @@ class _FitScreenState extends State<FitScreen> {
                 children: [
                   Expanded(
                     child: Text(
-                      'Drag a piece onto the figure or tap to place · drag a placed piece to move it or tap it to lift it',
+                      l10n.fitHint,
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                   ),
                   IconButton.filled(
                     key: const ValueKey('rotate-left'),
-                    tooltip: 'Rotate left',
+                    tooltip: l10n.tooltipRotateLeft,
                     onPressed: selected == null
                         ? null
                         : () => setState(() => _rotation = (_rotation + 5) % 6),
@@ -290,7 +300,7 @@ class _FitScreenState extends State<FitScreen> {
                   ),
                   IconButton.filled(
                     key: const ValueKey('rotate-right'),
-                    tooltip: 'Rotate right',
+                    tooltip: l10n.tooltipRotateRight,
                     onPressed: selected == null
                         ? null
                         : () => setState(() => _rotation = (_rotation + 1) % 6),

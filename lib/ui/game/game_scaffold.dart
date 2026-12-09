@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../application/dtos/snapshot_dtos.dart';
 import '../../domain/game/game_outcome.dart';
+import '../../l10n/app_localizations.dart';
 import '../audio/game_sounds.dart';
 import '../audio/sfx.dart';
 import '../audio/sfx_scope.dart';
@@ -31,8 +32,8 @@ class GameScaffold extends StatefulWidget {
     this.bottom,
     this.showUndo = false,
     this.showRedo = false,
-    this.victoryMessage = 'You won!',
-    this.defeatMessage = 'No more moves.',
+    this.victoryMessage,
+    this.defeatMessage,
     this.nextAction,
     this.animating,
     this.victoryStars,
@@ -45,8 +46,8 @@ class GameScaffold extends StatefulWidget {
   final Widget Function(GameSnapshotDto snapshot)? bottom;
   final bool showUndo;
   final bool showRedo;
-  final String victoryMessage;
-  final String defeatMessage;
+  final String? victoryMessage;
+  final String? defeatMessage;
   final EndAction? nextAction;
 
   /// True while the board plays a move; the end dialog waits for it.
@@ -127,13 +128,17 @@ class _GameScaffoldState extends State<GameScaffold> {
     final next = widget.nextAction;
     final stars = won ? await widget.victoryStars?.call() : null;
     if (!mounted) return;
+    final l10n = AppLocalizations.of(context);
+    final message = won
+        ? widget.victoryMessage ?? l10n.victoryYouWon
+        : widget.defeatMessage ?? l10n.defeatNoMoves;
     await showDialog<void>(
       context: context,
       barrierDismissible: false,
       builder: (dialogContext) => AlertDialog(
         title: _EndBanner(won: won),
         content: _EndSummary(
-          message: won ? widget.victoryMessage : widget.defeatMessage,
+          message: message,
           score: snapshot.score,
           moves: snapshot.moves,
           stars: stars,
@@ -144,14 +149,14 @@ class _GameScaffoldState extends State<GameScaffold> {
               Navigator.of(dialogContext).pop();
               Navigator.of(context).maybePop();
             },
-            child: const Text('Back'),
+            child: Text(l10n.actionBack),
           ),
           TextButton(
             onPressed: () {
               Navigator.of(dialogContext).pop();
               widget.controller.start();
             },
-            child: const Text('Play again'),
+            child: Text(l10n.actionPlayAgain),
           ),
           if (won && next != null)
             FilledButton(
@@ -172,21 +177,20 @@ class _GameScaffoldState extends State<GameScaffold> {
     final inProgress =
         snapshot.moves > 0 && snapshot.outcome == GameOutcome.playing;
     if (inProgress) {
+      final l10n = AppLocalizations.of(context);
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (dialogContext) => AlertDialog(
-          title: const Text('Restart?'),
-          content: const Text(
-            'Your current progress in this game will be lost.',
-          ),
+          title: Text(l10n.restartTitle),
+          content: Text(l10n.restartMessage),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('Cancel'),
+              child: Text(l10n.actionCancel),
             ),
             FilledButton(
               onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: const Text('Restart'),
+              child: Text(l10n.actionRestart),
             ),
           ],
         ),
@@ -215,13 +219,14 @@ class _GameScaffoldState extends State<GameScaffold> {
       builder: (context, _) {
         final controller = widget.controller;
         final snapshot = controller.snapshot;
+        final l10n = AppLocalizations.of(context);
         return Scaffold(
           appBar: AppBar(
             title: Text(widget.title),
             actions: [
               if (widget.showUndo)
                 IconButton(
-                  tooltip: 'Undo',
+                  tooltip: l10n.tooltipUndo,
                   icon: const PixelIcon(Icons.undo_rounded),
                   onPressed: snapshot != null && snapshot.canUndo
                       ? _undo
@@ -229,7 +234,7 @@ class _GameScaffoldState extends State<GameScaffold> {
                 ),
               if (widget.showRedo)
                 IconButton(
-                  tooltip: 'Redo',
+                  tooltip: l10n.tooltipRedo,
                   icon: const PixelIcon(Icons.redo_rounded),
                   onPressed: snapshot != null && snapshot.canRedo
                       ? _redo
@@ -238,7 +243,7 @@ class _GameScaffoldState extends State<GameScaffold> {
               ValueListenableBuilder<bool>(
                 valueListenable: _sfx!.muted,
                 builder: (context, muted, _) => IconButton(
-                  tooltip: muted ? 'Unmute' : 'Mute',
+                  tooltip: muted ? l10n.tooltipUnmute : l10n.tooltipMute,
                   icon: PixelIcon(
                     muted ? Icons.volume_off_rounded : Icons.volume_up_rounded,
                   ),
@@ -246,7 +251,7 @@ class _GameScaffoldState extends State<GameScaffold> {
                 ),
               ),
               IconButton(
-                tooltip: 'Restart',
+                tooltip: l10n.actionRestart,
                 icon: const PixelIcon(Icons.refresh_rounded),
                 onPressed: snapshot == null ? null : () => _restart(snapshot),
               ),
@@ -266,7 +271,7 @@ class _GameScaffoldState extends State<GameScaffold> {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
-          child: Text('Could not start the game.\n$error'),
+          child: Text(AppLocalizations.of(context).loadGameError('$error')),
         ),
       );
     }
@@ -314,10 +319,16 @@ class _EndBanner extends StatelessWidget {
           width: RetroPalette.outlineWidth,
         ),
       ),
-      child: Text(
-        won ? 'WIN' : 'BUST',
-        style: Theme.of(context).textTheme.displaySmall
-            ?.copyWith(color: won ? RetroPalette.outline : RetroPalette.cream),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          won
+              ? AppLocalizations.of(context).bannerWin
+              : AppLocalizations.of(context).bannerBust,
+          style: Theme.of(context).textTheme.displaySmall?.copyWith(
+            color: won ? RetroPalette.outline : RetroPalette.cream,
+          ),
+        ),
       ),
     );
   }
@@ -426,6 +437,7 @@ class _EndSummary extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -435,7 +447,7 @@ class _EndSummary extends StatelessWidget {
           style: theme.textTheme.bodyMedium,
         ),
         const SizedBox(height: 20),
-        Text('SCORE', style: theme.textTheme.labelSmall),
+        Text(l10n.summaryScore, style: theme.textTheme.labelSmall),
         const SizedBox(height: 8),
         ChipCounter(
           value: score,
@@ -444,10 +456,10 @@ class _EndSummary extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 12),
-        Text('$moves moves', style: theme.textTheme.labelSmall),
+        Text(l10n.summaryMoves(moves), style: theme.textTheme.labelSmall),
         if (stars case final stars?) ...[
           const SizedBox(height: 16),
-          Text('BEST', style: theme.textTheme.labelSmall),
+          Text(l10n.summaryBest, style: theme.textTheme.labelSmall),
           const SizedBox(height: 6),
           Row(
             mainAxisSize: MainAxisSize.min,
