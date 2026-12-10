@@ -225,6 +225,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final currentUsername = _resolveAuthController()?.session?.username;
+    final levelIndex = _levelOptions.indexOf(_selectedLevelId);
 
     return Scaffold(
       appBar: AppBar(
@@ -255,11 +256,10 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                   const SizedBox(height: 12),
                   _LevelSelector(
                     levelId: _selectedLevelId,
-                    canDecrement: _levelOptions.indexOf(_selectedLevelId) > 0,
+                    canDecrement: levelIndex > 0,
                     canIncrement:
-                        _levelOptions.indexOf(_selectedLevelId) >= 0 &&
-                        _levelOptions.indexOf(_selectedLevelId) <
-                            _levelOptions.length - 1,
+                        levelIndex >= 0 &&
+                        levelIndex < _levelOptions.length - 1,
                     enabled: !_isLoading,
                     onPrevious: () => _stepLevel(-1),
                     onNext: () => _stepLevel(1),
