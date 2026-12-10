@@ -562,6 +562,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Refresh levels'**
   String get tooltipRefreshLevels;
+
+  /// No description provided for @leaderboardTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Leaderboard'**
+  String get leaderboardTooltip;
+
+  /// No description provided for @leaderboardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Leaderboard'**
+  String get leaderboardTitle;
+
+  /// No description provided for @leaderboardSignInRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to view the global leaderboard.'**
+  String get leaderboardSignInRequired;
+
+  /// No description provided for @leaderboardSignInButton.
+  ///
+  /// In en, this message translates to:
+  /// **'SIGN IN'**
+  String get leaderboardSignInButton;
+
+  /// No description provided for @leaderboardRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'RETRY'**
+  String get leaderboardRetry;
+
+  /// No description provided for @leaderboardEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No scores recorded yet.'**
+  String get leaderboardEmpty;
+
+  /// No description provided for @leaderboardLevelLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'LEVEL {level}'**
+  String leaderboardLevelLabel(int level);
+
+  /// No description provided for @leaderboardPrev.
+  ///
+  /// In en, this message translates to:
+  /// **'PREV'**
+  String get leaderboardPrev;
+
+  /// No description provided for @leaderboardNext.
+  ///
+  /// In en, this message translates to:
+  /// **'NEXT'**
+  String get leaderboardNext;
+
+  /// No description provided for @leaderboardRefreshTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh leaderboard'**
+  String get leaderboardRefreshTooltip;
+
+  /// No description provided for @leaderboardPoints.
+  ///
+  /// In en, this message translates to:
+  /// **'{points} PTS'**
+  String leaderboardPoints(int points);
+
+  /// No description provided for @leaderboardMoves.
+  ///
+  /// In en, this message translates to:
+  /// **'{moves} MOVES'**
+  String leaderboardMoves(int moves);
+
+  /// No description provided for @leaderboardErrorNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot reach the server. Check your connection.'**
+  String get leaderboardErrorNetwork;
+
+  /// No description provided for @leaderboardErrorNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Level not found on server.'**
+  String get leaderboardErrorNotFound;
+
+  /// No description provided for @leaderboardErrorUnexpected.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the leaderboard.'**
+  String get leaderboardErrorUnexpected;
 }
 
 class _AppLocalizationsDelegate

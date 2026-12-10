@@ -276,4 +276,57 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tooltipRefreshLevels => 'Actualizar niveles';
+
+  @override
+  String get leaderboardTooltip => 'Ranking';
+
+  @override
+  String get leaderboardTitle => 'Ranking';
+
+  @override
+  String get leaderboardSignInRequired =>
+      'Inicia sesión para ver el ranking global.';
+
+  @override
+  String get leaderboardSignInButton => 'INICIAR SESIÓN';
+
+  @override
+  String get leaderboardRetry => 'REINTENTAR';
+
+  @override
+  String get leaderboardEmpty => 'Aún no hay puntajes registrados.';
+
+  @override
+  String leaderboardLevelLabel(int level) {
+    return 'NIVEL $level';
+  }
+
+  @override
+  String get leaderboardPrev => 'ANT.';
+
+  @override
+  String get leaderboardNext => 'SIG.';
+
+  @override
+  String get leaderboardRefreshTooltip => 'Actualizar ranking';
+
+  @override
+  String leaderboardPoints(int points) {
+    return '$points PTS';
+  }
+
+  @override
+  String leaderboardMoves(int moves) {
+    return '$moves MOVS';
+  }
+
+  @override
+  String get leaderboardErrorNetwork =>
+      'No se pudo conectar con el servidor. Revisa tu conexión.';
+
+  @override
+  String get leaderboardErrorNotFound => 'Nivel no encontrado en el servidor.';
+
+  @override
+  String get leaderboardErrorUnexpected => 'No se pudo cargar el ranking.';
 }
