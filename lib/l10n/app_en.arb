@@ -98,5 +98,29 @@
     }
   },
   "authSyncOffline": "Offline mode: local progress will sync later.",
-  "tooltipRefreshLevels": "Refresh levels"
+  "tooltipRefreshLevels": "Refresh levels",
+  "leaderboardTooltip": "Leaderboard",
+  "leaderboardTitle": "Leaderboard",
+  "leaderboardSignInRequired": "Sign in to view the global leaderboard.",
+  "leaderboardSignInButton": "SIGN IN",
+  "leaderboardRetry": "RETRY",
+  "leaderboardEmpty": "No scores recorded yet.",
+  "leaderboardLevelLabel": "LEVEL {level}",
+  "@leaderboardLevelLabel": {
+    "placeholders": {"level": {"type": "int"}}
+  },
+  "leaderboardPrev": "PREV",
+  "leaderboardNext": "NEXT",
+  "leaderboardRefreshTooltip": "Refresh leaderboard",
+  "leaderboardPoints": "{points} PTS",
+  "@leaderboardPoints": {
+    "placeholders": {"points": {"type": "int"}}
+  },
+  "leaderboardMoves": "{moves} MOVES",
+  "@leaderboardMoves": {
+    "placeholders": {"moves": {"type": "int"}}
+  },
+  "leaderboardErrorNetwork": "Cannot reach the server. Check your connection.",
+  "leaderboardErrorNotFound": "Level not found on server.",
+  "leaderboardErrorUnexpected": "Could not load the leaderboard."
 }

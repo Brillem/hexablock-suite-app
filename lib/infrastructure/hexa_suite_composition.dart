@@ -8,11 +8,13 @@ import '../adapters/mappers/sort_mappers.dart';
 import '../application/aspects/authorized_command_handler.dart';
 import '../application/dtos/auth_dtos.dart';
 import '../application/dtos/command_dtos.dart';
+import '../application/dtos/leaderboard_dtos.dart';
 import '../application/dtos/level_dtos.dart';
 import '../application/dtos/snapshot_dtos.dart';
 import '../application/ports/i_auth_repository.dart';
 import '../application/ports/i_command_authorization.dart';
 import '../application/ports/i_command_handler.dart';
+import '../application/ports/i_leaderboard_repository.dart';
 import '../application/ports/i_level_repository.dart';
 import '../application/ports/i_progress_repository.dart';
 import '../application/session/game_module.dart';
@@ -23,6 +25,7 @@ import '../application/use_cases/auth/login_use_case.dart';
 import '../application/use_cases/auth/logout_use_case.dart';
 import '../application/use_cases/auth/register_use_case.dart';
 import '../application/use_cases/auth/restore_session_use_case.dart';
+import '../application/use_cases/get_leaderboard_use_case.dart';
 import '../application/use_cases/list_levels_use_case.dart';
 import '../application/use_cases/load_progress_use_case.dart';
 import '../application/use_cases/save_progress_use_case.dart';
@@ -54,6 +57,8 @@ final class HexaSuiteComposition {
     IAuthRepository? auth,
     SyncProgressUseCase? syncProgress,
     SyncLevelsUseCase? syncLevels,
+    ILeaderboardRepository? leaderboardRepository,
+    ICommandAuthorization<GetLeaderboardCommand>? leaderboardAuthorization,
     IElapsedTime elapsedTime = const NoElapsedTime(),
     ICommandAuthorization<UndoMoveCommand>? undoAuthorization,
     IGeometry geometry = const HexGeometry(),
@@ -61,6 +66,17 @@ final class HexaSuiteComposition {
     final session = InMemoryActiveGameSession();
     final levels = levelRepository ?? JsonLevelRepository(levelFiles);
     final authRepository = auth ?? const _GuestAuthRepository();
+    ICommandHandler<
+      GetLeaderboardCommand,
+      Either<LeaderboardFailure, LeaderboardPageDto>
+    >?
+    leaderboardHandler;
+    if (leaderboardRepository != null) {
+      final baseHandler = GetLeaderboardUseCase(leaderboardRepository);
+      leaderboardHandler = leaderboardAuthorization != null
+          ? AuthorizedCommandHandler(baseHandler, leaderboardAuthorization)
+          : baseHandler;
+    }
 
     final lines = LinesFactory(geometry);
     final merge = MergeFactory(geometry);
@@ -151,6 +167,7 @@ final class HexaSuiteComposition {
       restoreSession: RestoreSessionUseCase(authRepository),
       syncProgress: syncProgress,
       syncLevels: syncLevels,
+      getLeaderboard: leaderboardHandler,
     );
   }
 
@@ -168,6 +185,7 @@ final class HexaSuiteComposition {
     required this.restoreSession,
     required this.syncProgress,
     required this.syncLevels,
+    required this.getLeaderboard,
   });
 
   final ICommandHandler<StartRunCommand<Object>, StartGameDto> startRun;
@@ -192,6 +210,11 @@ final class HexaSuiteComposition {
   final RestoreSessionUseCase restoreSession;
   final SyncProgressUseCase? syncProgress;
   final SyncLevelsUseCase? syncLevels;
+  final ICommandHandler<
+    GetLeaderboardCommand,
+    Either<LeaderboardFailure, LeaderboardPageDto>
+  >?
+  getLeaderboard;
 }
 
 final class _AllowUndo implements ICommandAuthorization<UndoMoveCommand> {

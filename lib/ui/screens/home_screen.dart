@@ -10,6 +10,7 @@ import '../board/hex_board.dart';
 import '../locale_scope.dart';
 import 'auth_screen.dart';
 import 'game_routes.dart';
+import 'leaderboard_screen.dart';
 import '../theme/retro_palette.dart';
 import '../widgets/felt_background.dart';
 import '../widgets/pixel_panel.dart';
@@ -65,7 +66,9 @@ class HomeScreen extends StatelessWidget {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context);
     return Scaffold(
-      appBar: AppBar(actions: const [_AccountChip(), _LanguageMenu()]),
+      appBar: AppBar(
+        actions: const [_LeaderboardButton(), _AccountChip(), _LanguageMenu()],
+      ),
       body: FeltBackground(
         child: SafeArea(
           child: CustomScrollView(
@@ -200,6 +203,30 @@ class _VariantCard extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Discrete retro trophy button opening the global leaderboard screen.
+class _LeaderboardButton extends StatelessWidget {
+  const _LeaderboardButton();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return IconButton(
+      key: const ValueKey('home-leaderboard-button'),
+      tooltip: l10n.leaderboardTooltip,
+      icon: const PixelIcon(
+        Icons.emoji_events_rounded,
+        color: RetroPalette.gold,
+      ),
+      onPressed: () {
+        SfxScope.of(context).play(Sfx.tap);
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => const LeaderboardScreen()),
+        );
+      },
     );
   }
 }

@@ -77,5 +77,20 @@
   "authSyncNowAction": "SINCRONIZAR",
   "authSyncSuccess": "Progreso sincronizado ({pushed} enviados, {pulled} recibidos).",
   "authSyncOffline": "Sin conexión: el progreso local se sincronizará luego.",
-  "tooltipRefreshLevels": "Actualizar niveles"
+  "tooltipRefreshLevels": "Actualizar niveles",
+  "leaderboardTooltip": "Ranking",
+  "leaderboardTitle": "Ranking",
+  "leaderboardSignInRequired": "Inicia sesión para ver el ranking global.",
+  "leaderboardSignInButton": "INICIAR SESIÓN",
+  "leaderboardRetry": "REINTENTAR",
+  "leaderboardEmpty": "Aún no hay puntajes registrados.",
+  "leaderboardLevelLabel": "NIVEL {level}",
+  "leaderboardPrev": "ANT.",
+  "leaderboardNext": "SIG.",
+  "leaderboardRefreshTooltip": "Actualizar ranking",
+  "leaderboardPoints": "{points} PTS",
+  "leaderboardMoves": "{moves} MOVS",
+  "leaderboardErrorNetwork": "No se pudo conectar con el servidor. Revisa tu conexión.",
+  "leaderboardErrorNotFound": "Nivel no encontrado en el servidor.",
+  "leaderboardErrorUnexpected": "No se pudo cargar el ranking."
 }

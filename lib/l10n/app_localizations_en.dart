@@ -275,4 +275,57 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tooltipRefreshLevels => 'Refresh levels';
+
+  @override
+  String get leaderboardTooltip => 'Leaderboard';
+
+  @override
+  String get leaderboardTitle => 'Leaderboard';
+
+  @override
+  String get leaderboardSignInRequired =>
+      'Sign in to view the global leaderboard.';
+
+  @override
+  String get leaderboardSignInButton => 'SIGN IN';
+
+  @override
+  String get leaderboardRetry => 'RETRY';
+
+  @override
+  String get leaderboardEmpty => 'No scores recorded yet.';
+
+  @override
+  String leaderboardLevelLabel(int level) {
+    return 'LEVEL $level';
+  }
+
+  @override
+  String get leaderboardPrev => 'PREV';
+
+  @override
+  String get leaderboardNext => 'NEXT';
+
+  @override
+  String get leaderboardRefreshTooltip => 'Refresh leaderboard';
+
+  @override
+  String leaderboardPoints(int points) {
+    return '$points PTS';
+  }
+
+  @override
+  String leaderboardMoves(int moves) {
+    return '$moves MOVES';
+  }
+
+  @override
+  String get leaderboardErrorNetwork =>
+      'Cannot reach the server. Check your connection.';
+
+  @override
+  String get leaderboardErrorNotFound => 'Level not found on server.';
+
+  @override
+  String get leaderboardErrorUnexpected => 'Could not load the leaderboard.';
 }

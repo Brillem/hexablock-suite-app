@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'adapters/auth/http_auth_repository.dart';
+import 'adapters/leaderboard/http_leaderboard_repository.dart';
 import 'adapters/levels/http_level_remote_gateway.dart';
 import 'adapters/levels/json_level_repository.dart';
 import 'adapters/levels/offline_first_level_repository.dart';
@@ -8,6 +9,8 @@ import 'adapters/levels/sqlite_level_cache.dart';
 import 'adapters/progress/http_progress_remote_gateway.dart';
 import 'adapters/progress/hybrid_progress_repository.dart';
 import 'adapters/progress/sqlite_progress_repository.dart';
+import 'application/aspects/authenticated_command_authorization.dart';
+import 'application/dtos/leaderboard_dtos.dart';
 import 'application/use_cases/sync_levels_use_case.dart';
 import 'application/use_cases/sync_progress_use_case.dart';
 import 'infrastructure/asset_level_file_source.dart';
@@ -61,6 +64,10 @@ void main() {
     remoteGateway: remoteLevelGateway,
   );
 
+  final leaderboardRepository = HttpLeaderboardRepository(apiClient: apiClient);
+  final leaderboardAuthorization =
+      AuthenticatedCommandAuthorization<GetLeaderboardCommand>(authRepository);
+
   final suite = HexaSuiteComposition(
     levelFiles: assetLevelSource,
     levelRepository: levelRepository,
@@ -68,6 +75,8 @@ void main() {
     auth: authRepository,
     syncProgress: syncProgress,
     syncLevels: syncLevels,
+    leaderboardRepository: leaderboardRepository,
+    leaderboardAuthorization: leaderboardAuthorization,
     elapsedTime: StopwatchElapsedTime(),
   );
   runApp(HexaSuiteApp(suite: suite));
