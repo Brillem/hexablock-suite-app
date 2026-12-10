@@ -1,18 +1,23 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import '../../application/dtos/auth_dtos.dart';
+import '../../application/dtos/sync_progress_dtos.dart';
 import '../../application/use_cases/auth/login_use_case.dart';
 import '../../application/use_cases/auth/logout_use_case.dart';
 import '../../application/use_cases/auth/register_use_case.dart';
 import '../../application/use_cases/auth/restore_session_use_case.dart';
+import '../../application/use_cases/sync_progress_use_case.dart';
 
-/// Presentation controller holding active session, loading, and error state.
+/// Presentation controller holding active session, loading, sync, and error state.
 final class AuthController extends ChangeNotifier {
   AuthController({
     required this._register,
     required this._login,
     required this._logout,
     required this._restoreSession,
+    this._syncProgress,
     AuthSessionDto? initialSession,
   }) : _session = initialSession;
 
@@ -20,25 +25,36 @@ final class AuthController extends ChangeNotifier {
   final LoginUseCase _login;
   final LogoutUseCase _logout;
   final RestoreSessionUseCase _restoreSession;
+  final SyncProgressUseCase? _syncProgress;
 
   AuthSessionDto? _session;
   AuthFailure? _failure;
   bool _isLoading = false;
+  bool _isSyncing = false;
+  bool _disposed = false;
+  SyncProgressResultDto? _lastSyncResult;
 
   AuthSessionDto? get session => _session;
   bool get isAuthenticated => _session != null;
   AuthFailure? get failure => _failure;
   bool get isLoading => _isLoading;
+  bool get isSyncing => _isSyncing;
+  bool get canSync => _syncProgress != null;
+  SyncProgressResultDto? get lastSyncResult => _lastSyncResult;
 
-  /// Restores any persisted session silently on app startup.
+  /// Restores any persisted session silently on app startup and triggers
+  /// non-blocking progress synchronization when authenticated.
   Future<void> restoreSession() async {
     _isLoading = true;
-    notifyListeners();
+    _safeNotify();
     try {
       _session = await _restoreSession.execute();
     } finally {
       _isLoading = false;
-      notifyListeners();
+      _safeNotify();
+    }
+    if (_session != null) {
+      unawaited(syncProgressNow());
     }
   }
 
@@ -49,12 +65,13 @@ final class AuthController extends ChangeNotifier {
   }) async {
     _isLoading = true;
     _failure = null;
-    notifyListeners();
+    _safeNotify();
+    var succeeded = false;
     try {
       final result = await _login.execute(
         AuthCredentialsDto(username: username, password: password),
       );
-      return result.fold(
+      succeeded = result.fold(
         (failure) {
           _failure = failure;
           return false;
@@ -65,9 +82,13 @@ final class AuthController extends ChangeNotifier {
           return true;
         },
       );
+      return succeeded;
     } finally {
       _isLoading = false;
-      notifyListeners();
+      _safeNotify();
+      if (succeeded) {
+        unawaited(syncProgressNow());
+      }
     }
   }
 
@@ -78,12 +99,13 @@ final class AuthController extends ChangeNotifier {
   }) async {
     _isLoading = true;
     _failure = null;
-    notifyListeners();
+    _safeNotify();
+    var succeeded = false;
     try {
       final result = await _register.execute(
         AuthCredentialsDto(username: username, password: password),
       );
-      return result.fold(
+      succeeded = result.fold(
         (failure) {
           _failure = failure;
           return false;
@@ -94,9 +116,13 @@ final class AuthController extends ChangeNotifier {
           return true;
         },
       );
+      return succeeded;
     } finally {
       _isLoading = false;
-      notifyListeners();
+      _safeNotify();
+      if (succeeded) {
+        unawaited(syncProgressNow());
+      }
     }
   }
 
@@ -104,13 +130,31 @@ final class AuthController extends ChangeNotifier {
   Future<void> signOut() async {
     _isLoading = true;
     _failure = null;
-    notifyListeners();
+    _safeNotify();
     try {
       await _logout.execute();
       _session = null;
+      _lastSyncResult = null;
     } finally {
       _isLoading = false;
-      notifyListeners();
+      _safeNotify();
+    }
+  }
+
+  /// Runs [SyncProgressUseCase] without throwing or blocking offline play.
+  Future<SyncProgressResultDto?> syncProgressNow() async {
+    final useCase = _syncProgress;
+    if (useCase == null || _isSyncing) return null;
+
+    _isSyncing = true;
+    _safeNotify();
+    try {
+      final result = await useCase.execute();
+      _lastSyncResult = result;
+      return result;
+    } finally {
+      _isSyncing = false;
+      _safeNotify();
     }
   }
 
@@ -118,6 +162,18 @@ final class AuthController extends ChangeNotifier {
   void clearFailure() {
     if (_failure == null) return;
     _failure = null;
-    notifyListeners();
+    _safeNotify();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+
+  void _safeNotify() {
+    if (!_disposed) {
+      notifyListeners();
+    }
   }
 }

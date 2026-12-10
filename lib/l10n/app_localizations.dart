@@ -538,6 +538,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Something went wrong. Please try again.'**
   String get authErrorUnexpected;
+
+  /// No description provided for @authSyncNowAction.
+  ///
+  /// In en, this message translates to:
+  /// **'SYNC NOW'**
+  String get authSyncNowAction;
+
+  /// No description provided for @authSyncSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Progress synced ({pushed} sent, {pulled} received).'**
+  String authSyncSuccess(int pushed, int pulled);
+
+  /// No description provided for @authSyncOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline mode: local progress will sync later.'**
+  String get authSyncOffline;
 }
 
 class _AppLocalizationsDelegate

@@ -27,6 +27,7 @@ import '../application/use_cases/load_progress_use_case.dart';
 import '../application/use_cases/save_progress_use_case.dart';
 import '../application/use_cases/start_level_use_case.dart';
 import '../application/use_cases/start_run_use_case.dart';
+import '../application/use_cases/sync_progress_use_case.dart';
 import '../application/use_cases/redo_move_use_case.dart';
 import '../application/use_cases/undo_move_use_case.dart';
 import '../domain/core/either.dart';
@@ -48,6 +49,7 @@ final class HexaSuiteComposition {
     required ILevelFileSource levelFiles,
     required IProgressRepository progress,
     IAuthRepository? auth,
+    SyncProgressUseCase? syncProgress,
     IElapsedTime elapsedTime = const NoElapsedTime(),
     ICommandAuthorization<UndoMoveCommand>? undoAuthorization,
     IGeometry geometry = const HexGeometry(),
@@ -143,6 +145,7 @@ final class HexaSuiteComposition {
       login: LoginUseCase(authRepository),
       logout: LogoutUseCase(authRepository),
       restoreSession: RestoreSessionUseCase(authRepository),
+      syncProgress: syncProgress,
     );
   }
 
@@ -158,6 +161,7 @@ final class HexaSuiteComposition {
     required this.login,
     required this.logout,
     required this.restoreSession,
+    required this.syncProgress,
   });
 
   final ICommandHandler<StartRunCommand<Object>, StartGameDto> startRun;
@@ -180,6 +184,7 @@ final class HexaSuiteComposition {
   final LoginUseCase login;
   final LogoutUseCase logout;
   final RestoreSessionUseCase restoreSession;
+  final SyncProgressUseCase? syncProgress;
 }
 
 final class _AllowUndo implements ICommandAuthorization<UndoMoveCommand> {
