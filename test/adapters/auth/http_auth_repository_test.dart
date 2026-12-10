@@ -258,38 +258,35 @@ void main() {
       api.thenNoSessionWasRestoredAndTokenWasCleared();
     });
 
-    test(
-      'should_restore_persisted_username_and_role_after_cold_restart_when_jwt_omits_username_claim',
-      () async {
-        // Arrange
-        final jwtWithoutUsername = AuthMother.backendJwtWithoutUsername(
-          sub: 'usr_admin_99',
-          role: 'admin',
-        );
-        final api = HttpAuthRepositoryTestApi().givenBackendRespondsJson(
-          statusCode: 200,
-          payload: AuthMother.backendAuthResponse(
-            token: jwtWithoutUsername,
-            userId: 'usr_admin_99',
-            username: 'andres_admin',
-          ),
-        );
+    test('should_restore_persisted_username_and_role_after_cold_restart_when_jwt_omits_username_claim', () async {
+      // Arrange
+      final jwtWithoutUsername = AuthMother.backendJwtWithoutUsername(
+        sub: 'usr_admin_99',
+        role: 'admin',
+      );
+      final api = HttpAuthRepositoryTestApi().givenBackendRespondsJson(
+        statusCode: 200,
+        payload: AuthMother.backendAuthResponse(
+          token: jwtWithoutUsername,
+          userId: 'usr_admin_99',
+          username: 'andres_admin',
+        ),
+      );
 
-        // Act
-        await api.whenLoginIsCalled(
-          AuthMother.validCredentials(username: 'andres_admin'),
-        );
-        await api.whenAppRestartsAndRestoresSession();
+      // Act
+      await api.whenLoginIsCalled(
+        AuthMother.validCredentials(username: 'andres_admin'),
+      );
+      await api.whenAppRestartsAndRestoresSession();
 
-        // Assert
-        api.thenRestoredSessionMatched(
-          expectedToken: jwtWithoutUsername,
-          expectedUsername: 'andres_admin',
-          expectedRole: 'admin',
-          expectedUserId: 'usr_admin_99',
-        );
-      },
-    );
+      // Assert
+      api.thenRestoredSessionMatched(
+        expectedToken: jwtWithoutUsername,
+        expectedUsername: 'andres_admin',
+        expectedRole: 'admin',
+        expectedUserId: 'usr_admin_99',
+      );
+    });
 
     test(
       'should_clear_persisted_username_alongside_token_when_logout_is_called',
@@ -308,21 +305,18 @@ void main() {
       },
     );
 
-    test(
-      'should_clear_persisted_username_alongside_expired_token_when_restore_session_runs',
-      () async {
-        // Arrange
-        final api = await HttpAuthRepositoryTestApi().givenPersistedToken(
-          AuthMother.expiredJwt(),
-          persistedUsername: 'andres_admin',
-        );
+    test('should_clear_persisted_username_alongside_expired_token_when_restore_session_runs', () async {
+      // Arrange
+      final api = await HttpAuthRepositoryTestApi().givenPersistedToken(
+        AuthMother.expiredJwt(),
+        persistedUsername: 'andres_admin',
+      );
 
-        // Act
-        await api.whenSessionIsRestored();
+      // Act
+      await api.whenSessionIsRestored();
 
-        // Assert
-        api.thenNoSessionWasRestoredAndTokenWasCleared();
-      },
-    );
+      // Assert
+      api.thenNoSessionWasRestoredAndTokenWasCleared();
+    });
   });
 }
