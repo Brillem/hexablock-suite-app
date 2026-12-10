@@ -220,7 +220,14 @@ AI-assisted.
 - **Evidenced AI errors and corrections:** (1) `flutter analyze` flagged `prefer_initializing_formals` in `HttpAuthRepository` and deprecated `GlobalMaterialLocalizations`/`GlobalCupertinoLocalizations` imports in `AuthScreenTestApi`; both were fixed by switching to `this._clock` and `AppLocalizations.localizationsDelegates`. (2) Use-case tests were initially grouped in `auth_use_cases_test.dart` and were split into 4 individual files per user review.
 - **Verification and limitations:** `flutter gen-l10n`, `dart format --output=none --set-exit-if-changed`, `flutter analyze test/application` (`No issues found!`), and `flutter test` (`85` tests passing: 60 previous + 25 new) all passed. `lib/domain/` was untouched. Live end-to-end calls against a running backend server remain for integration testing.
 
-### 20. Implement local-first SQLite progress persistence and backend sync
+### 20. Fix AuthController analyzer warning for fold return inside try block
+
+- **Date / commits:** 2026-12-10, branch `fix/auth-await-fold` (from `main`). Commits: `fix(auth): resolve unawaited Future warning in AuthController login and register` and `docs(ai): record AuthController analyzer fix in AI_USAGE.md`.
+- **Task, tool and model:** Antigravity (Google Deepmind), using Gemini 4 Hydrogen (Low), fixed a CI `flutter analyze` warning introduced after merging `feat/auth-integration` (#36) into `main`.
+- **Evidenced AI error and correction:** In `lib/ui/auth/auth_controller.dart`, `signIn` and `register` returned `result.fold(...)` directly inside an `async` `try` block. Because `signIn` and `register` return `Future<bool>`, Dart inferred `T = FutureOr<bool>` for `fold`, triggering `Returning a 'Future' without 'await' inside a try block`. Both callbacks are synchronous (`bool`), so assigning `final bool succeeded = result.fold<bool>(...); return succeeded;` resolved the inference without altering runtime behavior.
+- **Verification:** `dart format --output=none --set-exit-if-changed lib/ui/auth/auth_controller.dart`, `flutter analyze lib/ui/auth/auth_controller.dart` (`No issues found!`), `flutter analyze` (0 warnings, 0 errors), and `flutter test` (`85` tests passing) all passed.
+
+### 21. Implement local-first SQLite progress persistence and backend sync
 
 - **Date / commits:** 2026-12-10, branch `feat/progress-local-sync` (stacked on `feat/auth-integration`, PR #36). Commits: `feat(progress): add local-first SQLite store, HTTP gateway, hybrid repository and sync use case`, `feat(ui): wire hybrid progress sync into composition, auth controller and auth screen`, and `docs(ai): record local-first progress persistence and sync in AI_USAGE.md`.
 - **Task, tool and models:** Antigravity (Google Deepmind) implemented the Local-First + Store-and-Forward progress architecture, backend sync, and test suites using Gemini 4 Neon (High), and completed `AI_USAGE.md` logging and PR closure using Gemini 4 Hydrogen (Low).
