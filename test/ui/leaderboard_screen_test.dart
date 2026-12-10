@@ -20,7 +20,36 @@ void main() {
         await api.whenScreenLoads();
 
         // Assert
-        api.thenSignInPromptAndButtonAreVisible();
+        api
+          ..thenSignInPromptAndButtonAreVisible()
+          ..thenOwnRowIsAbsent();
+      },
+    );
+
+    testWidgets(
+      'should_show_podium_and_pin_own_row_until_a_board_without_the_player_is_selected',
+      (tester) async {
+        // Arrange
+        final api = await LeaderboardScreenTestApi(tester)
+            .givenSignedInLeaderboardScreen(
+              session: AuthMother.activeSession(username: 'retro_player'),
+              pagesByMode: <HexaModes, LeaderboardPageDto>{
+                HexaModes.hexaLine: LeaderboardMother.linesPage(),
+                HexaModes.hexaFit: LeaderboardMother.fitPage(levelId: 1),
+              },
+            );
+        addTearDown(api.dispose);
+
+        // Assert the player is pinned on Lines
+        api
+          ..thenPodiumIsVisible()
+          ..thenOwnRowIsPinned('YOU · retro_player');
+
+        // Act
+        await api.whenModeIsSelected(HexaModes.hexaFit);
+
+        // Assert
+        api.thenOwnRowIsAbsent();
       },
     );
 
