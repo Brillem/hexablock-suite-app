@@ -261,4 +261,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get authErrorUnexpected => 'Something went wrong. Please try again.';
+
+  @override
+  String get authSyncNowAction => 'SYNC NOW';
+
+  @override
+  String authSyncSuccess(int pushed, int pulled) {
+    return 'Progress synced ($pushed sent, $pulled received).';
+  }
+
+  @override
+  String get authSyncOffline => 'Offline mode: local progress will sync later.';
 }

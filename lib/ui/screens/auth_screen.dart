@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../application/dtos/auth_dtos.dart';
+import '../../application/dtos/sync_progress_dtos.dart';
 import '../../l10n/app_localizations.dart';
 import '../auth/auth_controller.dart';
 import '../auth/auth_scope.dart';
@@ -85,6 +86,11 @@ class _AuthScreenState extends State<AuthScreen> {
                       ? _SignedInCard(
                           session: controller.session!,
                           isLoading: controller.isLoading,
+                          isSyncing: controller.isSyncing,
+                          lastSyncResult: controller.lastSyncResult,
+                          onSyncNow: controller.canSync
+                              ? () => controller.syncProgressNow()
+                              : null,
                           onSignOut: controller.signOut,
                           onBack: () => Navigator.of(context).maybePop(),
                         )
@@ -119,12 +125,18 @@ class _SignedInCard extends StatelessWidget {
   const _SignedInCard({
     required this.session,
     required this.isLoading,
+    required this.isSyncing,
+    required this.lastSyncResult,
+    required this.onSyncNow,
     required this.onSignOut,
     required this.onBack,
   });
 
   final AuthSessionDto session;
   final bool isLoading;
+  final bool isSyncing;
+  final SyncProgressResultDto? lastSyncResult;
+  final VoidCallback? onSyncNow;
   final VoidCallback onSignOut;
   final VoidCallback onBack;
 
@@ -132,6 +144,7 @@ class _SignedInCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
+    final busy = isLoading || isSyncing;
 
     return PixelPanel(
       color: RetroPalette.feltDark,
@@ -173,11 +186,45 @@ class _SignedInCard extends StatelessWidget {
               color: RetroPalette.cream,
             ),
           ),
+          if (lastSyncResult != null) ...[
+            const SizedBox(height: 12),
+            Text(
+              lastSyncResult!.hasError ||
+                      lastSyncResult!.skippedBecauseOfflineOrGuest
+                  ? l10n.authSyncOffline
+                  : l10n.authSyncSuccess(
+                      lastSyncResult!.pushedCount,
+                      lastSyncResult!.pulledCount,
+                    ),
+              key: const ValueKey('auth-sync-status'),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: RetroPalette.cream,
+              ),
+            ),
+          ],
           const SizedBox(height: 24),
+          if (onSyncNow != null) ...[
+            PixelButton(
+              key: const ValueKey('auth-sync-button'),
+              color: RetroPalette.blue,
+              onPressed: busy ? null : onSyncNow,
+              child: isSyncing
+                  ? const SizedBox(
+                      height: 14,
+                      width: 14,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : Text(
+                      l10n.authSyncNowAction,
+                      style: const TextStyle(color: RetroPalette.cream),
+                    ),
+            ),
+            const SizedBox(height: 12),
+          ],
           PixelButton(
             key: const ValueKey('auth-logout-button'),
             color: RetroPalette.red,
-            onPressed: isLoading ? null : onSignOut,
+            onPressed: busy ? null : onSignOut,
             child: Text(
               l10n.authSignOutAction,
               style: const TextStyle(color: RetroPalette.cream),
@@ -185,7 +232,7 @@ class _SignedInCard extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           TextButton(
-            onPressed: isLoading ? null : onBack,
+            onPressed: busy ? null : onBack,
             child: Text(l10n.actionBack),
           ),
         ],

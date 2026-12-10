@@ -88,5 +88,14 @@
   "authErrorValidation": "Check your username and password and try again.",
   "authErrorNetwork": "Cannot reach the server. Check your connection.",
   "authErrorUnauthorized": "Your session expired. Please sign in again.",
-  "authErrorUnexpected": "Something went wrong. Please try again."
+  "authErrorUnexpected": "Something went wrong. Please try again.",
+  "authSyncNowAction": "SYNC NOW",
+  "authSyncSuccess": "Progress synced ({pushed} sent, {pulled} received).",
+  "@authSyncSuccess": {
+    "placeholders": {
+      "pushed": {"type": "int"},
+      "pulled": {"type": "int"}
+    }
+  },
+  "authSyncOffline": "Offline mode: local progress will sync later."
 }

@@ -261,4 +261,16 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get authErrorUnexpected =>
       'Ocurrió un error inesperado. Inténtalo de nuevo.';
+
+  @override
+  String get authSyncNowAction => 'SINCRONIZAR';
+
+  @override
+  String authSyncSuccess(int pushed, int pulled) {
+    return 'Progreso sincronizado ($pushed enviados, $pulled recibidos).';
+  }
+
+  @override
+  String get authSyncOffline =>
+      'Sin conexión: el progreso local se sincronizará luego.';
 }

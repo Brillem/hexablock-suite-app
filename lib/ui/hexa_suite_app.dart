@@ -36,6 +36,7 @@ class _HexaSuiteAppState extends State<HexaSuiteApp> {
       login: widget.suite.login,
       logout: widget.suite.logout,
       restoreSession: widget.suite.restoreSession,
+      syncProgress: widget.suite.syncProgress,
     );
     _authController.restoreSession();
   }
