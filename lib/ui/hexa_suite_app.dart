@@ -4,6 +4,8 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import '../infrastructure/hexa_suite_composition.dart';
 import '../l10n/app_localizations.dart';
 import 'audio/sfx_scope.dart';
+import 'auth/auth_controller.dart';
+import 'auth/auth_scope.dart';
 import 'locale_scope.dart';
 import 'navigation/app_route_observer.dart';
 import 'screens/home_screen.dart';
@@ -24,9 +26,23 @@ class HexaSuiteApp extends StatefulWidget {
 class _HexaSuiteAppState extends State<HexaSuiteApp> {
   /// The chosen language; null follows the device.
   final _locale = ValueNotifier<Locale?>(null);
+  late final AuthController _authController;
+
+  @override
+  void initState() {
+    super.initState();
+    _authController = AuthController(
+      register: widget.suite.register,
+      login: widget.suite.login,
+      logout: widget.suite.logout,
+      restoreSession: widget.suite.restoreSession,
+    );
+    _authController.restoreSession();
+  }
 
   @override
   void dispose() {
+    _authController.dispose();
     _locale.dispose();
     super.dispose();
   }
@@ -36,26 +52,29 @@ class _HexaSuiteAppState extends State<HexaSuiteApp> {
     return SfxScope(
       child: SuiteScope(
         suite: widget.suite,
-        child: LocaleScope(
-          locale: _locale,
-          child: ValueListenableBuilder<Locale?>(
-            valueListenable: _locale,
-            builder: (context, locale, _) => MaterialApp(
-              onGenerateTitle: (context) =>
-                  AppLocalizations.of(context).appTitle,
-              debugShowCheckedModeBanner: false,
-              theme: RetroTheme.build(),
-              locale: locale,
-              supportedLocales: AppLocalizations.supportedLocales,
-              localizationsDelegates: const [
-                AppLocalizations.delegate,
-                GlobalMaterialLocalizations.delegate,
-                GlobalWidgetsLocalizations.delegate,
-                GlobalCupertinoLocalizations.delegate,
-              ],
-              builder: (context, child) => CrtOverlay(child: child!),
-              navigatorObservers: [appRouteObserver],
-              home: const HomeScreen(),
+        child: AuthScope(
+          controller: _authController,
+          child: LocaleScope(
+            locale: _locale,
+            child: ValueListenableBuilder<Locale?>(
+              valueListenable: _locale,
+              builder: (context, locale, _) => MaterialApp(
+                onGenerateTitle: (context) =>
+                    AppLocalizations.of(context).appTitle,
+                debugShowCheckedModeBanner: false,
+                theme: RetroTheme.build(),
+                locale: locale,
+                supportedLocales: AppLocalizations.supportedLocales,
+                localizationsDelegates: const [
+                  AppLocalizations.delegate,
+                  GlobalMaterialLocalizations.delegate,
+                  GlobalWidgetsLocalizations.delegate,
+                  GlobalCupertinoLocalizations.delegate,
+                ],
+                builder: (context, child) => CrtOverlay(child: child!),
+                navigatorObservers: [appRouteObserver],
+                home: const HomeScreen(),
+              ),
             ),
           ),
         ),

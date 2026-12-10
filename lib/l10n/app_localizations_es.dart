@@ -194,4 +194,71 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get mergeHintMove => 'Mueve la ficha seleccionada';
+
+  @override
+  String get authAccountTooltip => 'Cuenta';
+
+  @override
+  String get authGuestLabel => 'INVITADO';
+
+  @override
+  String get authScreenTitle => 'Cuenta';
+
+  @override
+  String get authSignInTab => 'ENTRAR';
+
+  @override
+  String get authRegisterTab => 'REGISTRO';
+
+  @override
+  String get authUsernameLabel => 'USUARIO';
+
+  @override
+  String get authPasswordLabel => 'CONTRASEÑA';
+
+  @override
+  String get authSignInAction => 'INICIAR SESIÓN';
+
+  @override
+  String get authRegisterAction => 'CREAR CUENTA';
+
+  @override
+  String get authSignOutAction => 'CERRAR SESIÓN';
+
+  @override
+  String get authContinueAsGuest => 'CONTINUAR COMO INVITADO';
+
+  @override
+  String get authConnectedStatus => 'CONECTADO';
+
+  @override
+  String authRoleLabel(String role) {
+    return 'ROL: $role';
+  }
+
+  @override
+  String get authGuestHint =>
+      'Juega sin conexión cuando quieras o inicia sesión para sincronizar tu progreso y rankings.';
+
+  @override
+  String get authErrorInvalidCredentials => 'Usuario o contraseña incorrectos.';
+
+  @override
+  String get authErrorUsernameTaken => 'Ese nombre de usuario ya está en uso.';
+
+  @override
+  String get authErrorValidation =>
+      'Revisa tu usuario y contraseña e inténtalo de nuevo.';
+
+  @override
+  String get authErrorNetwork =>
+      'No se pudo conectar con el servidor. Revisa tu conexión.';
+
+  @override
+  String get authErrorUnauthorized =>
+      'Tu sesión expiró. Vuelve a iniciar sesión.';
+
+  @override
+  String get authErrorUnexpected =>
+      'Ocurrió un error inesperado. Inténtalo de nuevo.';
 }

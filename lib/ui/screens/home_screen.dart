@@ -4,9 +4,11 @@ import '../../domain/game/hexa_modes.dart';
 import '../../l10n/app_localizations.dart';
 import '../audio/sfx.dart';
 import '../audio/sfx_scope.dart';
+import '../auth/auth_scope.dart';
 import '../board/cell_visual.dart';
 import '../board/hex_board.dart';
 import '../locale_scope.dart';
+import 'auth_screen.dart';
 import 'game_routes.dart';
 import '../theme/retro_palette.dart';
 import '../widgets/felt_background.dart';
@@ -63,7 +65,7 @@ class HomeScreen extends StatelessWidget {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context);
     return Scaffold(
-      appBar: AppBar(actions: const [_LanguageMenu()]),
+      appBar: AppBar(actions: const [_AccountChip(), _LanguageMenu()]),
       body: FeltBackground(
         child: SafeArea(
           child: CustomScrollView(
@@ -196,6 +198,71 @@ class _VariantCard extends StatelessWidget {
             ),
             PixelIcon(Icons.chevron_right_rounded, color: variant.accent),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Discrete retro chip showing GUEST or the signed-in username.
+class _AccountChip extends StatelessWidget {
+  const _AccountChip();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final auth = AuthScope.maybeOf(context);
+    final session = auth?.session;
+    final label = session?.username ?? l10n.authGuestLabel;
+    final accent = session != null ? RetroPalette.mint : RetroPalette.gold;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+      child: Tooltip(
+        message: l10n.authAccountTooltip,
+        child: InkWell(
+          key: const ValueKey('home-account-button'),
+          onTap: () {
+            SfxScope.of(context).play(Sfx.tap);
+            Navigator.of(
+              context,
+            ).push(MaterialPageRoute<void>(builder: (_) => const AuthScreen()));
+          },
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: RetroPalette.panelLight,
+              border: Border.all(
+                color: RetroPalette.outline,
+                width: RetroPalette.outlineWidth,
+              ),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  PixelIcon(
+                    session != null
+                        ? Icons.verified_user_rounded
+                        : Icons.person_outline_rounded,
+                    color: accent,
+                    size: 16,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    label,
+                    style: TextStyle(
+                      fontFamily: RetroPalette.fontFamily,
+                      fontSize: 8,
+                      color: session != null
+                          ? RetroPalette.gold
+                          : RetroPalette.cream,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
       ),
     );
