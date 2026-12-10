@@ -54,7 +54,7 @@ final class AuthController extends ChangeNotifier {
       final result = await _login.execute(
         AuthCredentialsDto(username: username, password: password),
       );
-      return result.fold(
+      final bool succeeded = result.fold<bool>(
         (failure) {
           _failure = failure;
           return false;
@@ -65,6 +65,7 @@ final class AuthController extends ChangeNotifier {
           return true;
         },
       );
+      return succeeded;
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -83,7 +84,7 @@ final class AuthController extends ChangeNotifier {
       final result = await _register.execute(
         AuthCredentialsDto(username: username, password: password),
       );
-      return result.fold(
+      final bool succeeded = result.fold<bool>(
         (failure) {
           _failure = failure;
           return false;
@@ -94,6 +95,7 @@ final class AuthController extends ChangeNotifier {
           return true;
         },
       );
+      return succeeded;
     } finally {
       _isLoading = false;
       notifyListeners();
