@@ -556,6 +556,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Offline mode: local progress will sync later.'**
   String get authSyncOffline;
+
+  /// No description provided for @tooltipRefreshLevels.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh levels'**
+  String get tooltipRefreshLevels;
 }
 
 class _AppLocalizationsDelegate

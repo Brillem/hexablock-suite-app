@@ -273,4 +273,7 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get authSyncOffline =>
       'Sin conexión: el progreso local se sincronizará luego.';
+
+  @override
+  String get tooltipRefreshLevels => 'Actualizar niveles';
 }

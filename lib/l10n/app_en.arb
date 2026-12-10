@@ -97,5 +97,6 @@
       "pulled": {"type": "int"}
     }
   },
-  "authSyncOffline": "Offline mode: local progress will sync later."
+  "authSyncOffline": "Offline mode: local progress will sync later.",
+  "tooltipRefreshLevels": "Refresh levels"
 }
