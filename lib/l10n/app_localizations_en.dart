@@ -328,4 +328,92 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get leaderboardErrorUnexpected => 'Could not load the leaderboard.';
+
+  @override
+  String get homeMarqueeTitle => 'HEXA';
+
+  @override
+  String get homeMarqueeSubtitle => 'BLOCK SUITE';
+
+  @override
+  String get homeTaglineLines => 'Clear lines. Survive.';
+
+  @override
+  String get homeTaglineMerge => 'Slide. Merge. 2048.';
+
+  @override
+  String get homeTaglineFit => 'Fill the figure.';
+
+  @override
+  String get homeTaglineSort => 'Stack the colors.';
+
+  @override
+  String get homeStatBest => 'BEST';
+
+  @override
+  String get homeStatStars => 'STARS';
+
+  @override
+  String get homeStatCleared => 'CLEARED';
+
+  @override
+  String get homeTotal => 'TOTAL';
+
+  @override
+  String get homeNewTag => 'NEW';
+
+  @override
+  String get languageMenuTitle => 'LANGUAGE';
+
+  @override
+  String get languageOptionDevice => 'DEVICE';
+
+  @override
+  String get languageOptionEnglish => 'ENGLISH';
+
+  @override
+  String get languageOptionSpanish => 'ESPAÑOL';
+
+  @override
+  String languageDeviceDetected(String language) {
+    return '$language (auto)';
+  }
+
+  @override
+  String get languageEnglishName => 'English';
+
+  @override
+  String get languageSpanishName => 'Spanish';
+
+  @override
+  String levelSelectCleared(int cleared, int total) {
+    return '$cleared/$total CLEARED';
+  }
+
+  @override
+  String levelPanelTitle(int level) {
+    return 'LEVEL $level';
+  }
+
+  @override
+  String get levelPanelBest => 'BEST';
+
+  @override
+  String get levelPanelPlay => 'PLAY';
+
+  @override
+  String get levelStatusNew => 'NEW';
+
+  @override
+  String levelSemanticsOpen(int level) {
+    return 'Level $level';
+  }
+
+  @override
+  String levelSemanticsLocked(int level) {
+    return 'Level $level, locked';
+  }
+
+  @override
+  String get backTooltip => 'Back';
 }

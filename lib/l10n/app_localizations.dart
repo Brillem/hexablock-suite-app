@@ -78,7 +78,8 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegates.
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -86,7 +87,9 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        ...GlobalMaterialLocalizations.delegates,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -652,6 +655,162 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not load the leaderboard.'**
   String get leaderboardErrorUnexpected;
+
+  /// No description provided for @homeMarqueeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'HEXA'**
+  String get homeMarqueeTitle;
+
+  /// No description provided for @homeMarqueeSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'BLOCK SUITE'**
+  String get homeMarqueeSubtitle;
+
+  /// No description provided for @homeTaglineLines.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear lines. Survive.'**
+  String get homeTaglineLines;
+
+  /// No description provided for @homeTaglineMerge.
+  ///
+  /// In en, this message translates to:
+  /// **'Slide. Merge. 2048.'**
+  String get homeTaglineMerge;
+
+  /// No description provided for @homeTaglineFit.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill the figure.'**
+  String get homeTaglineFit;
+
+  /// No description provided for @homeTaglineSort.
+  ///
+  /// In en, this message translates to:
+  /// **'Stack the colors.'**
+  String get homeTaglineSort;
+
+  /// No description provided for @homeStatBest.
+  ///
+  /// In en, this message translates to:
+  /// **'BEST'**
+  String get homeStatBest;
+
+  /// No description provided for @homeStatStars.
+  ///
+  /// In en, this message translates to:
+  /// **'STARS'**
+  String get homeStatStars;
+
+  /// No description provided for @homeStatCleared.
+  ///
+  /// In en, this message translates to:
+  /// **'CLEARED'**
+  String get homeStatCleared;
+
+  /// No description provided for @homeTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'TOTAL'**
+  String get homeTotal;
+
+  /// No description provided for @homeNewTag.
+  ///
+  /// In en, this message translates to:
+  /// **'NEW'**
+  String get homeNewTag;
+
+  /// No description provided for @languageMenuTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'LANGUAGE'**
+  String get languageMenuTitle;
+
+  /// No description provided for @languageOptionDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'DEVICE'**
+  String get languageOptionDevice;
+
+  /// No description provided for @languageOptionEnglish.
+  ///
+  /// In en, this message translates to:
+  /// **'ENGLISH'**
+  String get languageOptionEnglish;
+
+  /// No description provided for @languageOptionSpanish.
+  ///
+  /// In en, this message translates to:
+  /// **'ESPAÑOL'**
+  String get languageOptionSpanish;
+
+  /// No description provided for @languageDeviceDetected.
+  ///
+  /// In en, this message translates to:
+  /// **'{language} (auto)'**
+  String languageDeviceDetected(String language);
+
+  /// No description provided for @languageEnglishName.
+  ///
+  /// In en, this message translates to:
+  /// **'English'**
+  String get languageEnglishName;
+
+  /// No description provided for @languageSpanishName.
+  ///
+  /// In en, this message translates to:
+  /// **'Spanish'**
+  String get languageSpanishName;
+
+  /// No description provided for @levelSelectCleared.
+  ///
+  /// In en, this message translates to:
+  /// **'{cleared}/{total} CLEARED'**
+  String levelSelectCleared(int cleared, int total);
+
+  /// No description provided for @levelPanelTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'LEVEL {level}'**
+  String levelPanelTitle(int level);
+
+  /// No description provided for @levelPanelBest.
+  ///
+  /// In en, this message translates to:
+  /// **'BEST'**
+  String get levelPanelBest;
+
+  /// No description provided for @levelPanelPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'PLAY'**
+  String get levelPanelPlay;
+
+  /// No description provided for @levelStatusNew.
+  ///
+  /// In en, this message translates to:
+  /// **'NEW'**
+  String get levelStatusNew;
+
+  /// No description provided for @levelSemanticsOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Level {level}'**
+  String levelSemanticsOpen(int level);
+
+  /// No description provided for @levelSemanticsLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Level {level}, locked'**
+  String levelSemanticsLocked(int level);
+
+  /// No description provided for @backTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get backTooltip;
 }
 
 class _AppLocalizationsDelegate
