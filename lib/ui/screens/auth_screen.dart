@@ -104,7 +104,8 @@ class _AuthScreenState extends State<AuthScreen> {
                 backTooltip: l10n.actionBack,
               ),
               Expanded(
-                child: Center(
+                child: Align(
+                  alignment: Alignment.topCenter,
                   child: SingleChildScrollView(
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
                     child: ConstrainedBox(
@@ -558,6 +559,10 @@ class _CredentialsView extends StatelessWidget {
         Center(
           child: TextButton(
             key: const ValueKey('auth-guest-button'),
+            style: TextButton.styleFrom(
+              side: BorderSide.none,
+              shape: const RoundedRectangleBorder(),
+            ),
             onPressed: isLoading ? null : onContinueAsGuest,
             child: Text(
               l10n.authContinueAsGuest,
