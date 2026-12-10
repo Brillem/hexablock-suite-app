@@ -5,118 +5,199 @@ import '../../l10n/app_localizations.dart';
 import '../audio/sfx.dart';
 import '../audio/sfx_scope.dart';
 import '../auth/auth_scope.dart';
-import '../board/cell_visual.dart';
-import '../board/hex_board.dart';
-import '../locale_scope.dart';
-import 'auth_screen.dart';
-import 'game_routes.dart';
-import 'leaderboard_screen.dart';
+import '../home/chunky_figure.dart';
+import '../home/game_card.dart';
+import '../home/game_summary.dart';
+import '../home/home_header.dart';
+import '../home/marquee_header.dart';
+import '../home/total_stars_strip.dart';
+import '../navigation/app_route_observer.dart';
+import '../suite_scope.dart';
 import '../theme/retro_palette.dart';
 import '../widgets/felt_background.dart';
-import '../widgets/pixel_panel.dart';
-import '../widgets/pixel_icon.dart';
+import 'game_routes.dart';
 import 'level_select_screen.dart';
 
-/// The four variants as cards.
-class HomeScreen extends StatelessWidget {
+/// The marquee, the four games with the player's progress and the star total.
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
-  static const _variants = [
-    _Variant(
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> with RouteAware {
+  Map<HexaModes, GameSummary> _summaries = const {};
+  int _request = 0;
+
+  /// The score that fills a card's progress bar. These are display targets,
+  /// not game rules: score modes have no natural maximum.
+  static const _linesTarget = 2000;
+  static const _mergeTarget = 20000;
+
+  static const _games = [
+    _Game(
       mode: HexaModes.hexaLine,
-      title: 'Hexa Lines',
-      accent: Color(0xFF2F7DE1),
-      shape: ['0,0', '1,0', '-1,1', '0,1'],
+      name: 'LINES',
+      color: RetroPalette.blue,
+      figure: ChunkyFigure.block(
+        cells: [(0, 0), (1, 0), (-1, 1), (0, 1), (1, 1)],
+        color: Color(0xFF9CC3F5),
+      ),
     ),
-    _Variant(
+    _Game(
       mode: HexaModes.hexaMerge,
-      title: 'Hexa Merge',
-      accent: Color(0xFFE0343A),
-      shape: ['0,0', '1,0', '0,1'],
+      name: 'MERGE',
+      color: RetroPalette.red,
+      figure: ChunkyFigure.block(
+        cells: [(0, 0), (1, 0), (0, 1)],
+        color: Color(0xFFF4A9AC),
+      ),
     ),
-    _Variant(
+    _Game(
       mode: HexaModes.hexaFit,
-      title: 'Hexa Fit',
-      accent: Color(0xFF3FBF7F),
-      shape: ['0,0', '1,0', '1,-1', '0,1', '-1,1'],
+      name: 'FIT',
+      color: RetroPalette.mint,
+      figure: ChunkyFigure.block(
+        cells: [(0, 0), (-1, 1), (0, 1), (-1, 2), (0, 2)],
+        color: Color(0xFFB5EBCF),
+      ),
     ),
-    _Variant(
+    _Game(
       mode: HexaModes.hexaSort,
-      title: 'Hexa Sort',
-      accent: Color(0xFFF2B233),
-      shape: ['0,0', '1,-1', '-1,1'],
+      name: 'SORT',
+      color: RetroPalette.gold,
+      figure: ChunkyFigure.stack(count: 4, color: Color(0xFFFBE1A6)),
     ),
   ];
 
-  void _open(BuildContext context, _Variant variant) {
-    final page = switch (variant.mode) {
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Signing in may pull progress, so an account change reloads the cards.
+    AuthScope.maybeOf(context);
+    final route = ModalRoute.of(context);
+    if (route != null) appRouteObserver.subscribe(this, route);
+    _load();
+  }
+
+  @override
+  void dispose() {
+    appRouteObserver.unsubscribe(this);
+    super.dispose();
+  }
+
+  @override
+  void didPopNext() => _load();
+
+  Future<void> _load() async {
+    final request = ++_request;
+    final suite = SuiteScope.of(context);
+    final summaries = <HexaModes, GameSummary>{};
+    for (final game in _games) {
+      final mode = game.mode;
+      try {
+        summaries[mode] = switch (mode) {
+          HexaModes.hexaLine => ScoreSummary.from(
+            await suite.loadProgress.execute(mode),
+            target: _linesTarget,
+          ),
+          HexaModes.hexaMerge => ScoreSummary.from(
+            await suite.loadProgress.execute(mode),
+            target: _mergeTarget,
+          ),
+          _ => LevelsSummary.from(
+            await suite.listLevels.execute(mode),
+            rated: mode == HexaModes.hexaFit,
+          ),
+        };
+      } on Exception catch (error) {
+        // The card still opens its game; it just shows no stats.
+        debugPrint('[home] ${mode.name} progress unavailable: $error');
+      }
+    }
+    if (!mounted || request != _request) return;
+    setState(() => _summaries = summaries);
+  }
+
+  void _open(_Game game) {
+    SfxScope.of(context).play(Sfx.tap);
+    final page = switch (game.mode) {
       HexaModes.hexaLine => GameRoutes.lines(),
       HexaModes.hexaMerge => GameRoutes.merge(),
-      _ => LevelSelectScreen(
-        mode: variant.mode,
-        title: variant.title,
-        accent: variant.accent,
+      HexaModes.hexaFit => LevelSelectScreen(
+        mode: game.mode,
+        title: 'HEXA FIT',
+        accent: game.color,
+      ),
+      HexaModes.hexaSort => LevelSelectScreen(
+        mode: game.mode,
+        title: 'HEXA SORT',
+        accent: game.color,
       ),
     };
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
   }
 
+  Widget _card(AppLocalizations l10n, _Game game) => Expanded(
+    child: GameCard(
+      key: ValueKey('variant-${game.mode.name}'),
+      title: game.name,
+      tagline: switch (game.mode) {
+        HexaModes.hexaLine => l10n.homeTaglineLines,
+        HexaModes.hexaMerge => l10n.homeTaglineMerge,
+        HexaModes.hexaFit => l10n.homeTaglineFit,
+        HexaModes.hexaSort => l10n.homeTaglineSort,
+      },
+      color: game.color,
+      figure: game.figure,
+      summary: _summaries[game.mode],
+      onTap: () => _open(game),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context);
+    final rated = _summaries.values.whereType<LevelsSummary>().where(
+      (summary) => summary.rated,
+    );
     return Scaffold(
-      appBar: AppBar(
-        actions: const [_LeaderboardButton(), _AccountChip(), _LanguageMenu()],
-      ),
-      body: FeltBackground(
-        child: SafeArea(
-          child: CustomScrollView(
-            slivers: [
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(20, 32, 20, 8),
-                sliver: SliverToBoxAdapter(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        l10n.homeTitle,
-                        style: theme.textTheme.displaySmall?.copyWith(
-                          color: RetroPalette.gold,
-                          shadows: const [
-                            Shadow(
-                              color: RetroPalette.outline,
-                              offset: Offset(2, 2),
-                            ),
-                          ],
-                        ),
+      body: SizedBox.expand(
+        child: FeltBackground(
+          child: SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const HomeHeader(),
+                  const SizedBox(height: 16),
+                  const MarqueeHeader(),
+                  const SizedBox(height: 20),
+                  for (var row = 0; row < _games.length; row += 2) ...[
+                    if (row > 0) const SizedBox(height: 14),
+                    IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _card(l10n, _games[row]),
+                          const SizedBox(width: 14),
+                          _card(l10n, _games[row + 1]),
+                        ],
                       ),
-                      const SizedBox(height: 12),
-                      Text(
-                        l10n.homeSubtitle,
-                        style: theme.textTheme.labelMedium?.copyWith(
-                          color: RetroPalette.cream,
-                        ),
-                      ),
-                    ],
+                    ),
+                  ],
+                  const SizedBox(height: 18),
+                  Center(
+                    child: TotalStarsStrip(
+                      stars: rated.fold(0, (sum, s) => sum + s.stars),
+                      max: rated.fold(0, (sum, s) => sum + s.maxStars),
+                    ),
                   ),
-                ),
+                ],
               ),
-              SliverPadding(
-                padding: const EdgeInsets.all(16),
-                sliver: SliverList.separated(
-                  itemCount: _variants.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 12),
-                  itemBuilder: (context, index) => _VariantCard(
-                    variant: _variants[index],
-                    onTap: () {
-                      SfxScope.of(context).play(Sfx.tap);
-                      _open(context, _variants[index]);
-                    },
-                  ),
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),
@@ -124,203 +205,16 @@ class HomeScreen extends StatelessWidget {
   }
 }
 
-final class _Variant {
-  const _Variant({
+final class _Game {
+  const _Game({
     required this.mode,
-    required this.title,
-    required this.accent,
-    required this.shape,
+    required this.name,
+    required this.color,
+    required this.figure,
   });
 
   final HexaModes mode;
-  final String title;
-  final Color accent;
-  final List<String> shape;
-}
-
-class _VariantCard extends StatelessWidget {
-  const _VariantCard({required this.variant, required this.onTap});
-
-  final _Variant variant;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final l10n = AppLocalizations.of(context);
-    final description = switch (variant.mode) {
-      HexaModes.hexaLine => l10n.variantLinesDescription,
-      HexaModes.hexaMerge => l10n.variantMergeDescription,
-      HexaModes.hexaFit => l10n.variantFitDescription,
-      _ => l10n.variantSortDescription,
-    };
-    return InkWell(
-      key: ValueKey('variant-${variant.mode.name}'),
-      onTap: onTap,
-      child: PixelPanel(
-        color: RetroPalette.feltDark,
-        accent: variant.accent,
-        padding: const EdgeInsets.all(14),
-        child: Row(
-          children: [
-            SizedBox(
-              width: 64,
-              height: 64,
-              child: HexBoard(
-                positions: variant.shape,
-                cells: {
-                  for (final key in variant.shape)
-                    key: CellVisual(fill: variant.accent),
-                },
-                drawEmpty: false,
-              ),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    variant.title,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      color: RetroPalette.gold,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    description,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      fontFamily: RetroPalette.fontFamily,
-                      fontSize: 8,
-                      height: 1.7,
-                      color: RetroPalette.cream,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            PixelIcon(Icons.chevron_right_rounded, color: variant.accent),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Discrete retro trophy button opening the global leaderboard screen.
-class _LeaderboardButton extends StatelessWidget {
-  const _LeaderboardButton();
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return IconButton(
-      key: const ValueKey('home-leaderboard-button'),
-      tooltip: l10n.leaderboardTooltip,
-      icon: const PixelIcon(
-        Icons.emoji_events_rounded,
-        color: RetroPalette.gold,
-      ),
-      onPressed: () {
-        SfxScope.of(context).play(Sfx.tap);
-        Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => const LeaderboardScreen()),
-        );
-      },
-    );
-  }
-}
-
-/// Discrete retro chip showing GUEST or the signed-in username.
-class _AccountChip extends StatelessWidget {
-  const _AccountChip();
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final auth = AuthScope.maybeOf(context);
-    final session = auth?.session;
-    final label = session?.username ?? l10n.authGuestLabel;
-    final accent = session != null ? RetroPalette.mint : RetroPalette.gold;
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
-      child: Tooltip(
-        message: l10n.authAccountTooltip,
-        child: InkWell(
-          key: const ValueKey('home-account-button'),
-          onTap: () {
-            SfxScope.of(context).play(Sfx.tap);
-            Navigator.of(
-              context,
-            ).push(MaterialPageRoute<void>(builder: (_) => const AuthScreen()));
-          },
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: RetroPalette.panelLight,
-              border: Border.all(
-                color: RetroPalette.outline,
-                width: RetroPalette.outlineWidth,
-              ),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  PixelIcon(
-                    session != null
-                        ? Icons.verified_user_rounded
-                        : Icons.person_outline_rounded,
-                    color: accent,
-                    size: 16,
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    label,
-                    style: TextStyle(
-                      fontFamily: RetroPalette.fontFamily,
-                      fontSize: 8,
-                      color: session != null
-                          ? RetroPalette.gold
-                          : RetroPalette.cream,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Switches the app language at runtime; "device" follows the system locale.
-class _LanguageMenu extends StatelessWidget {
-  const _LanguageMenu();
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final locale = LocaleScope.of(context);
-    return PopupMenuButton<Locale?>(
-      key: const ValueKey('language-menu'),
-      tooltip: l10n.languageTooltip,
-      icon: const PixelIcon(Icons.language_rounded),
-      initialValue: locale.value,
-      onSelected: (selected) => locale.value = selected,
-      itemBuilder: (_) => [
-        PopupMenuItem<Locale?>(value: null, child: Text(l10n.languageSystem)),
-        PopupMenuItem<Locale?>(
-          value: const Locale('en'),
-          child: Text(l10n.languageEnglish),
-        ),
-        PopupMenuItem<Locale?>(
-          value: const Locale('es'),
-          child: Text(l10n.languageSpanish),
-        ),
-      ],
-    );
-  }
+  final String name;
+  final Color color;
+  final Widget figure;
 }
