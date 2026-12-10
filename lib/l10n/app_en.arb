@@ -65,5 +65,28 @@
   "tooltipRotateLeft": "Rotate left",
   "tooltipRotateRight": "Rotate right",
   "mergeHintSelect": "Tap a tile, then pick a direction - or swipe it.",
-  "mergeHintMove": "Move the selected tile"
+  "mergeHintMove": "Move the selected tile",
+  "authAccountTooltip": "Account",
+  "authGuestLabel": "GUEST",
+  "authScreenTitle": "Account",
+  "authSignInTab": "SIGN IN",
+  "authRegisterTab": "REGISTER",
+  "authUsernameLabel": "USERNAME",
+  "authPasswordLabel": "PASSWORD",
+  "authSignInAction": "SIGN IN",
+  "authRegisterAction": "CREATE ACCOUNT",
+  "authSignOutAction": "SIGN OUT",
+  "authContinueAsGuest": "CONTINUE AS GUEST",
+  "authConnectedStatus": "CONNECTED",
+  "authRoleLabel": "ROLE: {role}",
+  "@authRoleLabel": {
+    "placeholders": {"role": {"type": "String"}}
+  },
+  "authGuestHint": "Play offline anytime, or sign in to sync progress and leaderboards.",
+  "authErrorInvalidCredentials": "Wrong username or password.",
+  "authErrorUsernameTaken": "That username is already taken.",
+  "authErrorValidation": "Check your username and password and try again.",
+  "authErrorNetwork": "Cannot reach the server. Check your connection.",
+  "authErrorUnauthorized": "Your session expired. Please sign in again.",
+  "authErrorUnexpected": "Something went wrong. Please try again."
 }

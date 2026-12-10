@@ -195,4 +195,70 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mergeHintMove => 'Move the selected tile';
+
+  @override
+  String get authAccountTooltip => 'Account';
+
+  @override
+  String get authGuestLabel => 'GUEST';
+
+  @override
+  String get authScreenTitle => 'Account';
+
+  @override
+  String get authSignInTab => 'SIGN IN';
+
+  @override
+  String get authRegisterTab => 'REGISTER';
+
+  @override
+  String get authUsernameLabel => 'USERNAME';
+
+  @override
+  String get authPasswordLabel => 'PASSWORD';
+
+  @override
+  String get authSignInAction => 'SIGN IN';
+
+  @override
+  String get authRegisterAction => 'CREATE ACCOUNT';
+
+  @override
+  String get authSignOutAction => 'SIGN OUT';
+
+  @override
+  String get authContinueAsGuest => 'CONTINUE AS GUEST';
+
+  @override
+  String get authConnectedStatus => 'CONNECTED';
+
+  @override
+  String authRoleLabel(String role) {
+    return 'ROLE: $role';
+  }
+
+  @override
+  String get authGuestHint =>
+      'Play offline anytime, or sign in to sync progress and leaderboards.';
+
+  @override
+  String get authErrorInvalidCredentials => 'Wrong username or password.';
+
+  @override
+  String get authErrorUsernameTaken => 'That username is already taken.';
+
+  @override
+  String get authErrorValidation =>
+      'Check your username and password and try again.';
+
+  @override
+  String get authErrorNetwork =>
+      'Cannot reach the server. Check your connection.';
+
+  @override
+  String get authErrorUnauthorized =>
+      'Your session expired. Please sign in again.';
+
+  @override
+  String get authErrorUnexpected => 'Something went wrong. Please try again.';
 }

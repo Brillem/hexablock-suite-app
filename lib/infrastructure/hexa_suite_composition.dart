@@ -6,9 +6,11 @@ import '../adapters/mappers/lines_mappers.dart';
 import '../adapters/mappers/merge_mappers.dart';
 import '../adapters/mappers/sort_mappers.dart';
 import '../application/aspects/authorized_command_handler.dart';
+import '../application/dtos/auth_dtos.dart';
 import '../application/dtos/command_dtos.dart';
 import '../application/dtos/level_dtos.dart';
 import '../application/dtos/snapshot_dtos.dart';
+import '../application/ports/i_auth_repository.dart';
 import '../application/ports/i_command_authorization.dart';
 import '../application/ports/i_command_handler.dart';
 import '../application/ports/i_progress_repository.dart';
@@ -16,6 +18,10 @@ import '../application/session/game_module.dart';
 import '../application/session/game_module_registry.dart';
 import '../application/session/in_memory_active_game_session.dart';
 import '../application/use_cases/apply_move_use_case.dart';
+import '../application/use_cases/auth/login_use_case.dart';
+import '../application/use_cases/auth/logout_use_case.dart';
+import '../application/use_cases/auth/register_use_case.dart';
+import '../application/use_cases/auth/restore_session_use_case.dart';
 import '../application/use_cases/list_levels_use_case.dart';
 import '../application/use_cases/load_progress_use_case.dart';
 import '../application/use_cases/save_progress_use_case.dart';
@@ -41,12 +47,14 @@ final class HexaSuiteComposition {
   factory HexaSuiteComposition({
     required ILevelFileSource levelFiles,
     required IProgressRepository progress,
+    IAuthRepository? auth,
     IElapsedTime elapsedTime = const NoElapsedTime(),
     ICommandAuthorization<UndoMoveCommand>? undoAuthorization,
     IGeometry geometry = const HexGeometry(),
   }) {
     final session = InMemoryActiveGameSession();
     final levels = JsonLevelRepository(levelFiles);
+    final authRepository = auth ?? const _GuestAuthRepository();
 
     final lines = LinesFactory(geometry);
     final merge = MergeFactory(geometry);
@@ -131,6 +139,10 @@ final class HexaSuiteComposition {
       redoMove: RedoMoveUseCase(session),
       loadProgress: LoadProgressUseCase(progress),
       listLevels: ListLevelsUseCase(levels, progress),
+      register: RegisterUseCase(authRepository),
+      login: LoginUseCase(authRepository),
+      logout: LogoutUseCase(authRepository),
+      restoreSession: RestoreSessionUseCase(authRepository),
     );
   }
 
@@ -142,6 +154,10 @@ final class HexaSuiteComposition {
     required this.redoMove,
     required this.loadProgress,
     required this.listLevels,
+    required this.register,
+    required this.login,
+    required this.logout,
+    required this.restoreSession,
   });
 
   final ICommandHandler<StartRunCommand<Object>, StartGameDto> startRun;
@@ -159,9 +175,36 @@ final class HexaSuiteComposition {
 
   /// Lists the levels of Fit and Sort with lock and progress state.
   final ListLevelsUseCase listLevels;
+
+  final RegisterUseCase register;
+  final LoginUseCase login;
+  final LogoutUseCase logout;
+  final RestoreSessionUseCase restoreSession;
 }
 
 final class _AllowUndo implements ICommandAuthorization<UndoMoveCommand> {
   @override
   Future<void> authorize(UndoMoveCommand command) async {}
+}
+
+final class _GuestAuthRepository implements IAuthRepository {
+  const _GuestAuthRepository();
+
+  @override
+  Future<Either<AuthFailure, AuthSessionDto>> login(
+    AuthCredentialsDto credentials,
+  ) async =>
+      Left(AuthFailure.networkError('Authentication service unavailable.'));
+
+  @override
+  Future<void> logout() async {}
+
+  @override
+  Future<Either<AuthFailure, AuthSessionDto>> register(
+    AuthCredentialsDto credentials,
+  ) async =>
+      Left(AuthFailure.networkError('Authentication service unavailable.'));
+
+  @override
+  Future<AuthSessionDto?> restoreSession() async => null;
 }

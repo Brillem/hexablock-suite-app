@@ -78,8 +78,7 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
-  /// and GlobalWidgetsLocalizations.delegate.
+  /// GlobalMaterialLocalizations.delegates.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -87,9 +86,7 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -421,6 +418,126 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Move the selected tile'**
   String get mergeHintMove;
+
+  /// No description provided for @authAccountTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get authAccountTooltip;
+
+  /// No description provided for @authGuestLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'GUEST'**
+  String get authGuestLabel;
+
+  /// No description provided for @authScreenTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get authScreenTitle;
+
+  /// No description provided for @authSignInTab.
+  ///
+  /// In en, this message translates to:
+  /// **'SIGN IN'**
+  String get authSignInTab;
+
+  /// No description provided for @authRegisterTab.
+  ///
+  /// In en, this message translates to:
+  /// **'REGISTER'**
+  String get authRegisterTab;
+
+  /// No description provided for @authUsernameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'USERNAME'**
+  String get authUsernameLabel;
+
+  /// No description provided for @authPasswordLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'PASSWORD'**
+  String get authPasswordLabel;
+
+  /// No description provided for @authSignInAction.
+  ///
+  /// In en, this message translates to:
+  /// **'SIGN IN'**
+  String get authSignInAction;
+
+  /// No description provided for @authRegisterAction.
+  ///
+  /// In en, this message translates to:
+  /// **'CREATE ACCOUNT'**
+  String get authRegisterAction;
+
+  /// No description provided for @authSignOutAction.
+  ///
+  /// In en, this message translates to:
+  /// **'SIGN OUT'**
+  String get authSignOutAction;
+
+  /// No description provided for @authContinueAsGuest.
+  ///
+  /// In en, this message translates to:
+  /// **'CONTINUE AS GUEST'**
+  String get authContinueAsGuest;
+
+  /// No description provided for @authConnectedStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'CONNECTED'**
+  String get authConnectedStatus;
+
+  /// No description provided for @authRoleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'ROLE: {role}'**
+  String authRoleLabel(String role);
+
+  /// No description provided for @authGuestHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Play offline anytime, or sign in to sync progress and leaderboards.'**
+  String get authGuestHint;
+
+  /// No description provided for @authErrorInvalidCredentials.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong username or password.'**
+  String get authErrorInvalidCredentials;
+
+  /// No description provided for @authErrorUsernameTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'That username is already taken.'**
+  String get authErrorUsernameTaken;
+
+  /// No description provided for @authErrorValidation.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your username and password and try again.'**
+  String get authErrorValidation;
+
+  /// No description provided for @authErrorNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot reach the server. Check your connection.'**
+  String get authErrorNetwork;
+
+  /// No description provided for @authErrorUnauthorized.
+  ///
+  /// In en, this message translates to:
+  /// **'Your session expired. Please sign in again.'**
+  String get authErrorUnauthorized;
+
+  /// No description provided for @authErrorUnexpected.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Please try again.'**
+  String get authErrorUnexpected;
 }
 
 class _AppLocalizationsDelegate
