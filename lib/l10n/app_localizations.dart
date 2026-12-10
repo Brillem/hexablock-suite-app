@@ -78,7 +78,8 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegates.
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -86,7 +87,9 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        ...GlobalMaterialLocalizations.delegates,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -652,6 +655,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not load the leaderboard.'**
   String get leaderboardErrorUnexpected;
+
+  /// No description provided for @authStarsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'STARS'**
+  String get authStarsLabel;
+
+  /// No description provided for @authRoleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'ROLE'**
+  String get authRoleTitle;
+
+  /// No description provided for @authSyncIdle.
+  ///
+  /// In en, this message translates to:
+  /// **'Not synced in this session yet.'**
+  String get authSyncIdle;
+
+  /// No description provided for @authOfflineHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Play offline anytime. Sign in to sync your progress and join the leaderboard.'**
+  String get authOfflineHint;
+
+  /// No description provided for @leaderboardLockedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'TOP PLAYERS'**
+  String get leaderboardLockedTitle;
+
+  /// No description provided for @leaderboardLockedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to see the global rankings and your place.'**
+  String get leaderboardLockedBody;
+
+  /// No description provided for @leaderboardYouLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'YOU · {username}'**
+  String leaderboardYouLabel(String username);
 }
 
 class _AppLocalizationsDelegate
