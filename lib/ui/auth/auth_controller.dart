@@ -71,7 +71,7 @@ final class AuthController extends ChangeNotifier {
       final result = await _login.execute(
         AuthCredentialsDto(username: username, password: password),
       );
-      succeeded = result.fold(
+      succeeded = result.fold<bool>(
         (failure) {
           _failure = failure;
           return false;
@@ -105,7 +105,7 @@ final class AuthController extends ChangeNotifier {
       final result = await _register.execute(
         AuthCredentialsDto(username: username, password: password),
       );
-      succeeded = result.fold(
+      succeeded = result.fold<bool>(
         (failure) {
           _failure = failure;
           return false;
