@@ -57,19 +57,25 @@ final class AuthMapper {
     );
   }
 
-  /// Rebuilds an [AuthSessionDto] from a persisted [token].
+  /// Rebuilds an [AuthSessionDto] from a persisted [token] and optional
+  /// [persistedUsername] stored alongside the JWT.
   ///
   /// Returns `null` when [token] is a JWT whose `exp` claim is at or before [now].
   /// Returns a clean fallback session when [token] is non-empty but not a decodable JWT.
-  AuthSessionDto? sessionFromToken(String token, {DateTime? now}) {
+  AuthSessionDto? sessionFromToken(
+    String token, {
+    DateTime? now,
+    String? persistedUsername,
+  }) {
     final trimmed = token.trim();
     if (trimmed.isEmpty) return null;
 
+    final resolvedPersistedUsername = _nonEmptyString(persistedUsername);
     final claims = tryDecodeJwtPayload(trimmed);
     if (claims == null) {
       return AuthSessionDto(
         token: trimmed,
-        username: defaultRestoredUsername,
+        username: resolvedPersistedUsername ?? defaultRestoredUsername,
         role: defaultRole,
       );
     }
@@ -89,6 +95,7 @@ final class AuthMapper {
     final userId =
         _nonEmptyString(claims['sub']) ?? _nonEmptyString(claims['userId']);
     final username =
+        resolvedPersistedUsername ??
         _nonEmptyString(claims['username']) ??
         _nonEmptyString(claims['preferred_username']) ??
         defaultRestoredUsername;

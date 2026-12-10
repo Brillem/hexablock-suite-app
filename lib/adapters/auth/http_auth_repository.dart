@@ -6,20 +6,26 @@ import '../../domain/core/either.dart';
 import 'auth_mapper.dart';
 
 /// [IAuthRepository] adapter communicating with `/auth/*` endpoints via [IApiClient]
-/// and persisting the active JWT in [ITokenStorage].
+/// and persisting the active JWT and username in [ITokenStorage] / [ISessionMetadataStorage].
 final class HttpAuthRepository implements IAuthRepository {
   HttpAuthRepository({
     required this._apiClient,
     required this._tokenStorage,
+    ISessionMetadataStorage? sessionMetadataStorage,
     this._mapper = const AuthMapper(),
     this._clock,
-  });
+  }) : _metadataStorage =
+           sessionMetadataStorage ??
+           (_tokenStorage is ISessionMetadataStorage
+               ? _tokenStorage as ISessionMetadataStorage
+               : null);
 
   static const String registerPath = '/auth/register';
   static const String loginPath = '/auth/login';
 
   final IApiClient _apiClient;
   final ITokenStorage _tokenStorage;
+  final ISessionMetadataStorage? _metadataStorage;
   final AuthMapper _mapper;
   final DateTime Function()? _clock;
 
@@ -39,6 +45,7 @@ final class HttpAuthRepository implements IAuthRepository {
   Future<void> logout() async {
     _cachedSession = null;
     await _tokenStorage.deleteToken();
+    await _metadataStorage?.deleteUsername();
   }
 
   @override
@@ -46,13 +53,20 @@ final class HttpAuthRepository implements IAuthRepository {
     final token = await _tokenStorage.readToken();
     if (token == null || token.trim().isEmpty) {
       _cachedSession = null;
+      await _metadataStorage?.deleteUsername();
       return null;
     }
 
-    final decoded = _mapper.sessionFromToken(token, now: _clock?.call());
+    final persistedUsername = await _metadataStorage?.readUsername();
+    final decoded = _mapper.sessionFromToken(
+      token,
+      now: _clock?.call(),
+      persistedUsername: persistedUsername,
+    );
     if (decoded == null) {
       _cachedSession = null;
       await _tokenStorage.deleteToken();
+      await _metadataStorage?.deleteUsername();
       return null;
     }
 
@@ -80,6 +94,7 @@ final class HttpAuthRepository implements IAuthRepository {
       );
       final session = _mapper.fromResponseBody(response.body);
       await _tokenStorage.writeToken(session.token);
+      await _metadataStorage?.writeUsername(session.username);
       _cachedSession = session;
       return Right(session);
     } on ApiException catch (exception) {

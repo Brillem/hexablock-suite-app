@@ -61,6 +61,25 @@ final class AuthMother {
     );
   }
 
+  /// Matches the real backend JWT signed by `JwtTokenService.ts` (`sub`, `role`, `exp`, NO `username`).
+  static String backendJwtWithoutUsername({
+    String sub = sampleUserId,
+    String role = sampleRole,
+  }) {
+    final futureExp =
+        DateTime.now()
+            .toUtc()
+            .add(const Duration(hours: 2))
+            .millisecondsSinceEpoch ~/
+        1000;
+    return buildJwt(
+      sub: sub,
+      username: null,
+      role: role,
+      expEpochSeconds: futureExp,
+    );
+  }
+
   static String expiredJwt({
     String sub = sampleUserId,
     String username = sampleUsername,
