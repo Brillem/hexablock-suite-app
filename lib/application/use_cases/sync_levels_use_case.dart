@@ -1,0 +1,39 @@
+import '../dtos/level_sync_dtos.dart';
+import '../ports/i_api_client.dart';
+import '../ports/i_level_remote_gateway.dart';
+import '../ports/i_local_level_cache.dart';
+
+/// Incrementally synchronizes level definitions for a given [gameId] from the
+/// backend into [ILocalLevelCache] without breaking offline play.
+final class SyncLevelsUseCase {
+  const SyncLevelsUseCase({required this._cache, required this._remoteGateway});
+
+  final ILocalLevelCache _cache;
+  final ILevelRemoteGateway _remoteGateway;
+
+  Future<SyncLevelsResultDto> execute(String gameId) async {
+    try {
+      final latestUpdatedAt = await _cache.getLatestUpdatedAt(gameId);
+      final fetched = await _remoteGateway.fetchLevels(
+        gameId,
+        updatedSince: latestUpdatedAt,
+      );
+      if (fetched.isNotEmpty) {
+        await _cache.upsertLevels(fetched);
+      }
+      return SyncLevelsResultDto(gameId: gameId, updatedCount: fetched.length);
+    } on ApiException catch (exception) {
+      return SyncLevelsResultDto(
+        gameId: gameId,
+        skippedBecauseOffline: true,
+        errorMessage: exception.message,
+      );
+    } catch (error) {
+      return SyncLevelsResultDto(
+        gameId: gameId,
+        skippedBecauseOffline: true,
+        errorMessage: error.toString(),
+      );
+    }
+  }
+}

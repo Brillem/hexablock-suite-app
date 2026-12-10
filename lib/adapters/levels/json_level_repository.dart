@@ -19,9 +19,12 @@ final class JsonLevelRepository implements ILevelRepository {
   final ILevelFileSource _source;
 
   @override
-  Future<LevelDto<Object>> load(LevelID levelId) async {
-    final json =
-        jsonDecode(await _source.read(levelId)) as Map<String, Object?>;
+  Future<LevelDto<Object>> load(LevelID levelId) async =>
+      parseLevelJson(levelId, await _source.read(levelId));
+
+  /// Parses raw level JSON in the backend contract format into a typed [LevelDto].
+  static LevelDto<Object> parseLevelJson(LevelID levelId, String rawJson) {
+    final json = jsonDecode(rawJson) as Map<String, Object?>;
     final gameId = LevelJson.gameIdOf(levelId.getMode());
     if (json['gameId'] != gameId || json['levelId'] != levelId.id) {
       throw FormatException('The file does not define level $levelId');
@@ -42,7 +45,7 @@ final class JsonLevelRepository implements ILevelRepository {
     return [for (final id in ids) LevelID(mode, id! as int)];
   }
 
-  LevelDto<FitLevelDetailsDto> _fit(
+  static LevelDto<FitLevelDetailsDto> _fit(
     LevelID levelId,
     List<String> positions,
     Map<String, Object?> json,
@@ -65,7 +68,7 @@ final class JsonLevelRepository implements ILevelRepository {
     );
   }
 
-  LevelDto<SortLevelDetailsDto> _sort(
+  static LevelDto<SortLevelDetailsDto> _sort(
     LevelID levelId,
     List<String> positions,
     Map<String, Object?> json,
@@ -92,7 +95,7 @@ final class JsonLevelRepository implements ILevelRepository {
     );
   }
 
-  PieceDto _piece(Map<String, Object?> json) {
+  static PieceDto _piece(Map<String, Object?> json) {
     final id = json['id']! as int;
     return PieceDto(
       id: id,
@@ -105,7 +108,7 @@ final class JsonLevelRepository implements ILevelRepository {
     );
   }
 
-  List<String> _positions(Map<String, Object?> board) =>
+  static List<String> _positions(Map<String, Object?> board) =>
       switch (board['shape']) {
         'custom' => [
           for (final cell in board['cells']! as List<Object?>)
@@ -121,7 +124,7 @@ final class JsonLevelRepository implements ILevelRepository {
         _ => throw FormatException('Unknown board shape ${board['shape']}'),
       };
 
-  BoardDto _board(
+  static BoardDto _board(
     List<String> positions,
     Map<String, CellValueDto<Object>> filled,
   ) => BoardDto(

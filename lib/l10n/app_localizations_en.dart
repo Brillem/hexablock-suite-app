@@ -272,4 +272,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get authSyncOffline => 'Offline mode: local progress will sync later.';
+
+  @override
+  String get tooltipRefreshLevels => 'Refresh levels';
 }

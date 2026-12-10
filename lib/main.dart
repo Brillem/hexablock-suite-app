@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
 
 import 'adapters/auth/http_auth_repository.dart';
+import 'adapters/levels/http_level_remote_gateway.dart';
+import 'adapters/levels/json_level_repository.dart';
+import 'adapters/levels/offline_first_level_repository.dart';
+import 'adapters/levels/sqlite_level_cache.dart';
 import 'adapters/progress/http_progress_remote_gateway.dart';
 import 'adapters/progress/hybrid_progress_repository.dart';
 import 'adapters/progress/sqlite_progress_repository.dart';
+import 'application/use_cases/sync_levels_use_case.dart';
 import 'application/use_cases/sync_progress_use_case.dart';
 import 'infrastructure/asset_level_file_source.dart';
 import 'infrastructure/hexa_suite_composition.dart';
@@ -44,11 +49,25 @@ void main() {
     tokenStorage: tokenStorage,
   );
 
+  const assetLevelSource = AssetLevelFileSource();
+  final localLevelCache = SqliteLevelCache(localDatabase: localDatabase);
+  final remoteLevelGateway = HttpLevelRemoteGateway(apiClient: apiClient);
+  final levelRepository = OfflineFirstLevelRepository(
+    fallback: JsonLevelRepository(assetLevelSource),
+    cache: localLevelCache,
+  );
+  final syncLevels = SyncLevelsUseCase(
+    cache: localLevelCache,
+    remoteGateway: remoteLevelGateway,
+  );
+
   final suite = HexaSuiteComposition(
-    levelFiles: const AssetLevelFileSource(),
+    levelFiles: assetLevelSource,
+    levelRepository: levelRepository,
     progress: progressRepository,
     auth: authRepository,
     syncProgress: syncProgress,
+    syncLevels: syncLevels,
     elapsedTime: StopwatchElapsedTime(),
   );
   runApp(HexaSuiteApp(suite: suite));

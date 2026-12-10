@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
+import '../../adapters/levels/level_json.dart';
 import '../../application/dtos/level_dtos.dart';
 import '../../domain/game/hexa_modes.dart';
 import '../../l10n/app_localizations.dart';
@@ -32,11 +35,17 @@ class LevelSelectScreen extends StatefulWidget {
 
 class _LevelSelectScreenState extends State<LevelSelectScreen> with RouteAware {
   Future<List<LevelEntryDto>>? _levels;
+  bool _initialSyncTriggered = false;
+  bool _isSyncing = false;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     _levels ??= _load();
+    if (!_initialSyncTriggered) {
+      _initialSyncTriggered = true;
+      unawaited(_syncInBackground(forceReload: false));
+    }
     final route = ModalRoute.of(context);
     if (route != null) appRouteObserver.subscribe(this, route);
   }
@@ -60,6 +69,34 @@ class _LevelSelectScreenState extends State<LevelSelectScreen> with RouteAware {
   Future<List<LevelEntryDto>> _load() =>
       SuiteScope.of(context).listLevels.execute(widget.mode);
 
+  Future<void> _syncInBackground({required bool forceReload}) async {
+    final syncLevels = SuiteScope.of(context).syncLevels;
+    if (syncLevels == null || _isSyncing) return;
+
+    if (forceReload && mounted) {
+      setState(() => _isSyncing = true);
+    } else {
+      _isSyncing = true;
+    }
+
+    try {
+      final gameId = LevelJson.gameIdOf(widget.mode);
+      final result = await syncLevels.execute(gameId);
+      if (!mounted) return;
+      if (result.updatedCount > 0 || forceReload) {
+        setState(() {
+          _levels = _load();
+        });
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isSyncing = false);
+      } else {
+        _isSyncing = false;
+      }
+    }
+  }
+
   void _open(List<LevelEntryDto> levels, int index) {
     SfxScope.of(context).play(Sfx.tap);
     final ids = [for (final level in levels) level.levelId];
@@ -70,8 +107,33 @@ class _LevelSelectScreenState extends State<LevelSelectScreen> with RouteAware {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final hasSync = SuiteScope.of(context).syncLevels != null;
+
     return Scaffold(
-      appBar: AppBar(title: Text(widget.title)),
+      appBar: AppBar(
+        title: Text(widget.title),
+        actions: [
+          if (hasSync)
+            IconButton(
+              key: const ValueKey('levels-refresh-button'),
+              tooltip: l10n.tooltipRefreshLevels,
+              onPressed: _isSyncing
+                  ? null
+                  : () {
+                      SfxScope.of(context).play(Sfx.tap);
+                      unawaited(_syncInBackground(forceReload: true));
+                    },
+              icon: _isSyncing
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const PixelIcon(Icons.refresh_rounded),
+            ),
+        ],
+      ),
       body: FeltBackground(
         child: FutureBuilder<List<LevelEntryDto>>(
           future: _levels,

@@ -76,5 +76,6 @@
   "authErrorUnexpected": "Ocurrió un error inesperado. Inténtalo de nuevo.",
   "authSyncNowAction": "SINCRONIZAR",
   "authSyncSuccess": "Progreso sincronizado ({pushed} enviados, {pulled} recibidos).",
-  "authSyncOffline": "Sin conexión: el progreso local se sincronizará luego."
+  "authSyncOffline": "Sin conexión: el progreso local se sincronizará luego.",
+  "tooltipRefreshLevels": "Actualizar niveles"
 }
