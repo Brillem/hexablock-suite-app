@@ -1,8 +1,11 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hexablock_suite/adapters/progress/sqlite_progress_repository.dart';
 import 'package:hexablock_suite/application/dtos/sync_progress_dtos.dart';
 import 'package:hexablock_suite/domain/progress/progress_entry.dart';
 import 'package:hexablock_suite/infrastructure/storage/local_database.dart';
+import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 /// Testing API driving [SqliteProgressRepository] against real in-memory FFI SQLite.
@@ -12,6 +15,7 @@ final class SqliteProgressRepositoryTestApi {
   late LocalDatabase _localDatabase;
   late SqliteProgressRepository _sut;
   List<PendingProgressEntry>? _listedPending;
+  Directory? _directory;
 
   static void _ensureFfiInitialized() {
     if (!_ffiInitialized) {
@@ -30,6 +34,25 @@ final class SqliteProgressRepositoryTestApi {
     );
     _sut = SqliteProgressRepository(localDatabase: _localDatabase);
     return this;
+  }
+
+  /// A store over a database file, so the test can restart the app on it.
+  SqliteProgressRepositoryTestApi givenAFileBackedSqliteProgressStore() {
+    _ensureFfiInitialized();
+    _directory = Directory.systemTemp.createTempSync('hexa_progress_');
+    _openFileBackedStore();
+    return this;
+  }
+
+  void _openFileBackedStore() {
+    _localDatabase = LocalDatabase(
+      databaseFactory: databaseFactoryFfi,
+      databasePath: p.join(
+        _directory!.path,
+        LocalDatabase.defaultDatabaseFileName,
+      ),
+    );
+    _sut = SqliteProgressRepository(localDatabase: _localDatabase);
   }
 
   Future<SqliteProgressRepositoryTestApi> givenStoredLocalPendingEntry({
@@ -74,6 +97,14 @@ final class SqliteProgressRepositoryTestApi {
   }) async {
     await _sut.mergeRemoteEntry(gameId: gameId, entry: entry);
     _listedPending = await _sut.listPending();
+    return this;
+  }
+
+  /// Closes the database and opens a new store on the same file.
+  Future<SqliteProgressRepositoryTestApi> whenTheAppRestarts() async {
+    await _localDatabase.close();
+    _openFileBackedStore();
+    _listedPending = null;
     return this;
   }
 
@@ -123,5 +154,9 @@ final class SqliteProgressRepositoryTestApi {
 
   Future<void> dispose() async {
     await _localDatabase.close();
+    final directory = _directory;
+    if (directory != null && directory.existsSync()) {
+      directory.deleteSync(recursive: true);
+    }
   }
 }
