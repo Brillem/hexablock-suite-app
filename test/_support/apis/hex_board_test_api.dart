@@ -194,6 +194,24 @@ final class HexBoardTestApi {
     expect(chips.height / cell.height, closeTo(cells, 0.02));
   }
 
+  /// The chips of the stack stay within the top and bottom edges of the board.
+  void thenStackStaysInsideBoardBox(List<Color> layers) {
+    final colors = {
+      for (final color in layers) ...[
+        _argb(color),
+        _argb(ChunkyTiles.sideOf(color)),
+      ],
+    };
+    final paths = _paths;
+    final chips = [
+      for (var i = 0; i + 1 < paths.length; i++)
+        if (colors.contains(paths[i + 1].$1)) paths[i].$2,
+    ].reduce((a, b) => a.expandToInclude(b));
+    final size = _tester.getSize(find.byType(HexBoard));
+    expect(chips.top, greaterThanOrEqualTo(-0.5));
+    expect(chips.bottom, lessThanOrEqualTo(size.height + 0.5));
+  }
+
   /// Where the first empty cell is drawn, to compare two renders.
   Rect get firstCellBounds => _emptyCell;
 

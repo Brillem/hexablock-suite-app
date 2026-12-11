@@ -144,6 +144,25 @@ void main() {
       },
     );
 
+    testWidgets(
+      'should_keep_a_mixed_stack_above_ten_chips_inside_the_board_box_when_stack_room_is_ten',
+      (tester) async {
+        // Arrange
+        final api = HexBoardTestApi(tester);
+        final tallStack = TileVisualMother.tallMixedSortStack();
+
+        // Act
+        await api.givenBoard(
+          TileVisualMother.smallBoard,
+          cells: {'0,-1': tallStack},
+          stackRoom: 10,
+        );
+
+        // Assert
+        api.thenStackStaysInsideBoardBox(tallStack.stack);
+      },
+    );
+
     testWidgets('should_locate_a_cell_on_screen_when_the_board_is_laid_out', (
       tester,
     ) async {
