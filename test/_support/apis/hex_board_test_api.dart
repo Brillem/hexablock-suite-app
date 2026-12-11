@@ -3,8 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hexablock_suite/ui/board/cell_visual.dart';
 import 'package:hexablock_suite/ui/board/chunky_tiles.dart';
 import 'package:hexablock_suite/ui/board/hex_board.dart';
+import 'package:hexablock_suite/ui/board/piece_preview.dart';
 
-/// Testing API that pumps a [HexBoard] and reads what
+/// Testing API that pumps a [HexBoard] or a [PiecePreview] and reads what
 /// the board painter draws.
 final class HexBoardTestApi {
   HexBoardTestApi(this._tester);
@@ -30,6 +31,14 @@ final class HexBoardTestApi {
         ),
       ),
     );
+    return this;
+  }
+
+  Future<HexBoardTestApi> givenTrayPiece(
+    List<String> components,
+    CellVisual visual,
+  ) async {
+    await _pump(PiecePreview(components: components, visual: visual));
     return this;
   }
 
@@ -96,6 +105,13 @@ final class HexBoardTestApi {
   /// The face is followed by the value: its dark shadow, then the text.
   void thenValueIsDrawnOverFace(Color face) {
     expect(_drawn, containsAllInOrder([_argb(face), text, text]));
+  }
+
+  /// One side path, then one face path, cover the whole piece.
+  void thenPieceIsOneBlock(Color face) {
+    final side = _argb(ChunkyTiles.sideOf(face));
+    final drawn = _drawn.where((c) => c == _argb(face) || c == side);
+    expect(drawn, [side, _argb(face)]);
   }
 
   /// Each chip is drawn side then face, from the bottom chip up.

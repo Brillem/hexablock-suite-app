@@ -88,4 +88,38 @@ void main() {
       },
     );
   });
+
+  group('PiecePreview', () {
+    testWidgets(
+      'should_draw_one_outlined_block_when_a_fit_piece_has_several_cells',
+      (tester) async {
+        // Arrange
+        final api = HexBoardTestApi(tester);
+
+        // Act
+        await api.givenTrayPiece(
+          TileVisualMother.fitPiece,
+          TileVisualMother.cell(),
+        );
+
+        // Assert
+        api.thenPieceIsOneBlock(TileVisualMother.red);
+      },
+    );
+
+    testWidgets(
+      'should_draw_the_stack_as_a_tower_when_a_sort_tray_piece_is_a_stack',
+      (tester) async {
+        // Arrange
+        final api = HexBoardTestApi(tester);
+        final stack = TileVisualMother.sortStack();
+
+        // Act
+        await api.givenTrayPiece(['0,0'], stack);
+
+        // Assert
+        api.thenStackIsDrawnBottomUpWithSides(stack.stack);
+      },
+    );
+  });
 }
