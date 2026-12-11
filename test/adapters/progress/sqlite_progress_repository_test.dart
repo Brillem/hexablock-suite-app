@@ -118,5 +118,37 @@ void main() {
         <String>['score'],
       );
     });
+
+    test('should_keep_best_scores_stars_and_sort_moves_offline_after_an_app_restart', () async {
+      // Arrange
+      api.givenAFileBackedSqliteProgressStore();
+      await api.givenStoredLocalPendingEntry(
+        gameId: 'lines',
+        entry: ProgressSyncMother.linesScore(1840),
+      );
+      await api.givenStoredLocalPendingEntry(
+        gameId: 'merge',
+        entry: ProgressSyncMother.mergeScore(512),
+      );
+      await api.givenStoredLocalPendingEntry(
+        gameId: 'fit',
+        entry: ProgressSyncMother.fitLevelStars(levelId: 2, stars: 3),
+      );
+      await api.givenStoredLocalPendingEntry(
+        gameId: 'sort',
+        entry: ProgressSyncMother.sortLevelMoves(levelId: 1, moves: 14),
+      );
+
+      // Act
+      await api.whenTheAppRestarts();
+
+      // Assert
+      await api.thenScoreForGameEquals('lines', 1840);
+      await api.thenScoreForGameEquals('merge', 512);
+      await api.thenFitStarsForLevelEqual(levelId: 2, expectedStars: 3);
+      await api.thenSortMovesForLevelEqual(levelId: 1, expectedMoves: 14);
+      await api.thenPendingKeysForGameEqual('lines', <String>['score']);
+      await api.thenPendingKeysForGameEqual('sort', <String>['level:1']);
+    });
   });
 }

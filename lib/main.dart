@@ -9,6 +9,8 @@ import 'adapters/levels/sqlite_level_cache.dart';
 import 'adapters/progress/http_progress_remote_gateway.dart';
 import 'adapters/progress/hybrid_progress_repository.dart';
 import 'adapters/progress/sqlite_progress_repository.dart';
+import 'adapters/saved_games/sqlite_saved_game_store.dart';
+import 'adapters/tutorials/sqlite_tutorial_store.dart';
 import 'application/aspects/authenticated_command_authorization.dart';
 import 'application/dtos/leaderboard_dtos.dart';
 import 'application/use_cases/sync_levels_use_case.dart';
@@ -73,6 +75,8 @@ void main() {
     levelRepository: levelRepository,
     progress: progressRepository,
     auth: authRepository,
+    tutorials: SqliteTutorialStore(localDatabase: localDatabase),
+    savedGames: SqliteSavedGameStore(localDatabase: localDatabase),
     syncProgress: syncProgress,
     syncLevels: syncLevels,
     leaderboardRepository: leaderboardRepository,

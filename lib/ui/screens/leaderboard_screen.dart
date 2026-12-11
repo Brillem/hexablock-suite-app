@@ -13,9 +13,9 @@ import '../auth/auth_scope.dart';
 import '../suite_scope.dart';
 import '../theme/retro_palette.dart';
 import '../widgets/felt_background.dart';
-import '../widgets/pixel_button.dart';
+import '../widgets/leaderboard_widgets.dart';
+import '../widgets/online_widgets.dart';
 import '../widgets/pixel_icon.dart';
-import '../widgets/pixel_panel.dart';
 import 'auth_screen.dart';
 
 typedef LeaderboardHandler =
@@ -63,6 +63,9 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
   LeaderboardFailure? _failure;
   LeaderboardPageDto? _page;
 
+  /// The player's entry, once a fetched page of this board has included it.
+  LeaderboardItemDto? _ownEntry;
+
   bool get _isLevelMode =>
       _selectedMode == HexaModes.hexaFit || _selectedMode == HexaModes.hexaSort;
 
@@ -88,6 +91,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
       _offset = 0;
       _selectedLevelId = 1;
       _levelOptions = const <int>[1];
+      _ownEntry = null;
     });
     if (_isLevelMode) {
       await _loadLevelOptions(mode);
@@ -121,6 +125,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
     setState(() {
       _selectedLevelId = _levelOptions[nextIndex];
       _offset = 0;
+      _ownEntry = null;
     });
     await _fetchPage();
   }
@@ -131,6 +136,19 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
     if (_page != null && nextOffset >= _page!.total && delta > 0) return;
     setState(() => _offset = nextOffset);
     await _fetchPage();
+  }
+
+  Future<void> _refresh() async {
+    setState(() => _ownEntry = null);
+    await _fetchPage();
+  }
+
+  LeaderboardItemDto? _findOwnEntry(LeaderboardPageDto page) {
+    final username = _resolveAuthController()?.session?.username;
+    for (final item in page.items) {
+      if (item.username == username) return item;
+    }
+    return null;
   }
 
   Future<void> _fetchPage() async {
@@ -178,6 +196,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
           setState(() {
             _isLoading = false;
             _page = page;
+            _ownEntry = _findOwnEntry(page) ?? _ownEntry;
             _failure = null;
             _requiresSignIn = false;
           });
@@ -209,7 +228,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
       ),
     );
     if (!mounted) return;
-    await _fetchPage();
+    await _refresh();
   }
 
   String _errorText(AppLocalizations l10n, LeaderboardFailure failure) =>
@@ -226,188 +245,135 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
     final l10n = AppLocalizations.of(context);
     final currentUsername = _resolveAuthController()?.session?.username;
     final levelIndex = _levelOptions.indexOf(_selectedLevelId);
+    final page = _page;
+    final ownEntry = _requiresSignIn || _failure != null ? null : _ownEntry;
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.leaderboardTitle),
-        actions: [
-          IconButton(
-            key: const ValueKey('leaderboard-refresh-button'),
-            tooltip: l10n.leaderboardRefreshTooltip,
-            onPressed: _isLoading ? null : _fetchPage,
-            icon: const PixelIcon(Icons.refresh_rounded),
-          ),
-        ],
-      ),
       body: FeltBackground(
         child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _ModeSelector(
-                  modes: _modes,
-                  selected: _selectedMode,
-                  enabled: !_isLoading,
-                  onSelected: _selectMode,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              OnlineHeader(
+                title: l10n.leaderboardTitle,
+                accent: RetroPalette.gold,
+                onBack: () => Navigator.of(context).maybePop(),
+                backTooltip: l10n.actionBack,
+                trailing: _requiresSignIn
+                    ? null
+                    : OnlineSquareButton(
+                        key: const ValueKey('leaderboard-refresh-button'),
+                        tooltip: l10n.leaderboardRefreshTooltip,
+                        onPressed: _isLoading ? null : _refresh,
+                        child: const PixelIcon(
+                          Icons.refresh_rounded,
+                          size: 18,
+                          color: RetroPalette.muted,
+                        ),
+                      ),
+              ),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 6, 16, 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Opacity(
+                        opacity: _requiresSignIn ? 0.35 : 1,
+                        child: _ModeSelector(
+                          modes: _modes,
+                          selected: _selectedMode,
+                          enabled: !_isLoading && !_requiresSignIn,
+                          onSelected: _selectMode,
+                        ),
+                      ),
+                      if (_isLevelMode && !_requiresSignIn) ...[
+                        const SizedBox(height: 12),
+                        _LevelSelector(
+                          levelId: _selectedLevelId,
+                          canDecrement: levelIndex > 0,
+                          canIncrement:
+                              levelIndex >= 0 &&
+                              levelIndex < _levelOptions.length - 1,
+                          enabled: !_isLoading,
+                          onPrevious: () => _stepLevel(-1),
+                          onNext: () => _stepLevel(1),
+                        ),
+                      ],
+                      const SizedBox(height: 16),
+                      Expanded(child: _buildBody(l10n, currentUsername)),
+                      if (page != null && page.total > widget.pageSize) ...[
+                        const SizedBox(height: 12),
+                        _PaginationBar(
+                          offset: _offset,
+                          pageSize: widget.pageSize,
+                          total: page.total,
+                          enabled: !_isLoading,
+                          onPrev: () => _stepPage(-1),
+                          onNext: () => _stepPage(1),
+                        ),
+                      ],
+                      if (ownEntry != null) ...[
+                        const SizedBox(height: 12),
+                        LeaderboardOwnRow(
+                          key: const ValueKey('leaderboard-own-row'),
+                          item: ownEntry,
+                        ),
+                      ],
+                    ],
+                  ),
                 ),
-                if (_isLevelMode) ...[
-                  const SizedBox(height: 12),
-                  _LevelSelector(
-                    levelId: _selectedLevelId,
-                    canDecrement: levelIndex > 0,
-                    canIncrement:
-                        levelIndex >= 0 &&
-                        levelIndex < _levelOptions.length - 1,
-                    enabled: !_isLoading,
-                    onPrevious: () => _stepLevel(-1),
-                    onNext: () => _stepLevel(1),
-                  ),
-                ],
-                const SizedBox(height: 16),
-                Expanded(
-                  child: _buildBody(
-                    context: context,
-                    l10n: l10n,
-                    currentUsername: currentUsername,
-                  ),
-                ),
-                if (_page != null && _page!.total > widget.pageSize) ...[
-                  const SizedBox(height: 12),
-                  _PaginationBar(
-                    offset: _offset,
-                    pageSize: widget.pageSize,
-                    total: _page!.total,
-                    enabled: !_isLoading,
-                    onPrev: () => _stepPage(-1),
-                    onNext: () => _stepPage(1),
-                  ),
-                ],
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
     );
   }
 
-  Widget _buildBody({
-    required BuildContext context,
-    required AppLocalizations l10n,
-    required String? currentUsername,
-  }) {
-    final theme = Theme.of(context);
-
+  Widget _buildBody(AppLocalizations l10n, String? currentUsername) {
     if (_isLoading) {
-      return const Center(child: CircularProgressIndicator());
-    }
-
-    if (_requiresSignIn) {
-      return Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 380),
-          child: PixelPanel(
-            key: const ValueKey('leaderboard-auth-required'),
-            color: RetroPalette.feltDark,
-            accent: RetroPalette.gold,
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const PixelIcon(
-                  Icons.lock_outline_rounded,
-                  color: RetroPalette.gold,
-                  size: 32,
-                ),
-                const SizedBox(height: 14),
-                Text(
-                  l10n.leaderboardSignInRequired,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: RetroPalette.cream,
-                  ),
-                ),
-                const SizedBox(height: 20),
-                PixelButton(
-                  key: const ValueKey('leaderboard-sign-in-button'),
-                  onPressed: _openSignIn,
-                  child: Text(l10n.leaderboardSignInButton),
-                ),
-              ],
-            ),
-          ),
-        ),
+      return const Center(
+        child: CircularProgressIndicator(color: RetroPalette.gold),
       );
     }
 
+    if (_requiresSignIn) {
+      return LeaderboardLockedView(onSignIn: _openSignIn);
+    }
+
     if (_failure != null) {
-      return Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 380),
-          child: PixelPanel(
-            key: const ValueKey('leaderboard-error-panel'),
-            color: RetroPalette.feltDark,
-            accent: RetroPalette.red,
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const PixelIcon(
-                  Icons.wifi_off_rounded,
-                  color: RetroPalette.red,
-                  size: 30,
-                ),
-                const SizedBox(height: 14),
-                Text(
-                  _errorText(l10n, _failure!),
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: RetroPalette.cream,
-                  ),
-                ),
-                const SizedBox(height: 20),
-                PixelButton(
-                  key: const ValueKey('leaderboard-retry-button'),
-                  color: RetroPalette.gold,
-                  onPressed: _fetchPage,
-                  child: Text(l10n.leaderboardRetry),
-                ),
-              ],
-            ),
-          ),
-        ),
+      return LeaderboardMessagePanel(
+        key: const ValueKey('leaderboard-error-panel'),
+        message: _errorText(l10n, _failure!),
+        accent: RetroPalette.red,
+        actionLabel: l10n.leaderboardRetry,
+        actionKey: const ValueKey('leaderboard-retry-button'),
+        onAction: _fetchPage,
       );
     }
 
     final items = _page?.items ?? const <LeaderboardItemDto>[];
     if (items.isEmpty) {
-      return Center(
-        child: PixelPanel(
-          key: const ValueKey('leaderboard-empty-panel'),
-          color: RetroPalette.feltDark,
-          accent: RetroPalette.muted,
-          padding: const EdgeInsets.all(20),
-          child: Text(
-            l10n.leaderboardEmpty,
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: RetroPalette.cream,
-            ),
-          ),
-        ),
+      return LeaderboardMessagePanel(
+        key: const ValueKey('leaderboard-empty-panel'),
+        message: l10n.leaderboardEmpty,
+        accent: RetroPalette.muted,
       );
     }
 
-    return ListView.separated(
-      itemCount: items.length,
-      separatorBuilder: (_, _) => const SizedBox(height: 10),
-      itemBuilder: (context, index) {
-        final item = items[index];
-        final isCurrentUser =
-            currentUsername != null && item.username == currentUsername;
-        return _LeaderboardRow(item: item, isCurrentUser: isCurrentUser);
-      },
+    // Only the first page holds the top three.
+    final podiumCount = _offset > 0 ? 0 : items.length.clamp(0, 3);
+    final rest = items.sublist(podiumCount);
+
+    return ListView(
+      padding: const EdgeInsets.only(right: 4, bottom: 4),
+      children: [
+        if (podiumCount > 0)
+          LeaderboardPodium(items: items.sublist(0, podiumCount)),
+        if (rest.isNotEmpty)
+          LeaderboardList(items: rest, currentUsername: currentUsername),
+      ],
     );
   }
 }
@@ -430,26 +396,18 @@ class _ModeSelector extends StatelessWidget {
     return Row(
       children: [
         for (var i = 0; i < modes.length; i++) ...[
-          if (i > 0) const SizedBox(width: 6),
+          if (i > 0) const SizedBox(width: 8),
           Expanded(
-            child: PixelButton(
+            child: OnlineTab(
               key: ValueKey('leaderboard-mode-${modes[i].$1.name}'),
-              color: selected == modes[i].$1
-                  ? modes[i].$3
-                  : RetroPalette.panelLight,
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+              label: modes[i].$2,
+              selected: selected == modes[i].$1,
+              selectedColor: modes[i].$3,
+              selectedTextColor: modes[i].$3 == RetroPalette.gold
+                  ? RetroPalette.outline
+                  : RetroPalette.cream,
+              unselectedColor: RetroPalette.panel,
               onPressed: enabled ? () => onSelected(modes[i].$1) : null,
-              child: Text(
-                modes[i].$2,
-                style: TextStyle(
-                  fontSize: 8,
-                  color:
-                      selected == modes[i].$1 &&
-                          modes[i].$3 == RetroPalette.gold
-                      ? RetroPalette.outline
-                      : RetroPalette.cream,
-                ),
-              ),
             ),
           ),
         ],
@@ -478,106 +436,47 @@ class _LevelSelector extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return PixelPanel(
+    return Row(
       key: const ValueKey('leaderboard-level-selector'),
-      color: RetroPalette.panel,
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          PixelButton(
-            key: const ValueKey('leaderboard-level-prev'),
-            color: RetroPalette.panelLight,
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            onPressed: enabled && canDecrement ? onPrevious : null,
-            child: const Text('<', style: TextStyle(color: RetroPalette.cream)),
+      children: [
+        OnlineSquareButton(
+          key: const ValueKey('leaderboard-level-prev'),
+          onPressed: enabled && canDecrement ? onPrevious : null,
+          child: const PixelIcon(
+            Icons.chevron_left_rounded,
+            size: 16,
+            color: RetroPalette.muted,
           ),
-          Text(
-            l10n.leaderboardLevelLabel(levelId),
-            style: Theme.of(context).textTheme.labelLarge
-                ?.copyWith(color: RetroPalette.gold),
-          ),
-          PixelButton(
-            key: const ValueKey('leaderboard-level-next'),
-            color: RetroPalette.panelLight,
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            onPressed: enabled && canIncrement ? onNext : null,
-            child: const Text('>', style: TextStyle(color: RetroPalette.cream)),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _LeaderboardRow extends StatelessWidget {
-  const _LeaderboardRow({required this.item, required this.isCurrentUser});
-
-  final LeaderboardItemDto item;
-  final bool isCurrentUser;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-
-    return PixelPanel(
-      key: ValueKey('leaderboard-row-${item.rank}'),
-      color: isCurrentUser ? RetroPalette.panelLight : RetroPalette.feltDark,
-      accent: isCurrentUser ? RetroPalette.mint : null,
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 44,
-            child: Text(
-              '#${item.rank}',
-              style: theme.textTheme.titleSmall?.copyWith(
-                color: item.rank <= 3 ? RetroPalette.gold : RetroPalette.muted,
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: OnlinePanel(
+            child: SizedBox(
+              height: 38,
+              child: Center(
+                child: Text(
+                  l10n.leaderboardLevelLabel(levelId),
+                  style: const TextStyle(
+                    fontFamily: RetroPalette.fontFamily,
+                    fontSize: 10,
+                    color: RetroPalette.cream,
+                  ),
+                ),
               ),
             ),
           ),
-          Expanded(
-            child: Text(
-              item.username,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.bodyLarge?.copyWith(
-                color: isCurrentUser ? RetroPalette.gold : RetroPalette.cream,
-              ),
-            ),
+        ),
+        const SizedBox(width: 10),
+        OnlineSquareButton(
+          key: const ValueKey('leaderboard-level-next'),
+          onPressed: enabled && canIncrement ? onNext : null,
+          child: const PixelIcon(
+            Icons.chevron_right_rounded,
+            size: 16,
+            color: RetroPalette.muted,
           ),
-          const SizedBox(width: 12),
-          _metricWidget(l10n, theme),
-        ],
-      ),
-    );
-  }
-
-  Widget _metricWidget(AppLocalizations l10n, ThemeData theme) {
-    if (item.stars != null) {
-      return Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (var star = 1; star <= 3; star++)
-            PixelIcon(
-              star <= item.stars!
-                  ? Icons.star_rounded
-                  : Icons.star_outline_rounded,
-              size: 16,
-              color: RetroPalette.gold,
-            ),
-        ],
-      );
-    }
-    if (item.bestMoves != null) {
-      return Text(
-        l10n.leaderboardMoves(item.bestMoves!),
-        style: theme.textTheme.labelMedium?.copyWith(color: RetroPalette.mint),
-      );
-    }
-    return Text(
-      l10n.leaderboardPoints(item.bestScore ?? 0),
-      style: theme.textTheme.labelMedium?.copyWith(color: RetroPalette.gold),
+        ),
+      ],
     );
   }
 }
@@ -604,32 +503,39 @@ class _PaginationBar extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final end = (offset + pageSize) < total ? (offset + pageSize) : total;
 
+    Widget button(String key, String label, VoidCallback? onPressed) =>
+        SizedBox(
+          width: 100,
+          child: OnlineTab(
+            key: ValueKey(key),
+            label: label,
+            selected: false,
+            unselectedColor: RetroPalette.panel,
+            onPressed: onPressed,
+          ),
+        );
+
     return Row(
       key: const ValueKey('leaderboard-pagination'),
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        PixelButton(
-          key: const ValueKey('leaderboard-prev-button'),
-          color: RetroPalette.panelLight,
-          onPressed: enabled && offset > 0 ? onPrev : null,
-          child: Text(
-            l10n.leaderboardPrev,
-            style: const TextStyle(color: RetroPalette.cream),
-          ),
+        button(
+          'leaderboard-prev-button',
+          l10n.leaderboardPrev,
+          enabled && offset > 0 ? onPrev : null,
         ),
         Text(
           '${offset + 1}-$end / $total',
-          style: Theme.of(context).textTheme.labelSmall
-              ?.copyWith(color: RetroPalette.cream),
-        ),
-        PixelButton(
-          key: const ValueKey('leaderboard-next-button'),
-          color: RetroPalette.panelLight,
-          onPressed: enabled && (offset + pageSize) < total ? onNext : null,
-          child: Text(
-            l10n.leaderboardNext,
-            style: const TextStyle(color: RetroPalette.cream),
+          style: const TextStyle(
+            fontFamily: RetroPalette.fontFamily,
+            fontSize: 8,
+            color: RetroPalette.cream,
           ),
+        ),
+        button(
+          'leaderboard-next-button',
+          l10n.leaderboardNext,
+          enabled && (offset + pageSize) < total ? onNext : null,
         ),
       ],
     );

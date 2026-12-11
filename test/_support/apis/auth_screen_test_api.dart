@@ -19,13 +19,18 @@ final class AuthScreenTestApi {
   final WidgetTester _tester;
   final InMemoryAuthRepository _repository = InMemoryAuthRepository();
   late AuthController _controller;
+  StarsTally? _stars;
 
   // --- GIVEN ---
 
   Future<AuthScreenTestApi> givenGuestAuthScreen({
     AuthFailure? nextLoginFailure,
+    AuthFailure? nextRegisterFailure,
     AuthSessionDto? nextSuccessSession,
   }) async {
+    if (nextRegisterFailure != null) {
+      _repository.stubRegisterFailure(nextRegisterFailure);
+    }
     if (nextLoginFailure != null) {
       _repository.stubLoginFailure(nextLoginFailure);
     }
@@ -38,8 +43,10 @@ final class AuthScreenTestApi {
   }
 
   Future<AuthScreenTestApi> givenSignedInAuthScreen(
-    AuthSessionDto session,
-  ) async {
+    AuthSessionDto session, {
+    StarsTally? stars,
+  }) async {
+    _stars = stars;
     _controller = _buildController(initialSession: session);
     await _pumpScreen();
     return this;
@@ -118,16 +125,28 @@ final class AuthScreenTestApi {
 
   void thenAuthenticatedStateIsShown({
     required String expectedUsername,
-    required String expectedRoleLabel,
+    required String expectedRole,
   }) {
     expect(
       find.byKey(const ValueKey('auth-connected-username')),
       findsOneWidget,
     );
     expect(find.text(expectedUsername), findsOneWidget);
-    expect(find.text(expectedRoleLabel), findsOneWidget);
+    expect(_textOf(const ValueKey('auth-connected-role')), expectedRole);
+    expect(find.byKey(const ValueKey('auth-avatar')), findsOneWidget);
+    expect(find.byKey(const ValueKey('auth-connected-badge')), findsOneWidget);
     expect(find.byKey(const ValueKey('auth-logout-button')), findsOneWidget);
   }
+
+  void thenStarsAreShown(String expectedText) {
+    expect(_textOf(const ValueKey('auth-stats-stars')), expectedText);
+  }
+
+  void thenStarsAreHidden() {
+    expect(find.byKey(const ValueKey('auth-stats-stars')), findsNothing);
+  }
+
+  String? _textOf(Key key) => _tester.widget<Text>(find.byKey(key)).data;
 
   void dispose() {
     _controller.dispose();
@@ -149,7 +168,10 @@ final class AuthScreenTestApi {
         locale: const Locale('en'),
         supportedLocales: AppLocalizations.supportedLocales,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
-        home: AuthScreen(controller: _controller),
+        home: AuthScreen(
+          controller: _controller,
+          starsTally: () async => _stars,
+        ),
       ),
     );
     await _tester.pumpAndSettle();
