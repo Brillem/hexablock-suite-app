@@ -257,6 +257,37 @@ AI-assisted.
 - **Evidenced AI errors and corrections:** On the initial widget test run, `LeaderboardScreenTestApi.thenRowDisplaysStarIcons` failed because `find.byIcon(Icons.star_rounded)` expected a Material `Icon` widget, whereas `PixelIcon` renders custom 8x8 pixel bitmaps via `CustomPaint`. Caught by `flutter test` and fixed in `leaderboard_screen_test_api.dart` using `find.byWidgetPredicate((w) => w is PixelIcon && w.icon == Icons.star_rounded)`.
 - **Verification and limitations:** `flutter gen-l10n`, `dart format --output=none --set-exit-if-changed` (17 files, 0 changed), `flutter analyze lib/domain lib/application lib/adapters lib/infrastructure test` (0 issues in new non-UI files), and `flutter test` (`127` tests passing: 113 previous + 14 new) all passed. `lib/domain/` and `local_database.dart` were untouched. Live end-to-end calls against a running backend server remain for integration testing.
 
+### 23. Redesign the UI, add hand tutorials and resume saved games in every mode
+
+- **Date / commits:** 2026-12-10, branch `feat/ui-tutorials`, PR #43 against `main`. It supersedes PR #42 (`feat/ui-redesign-preview`), whose redesign commits it contains, and merges `feat/local-save`. Commits in this stretch: `fix(levels): describe a level without starting it so its saved game survives`, `feat(ui): add hand tutorials and resume saved games in every mode`, and, from `feat/local-save`: `feat(tutorials): remember per-mode tutorial seen flag locally`, `refactor(tutorials): key seen tutorials by open tutorial id`, `feat(saved-games): store each mode's game in progress as a replay journal`, `feat(saved-games): record games and resume them in every mode`, `fix(saved-games): keep a finished game forgotten on checkpoint` and `fix(saved-games): stop recording after a failed resume`.
+- **Task, tool and models:** Claude Code (desktop app), Claude Opus 5.5, coordinated the redesign, implemented the tutorials and the UI wiring for resume, and checked the screens on the iOS simulator. A separate Claude Code session implemented the saved-games ports, adapters and use cases on `feat/local-save`. That session's model is not recorded.
+- **Prompt (faithful English paraphrase):** "Each tutorial should complete the intended event: Lines completes a line, Merge combines two tiles. Use the whole of level 1 for the Fit tutorial and use rotate right there. For that step, only place the hand over the rotate chip and remove the line, because it looks like a drag. Make game resume work in every mode." Follow-ups: the Sort tutorial lasts until a stack completes, finish the remaining resume UI, merge `feat/local-save`, and open one PR with everything against `main`.
+- **Team decisions and result:**
+  - **Tutorials, first play per mode, replayable from the pause menu:**
+    - Lines guides placements until a line clears.
+    - Merge points at a merge, or first at a slide that sets one up.
+    - Sort level 1 guides placements beside matching stacks until a stack completes.
+    - Fit level 1 is a full guided solve. The rotate step shows only the hand resting on the rotate button. Fit level 2 has no tutorial.
+    - Seen tutorials are stored through `ITutorialProgressStore`.
+  - **Resume:** a mode or the same level resumes its saved game automatically. The user did not ask for a Continue button. Restart starts fresh, the game is checkpointed on pause and when the app leaves the foreground, and Fit's clock continues from the saved seconds.
+- **Testing approach:**
+  - Planner tests in `tutorial_targets_test.dart` for line fill, merge slide, stack fill and Fit solution.
+  - Controller and overlay tests for ending a tutorial only on its target event.
+  - `game_controller_test.dart` covers resume, fresh restart, saved seconds and level mismatch.
+  - `suite_tutorial_store_test.dart` covers the tutorial store.
+  - An application test proves that describing a level keeps the saved game.
+- **Evidenced AI errors and corrections:**
+  1. **Wrong test expectation.** A `lineFill` test expected piece 1, but piece 0 also completed a line. `flutter test` caught it, and the test was fixed.
+  2. **Misplaced ROTATE chip.** In tap mode the chip first sat over ROT R while the hand pressed ROT L, and later it covered the piece being rotated. Both were caught on the simulator. The chip was moved to sit just above the tapped button.
+  3. **Level panel wiped the save.** The level panel started a level to count its pieces, which wiped the mode's saved game once starts were journaled. This was caught on the simulator when resume did nothing, and confirmed by reading `saved_games`. It was fixed with `DescribeLevelUseCase` and a regression test.
+  4. **Finished game saved again.** Checkpointing after a game ended saved the finished game again. The Gentle AI review of the saved-games branch caught it, and it was fixed test-first in `fix(saved-games): keep a finished game forgotten on checkpoint`.
+- **Verification and limitations:**
+  - `flutter analyze` reported no issues, and `flutter test` passed 228 tests after the final merge.
+  - On the iOS simulator, all four tutorials ran until their target event, and Fit level 3 resumed after the app was closed and reopened.
+  - Lines, Merge and Sort resume are covered by tests only.
+  - The game clock keeps counting while the pause menu stops the visible one, so a resumed Fit level can show more seconds than the screen showed. This behavior predates this work.
+  - The saved-games review reported non-blocking notes: each move rewrites the whole journal, failed saves are not logged, and a transient read failure on resume discards the save.
+
 ## Critical evaluation
 
 - **Approximate share of AI-assisted code:** _TODO_
