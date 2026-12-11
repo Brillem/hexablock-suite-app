@@ -306,7 +306,7 @@ AI-assisted.
 
 ### 26. Remove the adapter import from the level select screen
 
-- **Date / commits:** 2026-12-11, branch `fix/ui-level-sync-adapter-import`, PR #44 against `main`. Commits: `fix(levels): sync levels by mode so the level screen stops importing an adapter` and `docs(ai): record the level screen adapter import fix in AI_USAGE.md`.
+- **Date / commits:** 2026-12-11, branch `fix/ui-level-sync-adapter-import`, PR #47 against `main` (first opened as PR #44). Commits: `fix(levels): sync levels by mode so the level screen stops importing an adapter` and `docs(ai): record the level screen adapter import fix in AI_USAGE.md`.
 - **Task, tool and model:** Claude Code (desktop app), Claude Opus 5.5, checked the code against the Clean Architecture dependency rule and fixed the one violation it found.
 - **Prompt (faithful English paraphrase):** "What is still missing or needs review? For example, should we check whether the diagram violates Clean Architecture?" After the read-only check, the user approved fixing the violation in a separate PR.
 - **Findings of the check:**
@@ -326,7 +326,7 @@ AI-assisted.
   - The diagram was not checked against the code.
 ### 27. Read Sort stack capacity and Merge spawn pace from snapshot DTOs
 
-- **Date / commits:** 2026-12-11, branch `fix/ui-domain-internals`, PR #45 against `main`. Commits: `refactor(ui): read stack capacity and spawn pace from snapshot DTOs instead of domain classes` and `docs(ai): record the snapshot DTO refactor in AI_USAGE.md`.
+- **Date / commits:** 2026-12-11, branch `fix/ui-domain-internals`, PR #47 against `main` (first opened as PR #45). Commits: `refactor(ui): read stack capacity and spawn pace from snapshot DTOs instead of domain classes` and `docs(ai): record the snapshot DTO refactor in AI_USAGE.md`.
 - **Task, tool and model:** Claude Code (desktop app), Claude Opus 5.5, removed the UI's last uses of inner domain classes found in the Clean Architecture check of entry 26.
 - **Prompt (faithful English paraphrase):** "Fix the architecture issue." It refers to the UI importing `Stack` and `MergeResolution`.
 - **Team decisions and result:**
@@ -338,7 +338,7 @@ AI-assisted.
 - **Verification and limitations:** `flutter analyze` reported no issues and `flutter test` passed 237 tests. On the iOS simulator the Merge "new tile in N moves" counter still showed the right count. The spawn pace in the DTO is the domain default, because the composition does not configure another value.
 ### 28. Stop the Fit clock while paused or in the background
 
-- **Date / commits:** 2026-12-11, branch `fix/fit-clock-pause`, PR #46 against `main`. Commits: `fix(fit): stop the game clock while paused or in the background` and `docs(ai): record the paused clock fix in AI_USAGE.md`.
+- **Date / commits:** 2026-12-11, branch `fix/fit-clock-pause`, PR #47 against `main` (first opened as PR #46). Commits: `fix(fit): stop the game clock while paused or in the background` and `docs(ai): record the paused clock fix in AI_USAGE.md`.
 - **Task, tool and model:** Claude Code (desktop app), Claude Opus 5.5, checked on the iOS simulator whether paused time was counted, verified resume in every mode and fixed the clock.
 - **Prompt (faithful English paraphrase):** "Check the clock issue, I don't think it happens. Then check resume." After the evidence below, the user approved the fix.
 - **Findings:**
