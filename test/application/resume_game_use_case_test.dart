@@ -171,6 +171,20 @@ void main() {
       api.thenThereIsNoSavedGame();
     });
 
+    test('should_not_save_a_finished_game_again_on_a_checkpoint', () async {
+      // Given
+      final api = await HexaSuiteTestApi().givenTheFitDominoLevelInProgress();
+      await api.whenTheDominoIsPlacedAfterSeconds(5);
+      await api.whenTheGameIsCheckpointed();
+      await api.whenTheAppRestarts();
+
+      // When
+      await api.whenTheSavedGameIsCheckedFor(HexaModes.hexaFit);
+
+      // Then
+      api.thenThereIsNoSavedGame();
+    });
+
     test('should_resume_nothing_when_no_game_was_left_in_progress', () async {
       // Given
       final api = HexaSuiteTestApi();
@@ -200,6 +214,26 @@ void main() {
         api
           ..thenNothingIsResumed()
           ..thenThereIsNoSavedGame();
+      },
+    );
+
+    test(
+      'should_not_record_moves_into_the_previous_game_after_a_failed_resume',
+      () async {
+        // Given
+        final api = await HexaSuiteTestApi().givenALinesGameInProgress();
+        await api.whenTheFirstTrayPieceIsPlacedAt('0,0');
+        await api.givenASavedFitGameThatBreaksAfterItsFirstMove();
+        await api.whenTheSavedGameIsResumed(HexaModes.hexaFit);
+
+        // When
+        await api.whenTheSecondDominoIsPlacedAtTheEnd();
+        await api.whenTheSavedGameIsCheckedFor(HexaModes.hexaLine);
+
+        // Then
+        api
+          ..thenNothingIsResumed()
+          ..thenThereIsASavedGame();
       },
     );
 

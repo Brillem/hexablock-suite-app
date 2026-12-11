@@ -134,6 +134,41 @@ final class HexaSuiteTestApi {
     return this;
   }
 
+  /// Leaves on the device a Fit save whose second move no longer replays, so
+  /// a resume starts the level, places the first domino and then fails.
+  Future<HexaSuiteTestApi>
+  givenASavedFitGameThatBreaksAfterItsFirstMove() async {
+    await _savedGames.save(
+      SavedGameDto(
+        mode: HexaModes.hexaFit,
+        start: const SavedLevelStart(
+          levelId: LevelID(
+            HexaModes.hexaFit,
+            LevelFileMother.fitTwoDominoLevelId,
+          ),
+        ),
+        steps: const [
+          AppliedMoveStep(
+            details: PlaceFitPieceDto(
+              pieceId: 1,
+              anchor: '0,0',
+              rotationSteps: 0,
+            ),
+          ),
+          AppliedMoveStep(
+            details: PlaceFitPieceDto(
+              pieceId: 999,
+              anchor: '9,9',
+              rotationSteps: 0,
+            ),
+          ),
+        ],
+        elapsedSeconds: 0,
+      ),
+    );
+    return this;
+  }
+
   // --- WHEN ---
 
   /// Closes the app without finishing the game and opens it again.
