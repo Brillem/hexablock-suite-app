@@ -32,6 +32,7 @@ abstract final class SortMappers {
               details: SortStateDetailsDto(
                 goalsDone: context.goalsDone,
                 goalsTarget: context.goalsTarget,
+                stackCapacity: Stack.capacity,
               ),
             ),
           ),

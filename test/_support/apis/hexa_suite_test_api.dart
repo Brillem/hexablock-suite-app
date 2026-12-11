@@ -351,6 +351,16 @@ final class HexaSuiteTestApi {
     expect(_started!.snapshot.board.filledCells, hasLength(filled));
   }
 
+  void thenSortStacksHoldAtMost(int chips) {
+    final details = _started!.snapshot.variant.details as SortStateDetailsDto;
+    expect(details.stackCapacity, chips);
+  }
+
+  void thenATileSpawnsEvery(int moves) {
+    final details = _started!.snapshot.variant.details as MergeStateDetailsDto;
+    expect(details.spawnEvery, moves);
+  }
+
   void thenTheTrayOffers(int pieces) {
     expect(_currentSnapshot.visiblePieces, hasLength(pieces));
   }
