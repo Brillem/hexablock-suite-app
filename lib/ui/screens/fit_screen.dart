@@ -54,15 +54,16 @@ class _FitScreenState extends State<FitScreen> {
     super.didChangeDependencies();
     final suite = SuiteScope.of(context);
     _record ??= FitLevelRecord(suite, widget.levelId);
-    _controller ??=
-        GameController(
-            suite,
-            (suite) => suite.startLevel.execute(
-              StartLevelCommand(levelId: widget.levelId),
-            ),
-          )
-          ..addListener(_syncClock)
-          ..start();
+    // Assigned before starting: start() notifies _syncClock, which reads it.
+    if (_controller == null) {
+      _controller = GameController(
+        suite,
+        (suite) => suite.startLevel.execute(
+          StartLevelCommand(levelId: widget.levelId),
+        ),
+      )..addListener(_syncClock);
+      _controller!.start();
+    }
     _ticker ??= Timer.periodic(const Duration(seconds: 1), (_) {
       if (_clock.isRunning) setState(() {});
     });
