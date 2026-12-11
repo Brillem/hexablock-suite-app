@@ -152,6 +152,20 @@ void main() {
       api.thenThereIsNoSavedGame();
     });
 
+    test('should_not_save_a_finished_game_again_on_a_checkpoint', () async {
+      // Given
+      final api = await HexaSuiteTestApi().givenTheFitDominoLevelInProgress();
+      await api.whenTheDominoIsPlacedAfterSeconds(5);
+      await api.whenTheGameIsCheckpointed();
+      await api.whenTheAppRestarts();
+
+      // When
+      await api.whenTheSavedGameIsCheckedFor(HexaModes.hexaFit);
+
+      // Then
+      api.thenThereIsNoSavedGame();
+    });
+
     test('should_resume_nothing_when_no_game_was_left_in_progress', () async {
       // Given
       final api = HexaSuiteTestApi();

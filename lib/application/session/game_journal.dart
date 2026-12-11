@@ -18,11 +18,13 @@ final class GameJournal {
   HexaModes? _mode;
   SavedGameStart? _start;
   final _steps = <SavedGameStep>[];
+  bool _finished = false;
 
   /// Starts recording a new game, replacing the saved game of [mode].
   Future<void> begin(HexaModes mode, SavedGameStart start) async {
     _mode = mode;
     _start = start;
+    _finished = false;
     _steps.clear();
     await _bestEffort(() => _store.clear(mode));
   }
@@ -31,6 +33,7 @@ final class GameJournal {
   void continueWith(SavedGameDto saved) {
     _mode = saved.mode;
     _start = saved.start;
+    _finished = false;
     _steps
       ..clear()
       ..addAll(saved.steps);
@@ -41,7 +44,9 @@ final class GameJournal {
     final mode = _mode;
     if (mode == null) return;
     _steps.add(step);
-    if (outcome == GameOutcome.playing) {
+    // An undo can bring a finished game back to playing.
+    _finished = outcome != GameOutcome.playing;
+    if (!_finished) {
       await checkpoint();
     } else {
       await _bestEffort(() => _store.clear(mode));
@@ -49,10 +54,11 @@ final class GameJournal {
   }
 
   /// Saves the game in progress again, with the clock as it reads now.
+  /// A finished game stays forgotten.
   Future<void> checkpoint() async {
     final mode = _mode;
     final start = _start;
-    if (mode == null || start == null || _steps.isEmpty) return;
+    if (mode == null || start == null || _steps.isEmpty || _finished) return;
     final game = SavedGameDto(
       mode: mode,
       start: start,
