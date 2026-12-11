@@ -360,6 +360,25 @@ AI-assisted.
   - On the simulator, the same 20-second pause moved the resumed clock from 2:10 to 2:11.
   - Saved games recorded before this fix keep the seconds already added; starting the level again clears them.
 
+### 29. Fix Hexa Sort mixed-stack cap, deterministic 3+ cascade and UI coherence
+
+- **Date / commits:** 2026-12-11, branch `fix/hexa-sort-stack-cap-and-cascade`, PR against `main`. Planned commits: `fix(sort): apply 10-tile cap to top run and enforce deterministic cascade`, `fix(ui): prevent tall mixed-stack overflow and preserve lower layers during playback`, and `docs(ai): record the Hexa Sort cap and cascade fixes in AI_USAGE.md`.
+- **Task, tool and model:** Antigravity (Gemini 4), diagnosed and fixed two Hexa Sort domain bugs using TDD, audited mappers and board rendering for height assumptions, and fixed vertical overflow and playback removal in the UI.
+- **Prompt (faithful English paraphrase):** "Fix two domain bugs in Hexa Sort on `fix/hexa-sort-stack-cap-and-cascade`: (1) the 10-tile cap applies to total stack height instead of `topRunLength`, blocking mixed stacks and deleting lower layers; (2) in 3+ adjacent stacks, transfer to the largest matching neighbor with bounded transfer `min(source.topRunLength, needed)` and deterministic tie-breaking until full convergence. Also fix the `StackCompletedDto` playback issue in `tray_game_screen.dart`."
+- **Team decisions and result:**
+  - `lib/domain/cells/stack.dart`: `_validateRuns()` enforces `capacity` (10) per consecutive color run instead of total stack length; `isFull` checks `topRunLength >= capacity`; `remainingTopRunCapacity` exposes `capacity - topRunLength`; `addColor` rejects only when `top == color && isFull`; `removeCompletedTopRun()` removes only the top 10 tiles and preserves lower layers.
+  - `lib/domain/variants/sort/sort_resolution.dart`: `_between` bounds transfers by `target.remainingTopRunCapacity`; `_nextTransfer` and `_isBetterTransfer` enforce a deterministic total order prioritizing `targetTopRunLength` descending, then recency, `targetLength`, `amount` and board order; `_completeStacks` clears only completed top runs, preserves exposed lower layers to re-enter the cascade, and clears the cell only when empty. Every applied transfer strictly reduces `(totalTiles, totalRuns)` lexicographically, guaranteeing termination without cycles.
+  - `lib/ui/board/hex_board.dart`: `_BoardTransform.fit` plans `math.max(stackRoom, stacks[key] ?? 0)` so mixed stacks taller than 10 tiles never overflow the top of the board.
+  - `lib/ui/screens/tray_game_screen.dart`: `_playTransfers` removes only `stackCapacity` (10) top chips on `StackCompletedDto`, keeping lower layers visible during subsequent cascade animations.
+- **Testing approach:**
+  - Domain TDD: 7 unit tests in `test/domain/cells/stack_test.dart` and 6 unit tests in `test/domain/variants/sort/sort_resolution_test.dart` (using `SortMother` and `SortResolutionTestApi`), covering mixed stacks above 10 tiles, secondary cascades, the `A(9)-B(5)-C(5)` bounded transfer scenario regardless of board order, and deterministic tie-breaking.
+  - UI TDD: widget tests in `test/ui/board/hex_board_test.dart` (verifying a 14-chip mixed stack stays inside the board box) and `test/ui/tray_game_screen_test.dart` (verifying lower layers stay visible during `StackCompletedDto` playback).
+- **Evidenced AI errors and corrections:** None recorded.
+- **Verification and limitations:**
+  - `dart format --output=none --set-exit-if-changed lib test` exited with code 0 (`Formatted 346 files (0 changed)`).
+  - `flutter analyze` reported 0 errors, 0 warnings and 0 linter infos on all touched files (only `deprecated_member_use` infos for `package:flutter/material.dart` in Flutter 3.47+).
+  - `flutter test --no-pub --coverage` passed all 255 tests.
+
 ## Critical evaluation
 
 - **Approximate share of AI-assisted code:** _TODO_

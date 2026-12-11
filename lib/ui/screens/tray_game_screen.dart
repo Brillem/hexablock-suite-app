@@ -211,6 +211,7 @@ class _TrayGameScreenState extends State<TrayGameScreen>
     _animating.value = true;
     setState(() => _shown = stacks);
     bool stale() => !mounted || playback != _playback;
+    final stackCapacity = _stackRoom(before);
     for (final event in events) {
       if (event is StackTransferredDto) {
         for (var i = 0; i < event.amount; i++) {
@@ -231,7 +232,15 @@ class _TrayGameScreenState extends State<TrayGameScreen>
       } else if (event is StackCompletedDto) {
         await Future<void>.delayed(completionPause);
         if (stale()) return;
-        setState(() => stacks.remove(event.at));
+        setState(() {
+          final stack = stacks[event.at];
+          if (stack == null) return;
+          if (stackCapacity > 0 && stack.length > stackCapacity) {
+            stack.removeRange(stack.length - stackCapacity, stack.length);
+          } else {
+            stacks.remove(event.at);
+          }
+        });
       }
     }
     if (!stale()) _stopPlayback();

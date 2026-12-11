@@ -1,18 +1,16 @@
 import 'color.dart';
 
-/// A Sort cell value: colored tiles piled bottom to top, at most [capacity].
+/// A Sort cell value: colored tiles piled bottom to top.
+///
+/// The [capacity] limit applies to consecutive tiles of the same color,
+/// allowing mixed stacks to exceed [capacity] total tiles while lower layers
+/// remain underneath.
 final class Stack {
   Stack([Iterable<Color> colors = const []]) : _colorStack = List.of(colors) {
-    if (_colorStack.length > capacity) {
-      throw ArgumentError.value(
-        _colorStack.length,
-        'colors',
-        'A stack holds at most $capacity tiles',
-      );
-    }
+    _validateRuns();
   }
 
-  /// The maximum number of tiles a stack can hold.
+  /// The number of consecutive same-color tiles that completes a top run.
   static const capacity = 10;
 
   /// The tiles from bottom (first) to top (last).
@@ -25,7 +23,8 @@ final class Stack {
 
   bool get isEmpty => _colorStack.isEmpty;
 
-  bool get isFull => _colorStack.length >= capacity;
+  /// Whether the consecutive top color run has reached [capacity].
+  bool get isFull => topRunLength >= capacity;
 
   /// The top tile color, or null when the stack is empty.
   Color? get top => _colorStack.isEmpty ? null : _colorStack.last;
@@ -42,9 +41,15 @@ final class Stack {
     return count;
   }
 
-  /// Puts a tile on top. Throws when the stack is already full.
+  /// How many more tiles of the [top] color fit before completing [capacity].
+  int get remainingTopRunCapacity => capacity - topRunLength;
+
+  /// Puts a tile on top. Throws when adding [color] would exceed [capacity]
+  /// consecutive tiles of the same color.
   void addColor(Color color) {
-    if (isFull) throw StateError('The stack is full');
+    if (top == color && isFull) {
+      throw StateError('The top color run is full');
+    }
     _colorStack.add(color);
   }
 
@@ -54,8 +59,39 @@ final class Stack {
     return _colorStack.removeLast();
   }
 
+  /// Removes exactly [capacity] consecutive tiles of the [top] color,
+  /// preserving any lower layers, and returns the completed color.
+  Color removeCompletedTopRun() {
+    if (!isFull) {
+      throw StateError('The top color run has not reached capacity');
+    }
+    final completedColor = top!;
+    _colorStack.removeRange(_colorStack.length - capacity, _colorStack.length);
+    return completedColor;
+  }
+
   /// A deep copy, so board clones never share tiles.
   Stack clone() => Stack(_colorStack);
+
+  void _validateRuns() {
+    Color? current;
+    var run = 0;
+    for (final color in _colorStack) {
+      if (color == current) {
+        run++;
+      } else {
+        current = color;
+        run = 1;
+      }
+      if (run > capacity) {
+        throw ArgumentError.value(
+          run,
+          'colors',
+          'A consecutive color run holds at most $capacity tiles',
+        );
+      }
+    }
+  }
 
   @override
   String toString() => 'Stack($_colorStack)';
