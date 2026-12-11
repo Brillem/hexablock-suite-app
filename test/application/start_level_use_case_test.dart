@@ -57,5 +57,16 @@ void main() {
       // Then
       api.thenTheStartIsRejected();
     });
+
+    test('should_tell_the_screen_how_many_chips_a_sort_stack_holds', () async {
+      // Given / When
+      final api = await HexaSuiteTestApi().whenLevelStarts(
+        HexaModes.hexaSort,
+        1,
+      );
+
+      // Then
+      api.thenSortStacksHoldAtMost(10);
+    });
   });
 }

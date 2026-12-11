@@ -106,6 +106,47 @@ void main() {
       api.thenTheResumedClockShows(18);
     });
 
+    test('should_not_count_paused_seconds_on_the_fit_clock', () async {
+      // Given
+      final api = await HexaSuiteTestApi()
+          .givenTheFitTwoDominoLevelInProgress();
+      api.givenTheClockShowsSeconds(3);
+      await api.whenTheFirstDominoIsPlacedAtTheStart();
+      api.whenTheGameIsPaused();
+      api.givenTheClockShowsSeconds(18);
+      api.whenTheGameIsUnpaused();
+      api.givenTheClockShowsSeconds(20);
+      await api.whenTheGameIsCheckpointed();
+      await api.whenTheAppRestarts();
+
+      // When
+      await api.whenTheSavedGameIsResumed(HexaModes.hexaFit);
+
+      // Then
+      api.thenTheResumedClockShows(5);
+    });
+
+    test(
+      'should_save_the_seconds_reached_before_the_pause_while_paused',
+      () async {
+        // Given
+        final api = await HexaSuiteTestApi()
+            .givenTheFitTwoDominoLevelInProgress();
+        api.givenTheClockShowsSeconds(3);
+        await api.whenTheFirstDominoIsPlacedAtTheStart();
+        api.whenTheGameIsPaused();
+        api.givenTheClockShowsSeconds(40);
+        await api.whenTheGameIsCheckpointed();
+        await api.whenTheAppRestarts();
+
+        // When
+        await api.whenTheSavedGameIsResumed(HexaModes.hexaFit);
+
+        // Then
+        api.thenTheResumedClockShows(3);
+      },
+    );
+
     test('should_keep_the_saved_game_when_a_level_is_described', () async {
       // Given
       final api = await HexaSuiteTestApi()

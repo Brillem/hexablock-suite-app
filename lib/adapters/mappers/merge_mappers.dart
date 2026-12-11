@@ -6,6 +6,7 @@ import '../../domain/geometry/i_geometry.dart';
 import '../../domain/moves/slide_tile.dart';
 import '../../domain/variants/merge/merge_config.dart';
 import '../../domain/variants/merge/merge_context.dart';
+import '../../domain/variants/merge/merge_resolution.dart';
 import 'hex_keys.dart';
 import 'snapshot_mapping.dart';
 import 'start_game_mapper.dart';
@@ -24,7 +25,10 @@ abstract final class MergeMappers {
             moves: context.moves,
             visiblePieces: const [],
             variant: VariantStateDto<Object>(
-              details: MergeStateDetailsDto(targetValue: context.targetValue),
+              details: MergeStateDetailsDto(
+                targetValue: context.targetValue,
+                spawnEvery: MergeResolution.defaultSpawnEvery,
+              ),
             ),
           ),
         ),

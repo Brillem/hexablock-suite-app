@@ -34,7 +34,6 @@ class TrayGameScreen extends StatefulWidget {
     this.caption,
     this.inLevel = false,
     this.nextAction,
-    this.stackRoom = 0,
     this.record,
     this.tutorialId,
     this.tutorialGoal = TrayTutorialGoal.clearLine,
@@ -51,10 +50,6 @@ class TrayGameScreen extends StatefulWidget {
   final String? caption;
   final bool inLevel;
   final EndAction? nextAction;
-
-  /// The most chips a board stack holds (Sort), or 0 (Lines). See
-  /// [HexBoard.stackRoom].
-  final int stackRoom;
 
   /// The drag tutorial this game shows on its first play, e.g. `lines`.
   final String? tutorialId;
@@ -182,6 +177,14 @@ class _TrayGameScreenState extends State<TrayGameScreen>
     });
     _animating.value = false;
   }
+
+  /// The most chips a board stack holds (Sort), or 0 (Lines). See
+  /// [HexBoard.stackRoom].
+  static int _stackRoom(GameSnapshotDto snapshot) =>
+      switch (snapshot.variant.details) {
+        SortStateDetailsDto(:final stackCapacity) => stackCapacity,
+        _ => 0,
+      };
 
   static Map<String, List<String>> _stacksOf(GameSnapshotDto snapshot) => {
     for (final entry in snapshot.board.filledCells.entries)
@@ -371,7 +374,7 @@ class _TrayGameScreenState extends State<TrayGameScreen>
           flash: _flash,
           onTapCell: (key) => _place(snapshot, key),
           cellScale: _cellScale,
-          stackRoom: widget.stackRoom,
+          stackRoom: _stackRoom(snapshot),
           onDropCell: (key) => _place(snapshot, key),
           onHoverCell: (key) {
             if (key != _hover) setState(() => _hover = key);

@@ -1,4 +1,6 @@
+import '../../domain/game/hexa_modes.dart';
 import '../dtos/level_sync_dtos.dart';
+import '../levels/level_game_ids.dart';
 import '../ports/i_api_client.dart';
 import '../ports/i_level_remote_gateway.dart';
 import '../ports/i_local_level_cache.dart';
@@ -10,6 +12,10 @@ final class SyncLevelsUseCase {
 
   final ILocalLevelCache _cache;
   final ILevelRemoteGateway _remoteGateway;
+
+  /// Synchronizes the levels of a level-based [mode].
+  Future<SyncLevelsResultDto> executeForMode(HexaModes mode) =>
+      execute(LevelGameIds.of(mode));
 
   Future<SyncLevelsResultDto> execute(String gameId) async {
     try {

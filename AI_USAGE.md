@@ -304,6 +304,62 @@ AI-assisted.
 - **Result:** Merged `main` into the PR branch, retained the new tutorial and saved-games entry from `main` as task 23, placed this PR's Android and session-restoration entry immediately after it as task 24, and recorded this conflict repair as task 25.
 - **Verification:** `git diff --cached --check` passed; no unmerged paths or conflict markers remain. `flutter analyze` and `flutter test` were not run because neither Flutter nor Dart is available in this environment.
 
+### 26. Remove the adapter import from the level select screen
+
+- **Date / commits:** 2026-12-11, branch `fix/ui-level-sync-adapter-import`, PR #47 against `main` (first opened as PR #44). Commits: `fix(levels): sync levels by mode so the level screen stops importing an adapter` and `docs(ai): record the level screen adapter import fix in AI_USAGE.md`.
+- **Task, tool and model:** Claude Code (desktop app), Claude Opus 5.5, checked the code against the Clean Architecture dependency rule and fixed the one violation it found.
+- **Prompt (faithful English paraphrase):** "What is still missing or needs review? For example, should we check whether the diagram violates Clean Architecture?" After the read-only check, the user approved fixing the violation in a separate PR.
+- **Findings of the check:**
+  - `lib/domain` and `lib/application` import no Flutter, storage, network, adapter or UI code.
+  - `lib/ui/screens/level_select_screen.dart` imported `adapters/levels/level_json.dart` to turn a mode into the backend game id before syncing levels. This is the violation fixed here.
+  - The UI also imports domain types. Simple values such as `HexaModes`, `LevelID` and `GameOutcome` were judged acceptable. `Stack` and `MergeResolution` remain open for the team.
+  - The official diagram does not show the saved-games, tutorial, auth, leaderboard and level sync pieces. Updating it is left to the designer role and team approval.
+- **Team decisions and result:**
+  - `LevelGameIds` in the application layer now owns the mode-to-game-id names, and `LevelJson.gameIdOf` delegates to it.
+  - `SyncLevelsUseCase.executeForMode(HexaModes)` syncs a mode's levels. `execute(String gameId)` is unchanged.
+  - The level select screen calls `executeForMode`. No file in `lib/ui`, `lib/application` or `lib/domain` imports `lib/adapters`.
+- **Testing approach:** A use case test, `should_sync_the_backend_game_id_of_a_level_mode`, checks that the Fit mode syncs the `fit` game id. Its RED run failed to compile because `executeForMode` did not exist.
+- **Evidenced AI errors and corrections:** None recorded.
+- **Verification and limitations:**
+  - `flutter analyze` reported no issues, and `flutter test` passed 236 tests.
+  - A `grep` for `/adapters/` in `lib/ui`, `lib/application` and `lib/domain` found no matches.
+  - The diagram was not checked against the code.
+### 27. Read Sort stack capacity and Merge spawn pace from snapshot DTOs
+
+- **Date / commits:** 2026-12-11, branch `fix/ui-domain-internals`, PR #47 against `main` (first opened as PR #45). Commits: `refactor(ui): read stack capacity and spawn pace from snapshot DTOs instead of domain classes` and `docs(ai): record the snapshot DTO refactor in AI_USAGE.md`.
+- **Task, tool and model:** Claude Code (desktop app), Claude Opus 5.5, removed the UI's last uses of inner domain classes found in the Clean Architecture check of entry 26.
+- **Prompt (faithful English paraphrase):** "Fix the architecture issue." It refers to the UI importing `Stack` and `MergeResolution`.
+- **Team decisions and result:**
+  - `SortStateDetailsDto.stackCapacity` and `MergeStateDetailsDto.spawnEvery` carry the two rules, filled by the Sort and Merge mappers.
+  - `TrayGameScreen` reads the stack capacity from the snapshot, so its `stackRoom` parameter was removed. `MergeScreen` counts moves to the next spawn from the snapshot.
+  - The UI keeps importing simple domain values (`HexaModes`, `LevelID`, `GameOutcome`, `Either`, `GameError`, `ProgressEntry`), which the check judged acceptable.
+- **Testing approach:** Two start tests check that a Sort level reports a stack capacity of 10 and that Merge reports a spawn every 2 moves. Their RED run failed to compile because the DTO fields did not exist.
+- **Evidenced AI errors and corrections:** None recorded.
+- **Verification and limitations:** `flutter analyze` reported no issues and `flutter test` passed 237 tests. On the iOS simulator the Merge "new tile in N moves" counter still showed the right count. The spawn pace in the DTO is the domain default, because the composition does not configure another value.
+### 28. Stop the Fit clock while paused or in the background
+
+- **Date / commits:** 2026-12-11, branch `fix/fit-clock-pause`, PR #47 against `main` (first opened as PR #46). Commits: `fix(fit): stop the game clock while paused or in the background` and `docs(ai): record the paused clock fix in AI_USAGE.md`.
+- **Task, tool and model:** Claude Code (desktop app), Claude Opus 5.5, checked on the iOS simulator whether paused time was counted, verified resume in every mode and fixed the clock.
+- **Prompt (faithful English paraphrase):** "Check the clock issue, I don't think it happens. Then check resume." After the evidence below, the user approved the fix.
+- **Findings:**
+  - The pause menu only stopped the clock drawn on screen. The game clock behind Fit's time score had no way to pause.
+  - On the simulator, a Fit level paused at 0:26 for 20 seconds came back at 0:55 after the app was reopened.
+  - Lines, Merge, Sort and Fit all resumed their saved game after the app was closed and reopened. Each one showed the same board, move count and score.
+- **Team decisions and result:**
+  - `ResumableElapsedTime` can `pause()` and `resume()`, and while paused it keeps reading the seconds reached at the pause.
+  - The new `SetGamePausedUseCase` exposes the pause to the UI as `HexaSuiteComposition.setGamePaused`.
+  - `GameScaffold` pauses the clock when the pause menu opens or the app leaves the foreground. It resumes the clock when the menu closes, or when the app returns with the menu closed.
+- **Testing approach:**
+  - `should_not_count_paused_seconds_on_the_fit_clock`: 3 seconds played, 15 seconds paused and 2 more played resume at 5 seconds.
+  - `should_save_the_seconds_reached_before_the_pause_while_paused`.
+  - Their RED run failed to compile because `setGamePaused` did not exist.
+- **Evidenced AI errors and corrections:**
+  1. **Invalid first check.** The first simulator check closed the app while the pause menu was still open. The game had been saved when the menu opened, so the paused seconds could not appear. This was noticed before drawing a conclusion. The check was repeated by resuming and pausing again before closing the app.
+- **Verification and limitations:**
+  - `flutter analyze` reported no issues, and `flutter test` passed 237 tests.
+  - On the simulator, the same 20-second pause moved the resumed clock from 2:10 to 2:11.
+  - Saved games recorded before this fix keep the seconds already added; starting the level again clears them.
+
 ## Critical evaluation
 
 - **Approximate share of AI-assisted code:** _TODO_

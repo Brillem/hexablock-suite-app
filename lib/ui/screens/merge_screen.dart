@@ -7,7 +7,6 @@ import '../../application/dtos/command_dtos.dart';
 import '../../application/dtos/event_dtos.dart';
 import '../../application/dtos/snapshot_dtos.dart';
 import '../../domain/game/hexa_modes.dart';
-import '../../domain/variants/merge/merge_resolution.dart';
 import '../../l10n/app_localizations.dart';
 import '../board/cell_visual.dart';
 import '../board/hex_board.dart';
@@ -193,9 +192,12 @@ class _MergeScreenState extends State<MergeScreen>
   }
 
   /// Moves left until the next tile spawns: one spawns after every
-  /// [MergeResolution.defaultSpawnEvery] moves.
+  /// [MergeStateDetailsDto.spawnEvery] moves.
   static int _movesToSpawn(GameSnapshotDto snapshot) {
-    const every = MergeResolution.defaultSpawnEvery;
+    final every = switch (snapshot.variant.details) {
+      MergeStateDetailsDto(:final spawnEvery) => spawnEvery,
+      _ => 1,
+    };
     return every - snapshot.moves % every;
   }
 

@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hexablock_suite/application/dtos/level_sync_dtos.dart';
+import 'package:hexablock_suite/domain/game/hexa_modes.dart';
 
 import '../_support/apis/sync_levels_use_case_test_api.dart';
 import '../_support/mothers/level_sync_mother.dart';
@@ -131,5 +132,32 @@ void main() {
         await api.thenCachedLevelIdsForGameEqual('fit', <String>['1']);
       },
     );
+
+    test('should_sync_the_backend_game_id_of_a_level_mode', () async {
+      // Arrange
+      final api = SyncLevelsUseCaseTestApi()
+          .givenEmptyLocalCache()
+          .givenRemoteReturnsLevels(<CachedLevelRecord>[
+            LevelSyncMother.fitCachedRecord(
+              levelId: 1,
+              order: 1,
+              updatedAt: LevelSyncMother.t1,
+            ),
+          ]);
+
+      // Act
+      await api.whenSyncRunsForMode(HexaModes.hexaFit);
+
+      // Assert
+      api
+        ..thenSyncSucceededWithUpdatedCount(
+          expectedGameId: 'fit',
+          expectedUpdatedCount: 1,
+        )
+        ..thenGatewayWasCalledWith(
+          expectedGameId: 'fit',
+          expectedUpdatedSince: null,
+        );
+    });
   });
 }

@@ -53,5 +53,15 @@ void main() {
         api.thenTheStartIsRejected();
       },
     );
+
+    test('should_tell_the_screen_how_often_a_merge_tile_spawns', () async {
+      // Given / When
+      final api = await HexaSuiteTestApi().whenFreePlayStarts(
+        HexaModes.hexaMerge,
+      );
+
+      // Then
+      api.thenATileSpawnsEvery(2);
+    });
   });
 }

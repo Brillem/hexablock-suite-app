@@ -109,12 +109,20 @@ class _GameScaffoldState extends State<GameScaffold>
     WidgetsBinding.instance.addObserver(this);
   }
 
-  /// Saves the game with its current clock when the app leaves the screen.
+  /// Whether the pause menu is open, so returning to the app keeps the
+  /// clock stopped.
+  bool _menuOpen = false;
+
+  /// Stops the clock and saves the game when the app leaves the screen, and
+  /// restarts the clock when the player comes back to the game.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.inactive ||
         state == AppLifecycleState.paused) {
+      widget.controller.setPaused(true);
       widget.controller.checkpoint();
+    } else if (state == AppLifecycleState.resumed && !_menuOpen) {
+      widget.controller.setPaused(false);
     }
   }
 
@@ -261,6 +269,8 @@ class _GameScaffoldState extends State<GameScaffold>
   /// and CANCEL there goes back to the menu.
   Future<void> _pause() async {
     widget.onPausedChanged?.call(true);
+    _menuOpen = true;
+    widget.controller.setPaused(true);
     widget.controller.checkpoint();
     try {
       while (true) {
@@ -295,6 +305,8 @@ class _GameScaffoldState extends State<GameScaffold>
         }
       }
     } finally {
+      _menuOpen = false;
+      widget.controller.setPaused(false);
       if (mounted) widget.onPausedChanged?.call(false);
     }
   }

@@ -200,6 +200,16 @@ final class HexaSuiteTestApi {
     return this;
   }
 
+  HexaSuiteTestApi whenTheGameIsPaused() {
+    _suite.setGamePaused.execute(true);
+    return this;
+  }
+
+  HexaSuiteTestApi whenTheGameIsUnpaused() {
+    _suite.setGamePaused.execute(false);
+    return this;
+  }
+
   Future<HexaSuiteTestApi> whenTheGameIsCheckpointed() async {
     await _suite.checkpointGame.execute();
     return this;
@@ -349,6 +359,16 @@ final class HexaSuiteTestApi {
   void thenTheBoardHasCellsAndFilledCells(int cells, int filled) {
     expect(_started!.snapshot.board.positions, hasLength(cells));
     expect(_started!.snapshot.board.filledCells, hasLength(filled));
+  }
+
+  void thenSortStacksHoldAtMost(int chips) {
+    final details = _started!.snapshot.variant.details as SortStateDetailsDto;
+    expect(details.stackCapacity, chips);
+  }
+
+  void thenATileSpawnsEvery(int moves) {
+    final details = _started!.snapshot.variant.details as MergeStateDetailsDto;
+    expect(details.spawnEvery, moves);
   }
 
   void thenTheTrayOffers(int pieces) {
