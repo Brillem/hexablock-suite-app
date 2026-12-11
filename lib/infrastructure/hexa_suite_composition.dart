@@ -1,4 +1,5 @@
 import '../adapters/mappers/event_mapper.dart';
+import '../adapters/saved_games/in_memory_saved_game_store.dart';
 import '../adapters/tutorials/in_memory_tutorial_store.dart';
 import '../adapters/levels/i_level_file_source.dart';
 import '../adapters/levels/json_level_repository.dart';
@@ -7,10 +8,12 @@ import '../adapters/mappers/lines_mappers.dart';
 import '../adapters/mappers/merge_mappers.dart';
 import '../adapters/mappers/sort_mappers.dart';
 import '../application/aspects/authorized_command_handler.dart';
+import '../application/aspects/journaled_command_handlers.dart';
 import '../application/dtos/auth_dtos.dart';
 import '../application/dtos/command_dtos.dart';
 import '../application/dtos/leaderboard_dtos.dart';
 import '../application/dtos/level_dtos.dart';
+import '../application/dtos/saved_game_dtos.dart';
 import '../application/dtos/snapshot_dtos.dart';
 import '../application/ports/i_auth_repository.dart';
 import '../application/ports/i_command_authorization.dart';
@@ -18,10 +21,13 @@ import '../application/ports/i_command_handler.dart';
 import '../application/ports/i_leaderboard_repository.dart';
 import '../application/ports/i_level_repository.dart';
 import '../application/ports/i_progress_repository.dart';
+import '../application/ports/i_saved_game_store.dart';
 import '../application/ports/i_tutorial_progress_store.dart';
+import '../application/session/game_journal.dart';
 import '../application/session/game_module.dart';
 import '../application/session/game_module_registry.dart';
 import '../application/session/in_memory_active_game_session.dart';
+import '../application/session/resumable_elapsed_time.dart';
 import '../application/use_cases/apply_move_use_case.dart';
 import '../application/use_cases/auth/login_use_case.dart';
 import '../application/use_cases/auth/logout_use_case.dart';
@@ -31,6 +37,9 @@ import '../application/use_cases/get_leaderboard_use_case.dart';
 import '../application/use_cases/list_levels_use_case.dart';
 import '../application/use_cases/load_progress_use_case.dart';
 import '../application/use_cases/save_progress_use_case.dart';
+import '../application/use_cases/saved_games/checkpoint_game_use_case.dart';
+import '../application/use_cases/saved_games/has_saved_game_use_case.dart';
+import '../application/use_cases/saved_games/resume_game_use_case.dart';
 import '../application/use_cases/start_level_use_case.dart';
 import '../application/use_cases/start_run_use_case.dart';
 import '../application/use_cases/sync_levels_use_case.dart';
@@ -60,6 +69,7 @@ final class HexaSuiteComposition {
     ILevelRepository? levelRepository,
     IAuthRepository? auth,
     ITutorialProgressStore? tutorials,
+    ISavedGameStore? savedGames,
     SyncProgressUseCase? syncProgress,
     SyncLevelsUseCase? syncLevels,
     ILeaderboardRepository? leaderboardRepository,
@@ -72,6 +82,9 @@ final class HexaSuiteComposition {
     final levels = levelRepository ?? JsonLevelRepository(levelFiles);
     final authRepository = auth ?? const _GuestAuthRepository();
     final tutorialStore = tutorials ?? InMemoryTutorialStore();
+    final savedGameStore = savedGames ?? InMemorySavedGameStore();
+    final clock = ResumableElapsedTime(elapsedTime);
+    final journal = GameJournal(savedGameStore, clock);
     ICommandHandler<
       GetLeaderboardCommand,
       Either<LeaderboardFailure, LeaderboardPageDto>
@@ -87,7 +100,7 @@ final class HexaSuiteComposition {
     final lines = LinesFactory(geometry);
     final merge = MergeFactory(geometry);
     final sort = SortFactory(geometry);
-    final fit = FitFactory(geometry, elapsedTime: elapsedTime);
+    final fit = FitFactory(geometry, elapsedTime: clock);
 
     final registry = GameModuleRegistry({
       HexaModes.hexaLine: (
@@ -156,15 +169,22 @@ final class HexaSuiteComposition {
       ),
     });
 
+    final startRun = StartRunUseCase(registry);
+    final startLevel = StartLevelUseCase(levels, registry);
+    final applyMove = ApplyMoveUseCase(session);
+    final undoMove = UndoMoveUseCase(session);
+    final redoMove = RedoMoveUseCase(session);
+
     return HexaSuiteComposition._(
-      startRun: StartRunUseCase(registry),
-      startLevel: StartLevelUseCase(levels, registry),
-      applyMove: ApplyMoveUseCase(session),
-      undoMove: AuthorizedCommandHandler(
-        UndoMoveUseCase(session),
-        undoAuthorization ?? _AllowUndo(),
+      startRun: JournaledStartRun(startRun, journal),
+      startLevel: JournaledStartLevel(startLevel, journal),
+      applyMove: JournaledApplyMove(applyMove, journal),
+      undoMove: JournaledHistoryStep(
+        AuthorizedCommandHandler(undoMove, undoAuthorization ?? _AllowUndo()),
+        journal,
+        const UndoneStep(),
       ),
-      redoMove: RedoMoveUseCase(session),
+      redoMove: JournaledHistoryStep(redoMove, journal, const RedoneStep()),
       loadProgress: LoadProgressUseCase(progress),
       listLevels: ListLevelsUseCase(levels, progress),
       register: RegisterUseCase(authRepository),
@@ -176,6 +196,18 @@ final class HexaSuiteComposition {
       getLeaderboard: leaderboardHandler,
       shouldShowTutorial: ShouldShowTutorialUseCase(tutorialStore),
       markTutorialSeen: MarkTutorialSeenUseCase(tutorialStore),
+      resumeGame: ResumeGameUseCase(
+        store: savedGameStore,
+        journal: journal,
+        clock: clock,
+        startRun: startRun,
+        startLevel: startLevel,
+        applyMove: applyMove,
+        undoMove: undoMove,
+        redoMove: redoMove,
+      ),
+      hasSavedGame: HasSavedGameUseCase(savedGameStore),
+      checkpointGame: CheckpointGameUseCase(journal),
     );
   }
 
@@ -196,6 +228,9 @@ final class HexaSuiteComposition {
     required this.getLeaderboard,
     required this.shouldShowTutorial,
     required this.markTutorialSeen,
+    required this.resumeGame,
+    required this.hasSavedGame,
+    required this.checkpointGame,
   });
 
   final ICommandHandler<StartRunCommand<Object>, StartGameDto> startRun;
@@ -231,6 +266,15 @@ final class HexaSuiteComposition {
 
   /// Records that a tutorial was seen.
   final MarkTutorialSeenUseCase markTutorialSeen;
+
+  /// Restores the game left in progress in a mode, or null when there is none.
+  final ResumeGameUseCase resumeGame;
+
+  /// Whether a mode has a game left in progress.
+  final HasSavedGameUseCase hasSavedGame;
+
+  /// Saves the game in progress with the current clock (call it on app pause).
+  final CheckpointGameUseCase checkpointGame;
 }
 
 final class _AllowUndo implements ICommandAuthorization<UndoMoveCommand> {

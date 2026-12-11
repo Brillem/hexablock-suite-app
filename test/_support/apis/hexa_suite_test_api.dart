@@ -1,11 +1,14 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hexablock_suite/adapters/repositories/in_memory_progress_repository.dart';
+import 'package:hexablock_suite/adapters/saved_games/in_memory_saved_game_store.dart';
 import 'package:hexablock_suite/application/dtos/cell_dtos.dart';
 import 'package:hexablock_suite/application/dtos/command_dtos.dart';
 import 'package:hexablock_suite/application/dtos/event_dtos.dart';
 import 'package:hexablock_suite/application/dtos/level_dtos.dart';
+import 'package:hexablock_suite/application/dtos/saved_game_dtos.dart';
 import 'package:hexablock_suite/application/dtos/snapshot_dtos.dart';
 import 'package:hexablock_suite/application/ports/i_command_authorization.dart';
+import 'package:hexablock_suite/application/ports/i_saved_game_store.dart';
 import 'package:hexablock_suite/domain/core/either.dart';
 import 'package:hexablock_suite/domain/core/game_error.dart';
 import 'package:hexablock_suite/domain/game/game_outcome.dart';
@@ -15,6 +18,7 @@ import 'package:hexablock_suite/domain/progress/progress_entry.dart';
 import 'package:hexablock_suite/infrastructure/hexa_suite_composition.dart';
 
 import '../fakes/denying_authorization.dart';
+import '../fakes/failing_saved_game_store.dart';
 import '../fakes/fixed_elapsed_time.dart';
 import '../fakes/in_memory_level_file_source.dart';
 import '../mothers/level_file_mother.dart';
@@ -27,7 +31,11 @@ final class HexaSuiteTestApi {
   final _progress = InMemoryProgressRepository();
   final _clock = FixedElapsedTime(0);
   ICommandAuthorization<UndoMoveCommand>? _undoAuthorization;
-  late final HexaSuiteComposition _suite = HexaSuiteComposition(
+  ISavedGameStore _savedGames = InMemorySavedGameStore();
+  late HexaSuiteComposition _suite = _compose();
+
+  /// Builds the app over the same device storage, as a fresh launch does.
+  HexaSuiteComposition _compose() => HexaSuiteComposition(
     levelFiles: InMemoryLevelFileSource(
       levels: {
         const LevelID(HexaModes.hexaFit, LevelFileMother.fitDominoLevelId):
@@ -46,6 +54,7 @@ final class HexaSuiteTestApi {
     progress: _progress,
     elapsedTime: _clock,
     undoAuthorization: _undoAuthorization,
+    savedGames: _savedGames,
   );
 
   StartGameDto? _started;
@@ -58,6 +67,10 @@ final class HexaSuiteTestApi {
   ProgressInfo? _loadedProgress;
   List<LevelEntryDto>? _listedLevels;
   bool? _tutorialShouldShow;
+  String? _fingerprintBeforeRestart;
+  ResumedGameDto? _resumed;
+  bool _resumeAttempted = false;
+  bool? _hasSavedGame;
 
   // --- GIVEN ---
 
@@ -95,7 +108,68 @@ final class HexaSuiteTestApi {
     return this;
   }
 
+  HexaSuiteTestApi givenTheDeviceCannotSaveGames() {
+    _savedGames = FailingSavedGameStore();
+    return this;
+  }
+
+  HexaSuiteTestApi givenTheClockShowsSeconds(int seconds) {
+    _clock.seconds = seconds;
+    return this;
+  }
+
+  /// Leaves on the device a saved game whose moves no longer replay.
+  Future<HexaSuiteTestApi> givenASavedLinesGameThatCannotBeReplayed() async {
+    await _savedGames.save(
+      SavedGameDto(
+        mode: HexaModes.hexaLine,
+        start: const SavedRunStart(options: LinesOptionsDto(seed: 42)),
+        steps: const [
+          AppliedMoveStep(details: PlacePieceDto(pieceId: 999, anchor: '9,9')),
+        ],
+        elapsedSeconds: 0,
+      ),
+    );
+    return this;
+  }
+
   // --- WHEN ---
+
+  /// Closes the app without finishing the game and opens it again.
+  Future<HexaSuiteTestApi> whenTheAppRestarts() async {
+    _fingerprintBeforeRestart = _fingerprint(_currentSnapshot);
+    _suite = _compose();
+    _clock.seconds = 0;
+    _started = null;
+    _lastMove = null;
+    _snapshotBeforeMove = null;
+    return this;
+  }
+
+  Future<HexaSuiteTestApi> whenTheSavedGameIsResumed(HexaModes mode) async {
+    _resumeAttempted = true;
+    _resumed = await _suite.resumeGame.execute(mode);
+    final resumed = _resumed;
+    if (resumed != null) _started = resumed.game;
+    return this;
+  }
+
+  Future<HexaSuiteTestApi> whenTheSavedGameIsCheckedFor(HexaModes mode) async {
+    _hasSavedGame = await _suite.hasSavedGame.execute(mode);
+    return this;
+  }
+
+  Future<HexaSuiteTestApi> whenTheGameIsCheckpointed() async {
+    await _suite.checkpointGame.execute();
+    return this;
+  }
+
+  Future<HexaSuiteTestApi> whenTheSecondDominoIsPlacedAfterSeconds(
+    int seconds,
+  ) {
+    _clock.seconds = seconds;
+    return whenTheSecondDominoIsPlacedAtTheEnd();
+  }
 
   Future<HexaSuiteTestApi> whenTheTutorialIsCheckedFor(
     String tutorialId,
@@ -115,6 +189,7 @@ final class HexaSuiteTestApi {
   );
 
   Future<HexaSuiteTestApi> whenLevelStarts(HexaModes mode, int id) async {
+    _forgetThePreviousGame();
     try {
       _started = await _suite.startLevel.execute(
         StartLevelCommand(levelId: LevelID(mode, id)),
@@ -194,6 +269,32 @@ final class HexaSuiteTestApi {
   }
 
   // --- THEN ---
+
+  void thenTheResumedGameMatchesTheGameBeforeRestart() {
+    expect(_resumed, isNotNull, reason: 'no saved game was resumed');
+    expect(_fingerprint(_resumed!.game.snapshot), _fingerprintBeforeRestart);
+  }
+
+  void thenTheResumedGameIs(HexaModes mode, {int? levelId}) {
+    expect(_resumed!.game.mode, mode);
+    expect(
+      _resumed!.game.levelId,
+      levelId == null ? isNull : LevelID(mode, levelId),
+    );
+  }
+
+  void thenTheResumedClockShows(int seconds) {
+    expect(_resumed!.elapsedSeconds, seconds);
+  }
+
+  void thenNothingIsResumed() {
+    expect(_resumeAttempted, isTrue);
+    expect(_resumed, isNull);
+  }
+
+  void thenThereIsASavedGame() => expect(_hasSavedGame, isTrue);
+
+  void thenThereIsNoSavedGame() => expect(_hasSavedGame, isFalse);
 
   void thenTheTutorialShows() => expect(_tutorialShouldShow, isTrue);
 
@@ -347,9 +448,9 @@ final class HexaSuiteTestApi {
     expect(_undoFailure, isA<StateError>());
   }
 
-  void thenTheStoredProgressIsAFitRating(int stars) {
+  void thenTheStoredProgressIsAFitRating(int stars, {int levelId = 1}) {
     final entry = _loadedProgress!.entries.single as LevelRated;
-    expect(entry.levelId, const LevelID(HexaModes.hexaFit, 1));
+    expect(entry.levelId, LevelID(HexaModes.hexaFit, levelId));
     expect(entry.stars, stars);
   }
 
@@ -378,6 +479,7 @@ final class HexaSuiteTestApi {
       _started!.snapshot;
 
   Future<HexaSuiteTestApi> _start(StartRunCommand<Object> command) async {
+    _forgetThePreviousGame();
     try {
       _started = await _suite.startRun.execute(command);
     } catch (error) {
@@ -396,6 +498,12 @@ final class HexaSuiteTestApi {
     return this;
   }
 
+  void _forgetThePreviousGame() {
+    _lastMove = null;
+    _snapshotBeforeMove = null;
+    _lastEvents = const [];
+  }
+
   GameSnapshotDto? get _currentSnapshotOrNull =>
       _lastMove?.fold((_) => null, (s) => s) ??
       _snapshotBeforeMove ??
@@ -406,6 +514,29 @@ final class HexaSuiteTestApi {
         _snapshotBeforeMove = s;
         return s;
       });
+
+  /// Everything the player sees of a snapshot, as one comparable string.
+  static String _fingerprint(GameSnapshotDto snapshot) {
+    String cell(CellValueDto<Object> value) => switch (value.details) {
+      final NumericCellDetailsDto d => '${d.value}',
+      final ColorCellDetailsDto d => d.name,
+      final StackCellDetailsDto d => d.colors.join('/'),
+      final other => '$other',
+    };
+    final cells = snapshot.board.filledCells.entries.toList()
+      ..sort((a, b) => a.key.compareTo(b.key));
+    return [
+      for (final entry in cells) '${entry.key}=${cell(entry.value)}',
+      'score=${snapshot.score}',
+      'moves=${snapshot.moves}',
+      for (final piece in snapshot.visiblePieces)
+        'piece=${piece.id}@${piece.anchor}:${piece.components.join(';')}'
+            ':${cell(piece.value)}',
+      'outcome=${snapshot.outcome}',
+      'undo=${snapshot.canUndo}',
+      'redo=${snapshot.canRedo}',
+    ].join('|');
+  }
 
   static Object _optionsFor(HexaModes mode) => switch (mode) {
     HexaModes.hexaMerge => const MergeOptionsDto(seed: 11, targetValue: 2048),
