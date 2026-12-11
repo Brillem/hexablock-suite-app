@@ -78,7 +78,8 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegates.
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -86,7 +87,9 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        ...GlobalMaterialLocalizations.delegates,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -652,6 +655,180 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not load the leaderboard.'**
   String get leaderboardErrorUnexpected;
+
+  /// No description provided for @tooltipBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get tooltipBack;
+
+  /// No description provided for @tooltipPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get tooltipPause;
+
+  /// No description provided for @modeLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'{mode} · LEVEL {level}'**
+  String modeLevel(String mode, String level);
+
+  /// No description provided for @statCombo.
+  ///
+  /// In en, this message translates to:
+  /// **'Combo'**
+  String get statCombo;
+
+  /// No description provided for @statBestTile.
+  ///
+  /// In en, this message translates to:
+  /// **'Best tile'**
+  String get statBestTile;
+
+  /// No description provided for @bannerLine.
+  ///
+  /// In en, this message translates to:
+  /// **'LINE!'**
+  String get bannerLine;
+
+  /// No description provided for @bannerLines.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} LINES!'**
+  String bannerLines(int count);
+
+  /// No description provided for @bannerCleared.
+  ///
+  /// In en, this message translates to:
+  /// **'CLEARED!'**
+  String get bannerCleared;
+
+  /// No description provided for @mergeNextTile.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{NEW TILE IN 1 MOVE} other{NEW TILE IN {count} MOVES}}'**
+  String mergeNextTile(int count);
+
+  /// No description provided for @pauseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'PAUSED'**
+  String get pauseTitle;
+
+  /// No description provided for @pauseSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{mode} · SCORE {score}'**
+  String pauseSubtitle(String mode, int score);
+
+  /// No description provided for @pauseResume.
+  ///
+  /// In en, this message translates to:
+  /// **'RESUME'**
+  String get pauseResume;
+
+  /// No description provided for @pauseSound.
+  ///
+  /// In en, this message translates to:
+  /// **'SOUND'**
+  String get pauseSound;
+
+  /// No description provided for @pauseSoundOn.
+  ///
+  /// In en, this message translates to:
+  /// **'ON'**
+  String get pauseSoundOn;
+
+  /// No description provided for @pauseSoundOff.
+  ///
+  /// In en, this message translates to:
+  /// **'OFF'**
+  String get pauseSoundOff;
+
+  /// No description provided for @pauseTutorial.
+  ///
+  /// In en, this message translates to:
+  /// **'TUTORIAL'**
+  String get pauseTutorial;
+
+  /// No description provided for @pauseQuit.
+  ///
+  /// In en, this message translates to:
+  /// **'QUIT TO MENU'**
+  String get pauseQuit;
+
+  /// No description provided for @restartQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'RESTART?'**
+  String get restartQuestion;
+
+  /// No description provided for @restartLoseRun.
+  ///
+  /// In en, this message translates to:
+  /// **'You will lose this run.'**
+  String get restartLoseRun;
+
+  /// No description provided for @restartScoreSoFar.
+  ///
+  /// In en, this message translates to:
+  /// **'Score so far: {score}'**
+  String restartScoreSoFar(int score);
+
+  /// No description provided for @endWinTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'WIN!'**
+  String get endWinTitle;
+
+  /// No description provided for @endBustTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'BUST!'**
+  String get endBustTitle;
+
+  /// No description provided for @endNewBest.
+  ///
+  /// In en, this message translates to:
+  /// **'NEW BEST'**
+  String get endNewBest;
+
+  /// No description provided for @endFinalScore.
+  ///
+  /// In en, this message translates to:
+  /// **'FINAL SCORE'**
+  String get endFinalScore;
+
+  /// No description provided for @endPreviousBest.
+  ///
+  /// In en, this message translates to:
+  /// **'PREVIOUS BEST'**
+  String get endPreviousBest;
+
+  /// No description provided for @endReplay.
+  ///
+  /// In en, this message translates to:
+  /// **'REPLAY'**
+  String get endReplay;
+
+  /// No description provided for @endLevels.
+  ///
+  /// In en, this message translates to:
+  /// **'LEVELS'**
+  String get endLevels;
+
+  /// No description provided for @endHome.
+  ///
+  /// In en, this message translates to:
+  /// **'HOME'**
+  String get endHome;
+
+  /// No description provided for @endStars.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of 3 stars'**
+  String endStars(int count);
 }
 
 class _AppLocalizationsDelegate

@@ -7,7 +7,6 @@ import '../../application/dtos/cell_dtos.dart';
 import '../../application/dtos/command_dtos.dart';
 import '../../application/dtos/snapshot_dtos.dart';
 import '../../domain/game/game_outcome.dart';
-import '../../domain/game/hexa_modes.dart';
 import '../../domain/game/level_id.dart';
 import '../../l10n/app_localizations.dart';
 import '../board/cell_visual.dart';
@@ -16,8 +15,10 @@ import '../board/hex_layout.dart';
 import '../board/piece_preview.dart';
 import '../game/game_controller.dart';
 import '../game/game_scaffold.dart';
+import '../game/game_hud.dart';
+import '../game/game_records.dart';
 import '../suite_scope.dart';
-import '../widgets/pixel_icon.dart';
+import '../theme/retro_palette.dart';
 
 /// Hexa Fit: rotate pieces and fill the figure. A placed piece is lifted with
 /// a tap or dragged straight to another spot.
@@ -34,6 +35,7 @@ class FitScreen extends StatefulWidget {
 class _FitScreenState extends State<FitScreen> {
   final _cellScale = ValueNotifier<double>(0);
   GameController? _controller;
+  GameRecord? _record;
   int? _selectedId;
   int _rotation = 0;
   String? _hover;
@@ -50,15 +52,18 @@ class _FitScreenState extends State<FitScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _controller ??=
-        GameController(
-            SuiteScope.of(context),
-            (suite) => suite.startLevel.execute(
-              StartLevelCommand(levelId: widget.levelId),
-            ),
-          )
-          ..addListener(_syncClock)
-          ..start();
+    final suite = SuiteScope.of(context);
+    _record ??= FitLevelRecord(suite, widget.levelId);
+    // Assigned before starting: start() notifies _syncClock, which reads it.
+    if (_controller == null) {
+      _controller = GameController(
+        suite,
+        (suite) => suite.startLevel.execute(
+          StartLevelCommand(levelId: widget.levelId),
+        ),
+      )..addListener(_syncClock);
+      _controller!.start();
+    }
     _ticker ??= Timer.periodic(const Duration(seconds: 1), (_) {
       if (_clock.isRunning) setState(() {});
     });
@@ -81,14 +86,33 @@ class _FitScreenState extends State<FitScreen> {
     if (snapshot.outcome != GameOutcome.playing) _clock.stop();
   }
 
-  /// The best stars saved for this level, which include this win.
-  Future<int?> _bestStars() async {
-    final levels = await SuiteScope.of(context).listLevels
-        .execute(HexaModes.hexaFit);
-    for (final level in levels) {
-      if (level.levelId == widget.levelId) return level.stars;
+  /// Stops the clock while the pause menu is open.
+  void _onPaused(bool paused) {
+    final snapshot = _controller?.snapshot;
+    if (paused) {
+      _clock.stop();
+    } else if (snapshot != null && snapshot.outcome == GameOutcome.playing) {
+      _clock.start();
     }
-    return null;
+  }
+
+  Future<void> _undo() async {
+    final error = await _controller!.undo();
+    if (mounted) showMoveError(context, error);
+  }
+
+  Future<void> _redo() async {
+    final error = await _controller!.redo();
+    if (mounted) showMoveError(context, error);
+  }
+
+  /// Pieces on the board out of all pieces of the level.
+  String _pieces(GameSnapshotDto snapshot) {
+    final placed = {
+      for (final cell in snapshot.board.filledCells.values)
+        if (cell.details case NumericCellDetailsDto(:final value)) value,
+    }.length;
+    return '$placed/${placed + snapshot.visiblePieces.length}';
   }
 
   String get _time {
@@ -206,30 +230,21 @@ class _FitScreenState extends State<FitScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return GameScaffold(
-      title: l10n.levelTitle('Hexa Fit', widget.levelId.id),
+      title: l10n.modeLevel('Fit', '${widget.levelId.id}'),
+      modeName: 'Hexa Fit',
+      accent: ModeAccent.fit,
+      caption: l10n.levelTitle('Hexa Fit', widget.levelId.id),
+      inLevel: true,
       controller: _controller!,
-      showUndo: true,
-      showRedo: true,
-      victoryMessage: l10n.victoryFigure,
       nextAction: widget.nextAction,
-      victoryStars: _bestStars,
+      record: _record,
+      onPausedChanged: _onPaused,
+      endStats: (_) => [GameStat(label: l10n.statTime, value: _time)],
       stats: (snapshot) => [
-        (
-          label: l10n.statScore,
-          value: '${snapshot.score}',
-          icon: Icons.star_rounded,
-        ),
-        (
-          label: l10n.statMoves,
-          value: '${snapshot.moves}',
-          icon: Icons.touch_app,
-        ),
-        (label: l10n.statTime, value: _time, icon: Icons.timer_rounded),
-        (
-          label: l10n.statPieces,
-          value: '${snapshot.visiblePieces.length}',
-          icon: Icons.extension_rounded,
-        ),
+        GameStat(label: l10n.statScore, value: '${snapshot.score}', gold: true),
+        GameStat(label: l10n.statMoves, value: '${snapshot.moves}'),
+        GameStat(label: l10n.statTime, value: _time),
+        GameStat(label: l10n.statPieces, value: _pieces(snapshot)),
       ],
       board: (snapshot) {
         final selected = _selected(snapshot);
@@ -282,40 +297,13 @@ class _FitScreenState extends State<FitScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      l10n.fitHint,
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                  ),
-                  IconButton.filled(
-                    key: const ValueKey('rotate-left'),
-                    tooltip: l10n.tooltipRotateLeft,
-                    onPressed: selected == null
-                        ? null
-                        : () => setState(() => _rotation = (_rotation + 5) % 6),
-                    icon: const PixelIcon(Icons.rotate_left_rounded),
-                  ),
-                  IconButton.filled(
-                    key: const ValueKey('rotate-right'),
-                    tooltip: l10n.tooltipRotateRight,
-                    onPressed: selected == null
-                        ? null
-                        : () => setState(() => _rotation = (_rotation + 1) % 6),
-                    icon: const PixelIcon(Icons.rotate_right_rounded),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 child: Row(
                   children: [
                     for (final piece in snapshot.visiblePieces)
                       Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        padding: const EdgeInsets.symmetric(horizontal: 7),
                         child: PiecePreview(
                           key: ValueKey('tray-${piece.id}'),
                           components: piece.id == selected?.id
@@ -331,6 +319,58 @@ class _FitScreenState extends State<FitScreen> {
                       ),
                   ],
                 ),
+              ),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Expanded(
+                    child: ActionTile(
+                      key: const ValueKey('fit-undo'),
+                      label: 'UNDO',
+                      tooltip: l10n.tooltipUndo,
+                      icon: Icons.undo_rounded,
+                      onPressed: snapshot.canUndo ? _undo : null,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: ActionTile(
+                      key: const ValueKey('fit-redo'),
+                      label: 'REDO',
+                      tooltip: l10n.tooltipRedo,
+                      icon: Icons.redo_rounded,
+                      onPressed: snapshot.canRedo ? _redo : null,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: ActionTile(
+                      key: const ValueKey('rotate-left'),
+                      label: 'ROT L',
+                      tooltip: l10n.tooltipRotateLeft,
+                      icon: Icons.rotate_left_rounded,
+                      iconColor: RetroPalette.gold,
+                      onPressed: selected == null
+                          ? null
+                          : () =>
+                                setState(() => _rotation = (_rotation + 5) % 6),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: ActionTile(
+                      key: const ValueKey('rotate-right'),
+                      label: 'ROT R',
+                      tooltip: l10n.tooltipRotateRight,
+                      icon: Icons.rotate_right_rounded,
+                      iconColor: RetroPalette.gold,
+                      onPressed: selected == null
+                          ? null
+                          : () =>
+                                setState(() => _rotation = (_rotation + 1) % 6),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),

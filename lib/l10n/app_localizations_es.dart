@@ -329,4 +329,109 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get leaderboardErrorUnexpected => 'No se pudo cargar el ranking.';
+
+  @override
+  String get tooltipBack => 'Volver';
+
+  @override
+  String get tooltipPause => 'Pausa';
+
+  @override
+  String modeLevel(String mode, String level) {
+    return '$mode · NIVEL $level';
+  }
+
+  @override
+  String get statCombo => 'Combo';
+
+  @override
+  String get statBestTile => 'Mejor ficha';
+
+  @override
+  String get bannerLine => '¡LÍNEA!';
+
+  @override
+  String bannerLines(int count) {
+    return '¡$count LÍNEAS!';
+  }
+
+  @override
+  String get bannerCleared => '¡LIMPIO!';
+
+  @override
+  String mergeNextTile(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'FICHA NUEVA EN $count JUGADAS',
+      one: 'FICHA NUEVA EN 1 JUGADA',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get pauseTitle => 'PAUSA';
+
+  @override
+  String pauseSubtitle(String mode, int score) {
+    return '$mode · PUNTOS $score';
+  }
+
+  @override
+  String get pauseResume => 'SEGUIR';
+
+  @override
+  String get pauseSound => 'SONIDO';
+
+  @override
+  String get pauseSoundOn => 'SÍ';
+
+  @override
+  String get pauseSoundOff => 'NO';
+
+  @override
+  String get pauseTutorial => 'TUTORIAL';
+
+  @override
+  String get pauseQuit => 'SALIR AL MENÚ';
+
+  @override
+  String get restartQuestion => '¿REINICIAR?';
+
+  @override
+  String get restartLoseRun => 'Perderás esta partida.';
+
+  @override
+  String restartScoreSoFar(int score) {
+    return 'Puntos hasta ahora: $score';
+  }
+
+  @override
+  String get endWinTitle => '¡GANASTE!';
+
+  @override
+  String get endBustTitle => '¡PERDISTE!';
+
+  @override
+  String get endNewBest => 'NUEVO RÉCORD';
+
+  @override
+  String get endFinalScore => 'PUNTOS FINALES';
+
+  @override
+  String get endPreviousBest => 'RÉCORD ANTERIOR';
+
+  @override
+  String get endReplay => 'REPETIR';
+
+  @override
+  String get endLevels => 'NIVELES';
+
+  @override
+  String get endHome => 'INICIO';
+
+  @override
+  String endStars(int count) {
+    return '$count de 3 estrellas';
+  }
 }

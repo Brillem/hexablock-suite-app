@@ -7,6 +7,8 @@ import '../../application/dtos/snapshot_dtos.dart';
 import '../../domain/game/hexa_modes.dart';
 import '../../domain/game/level_id.dart';
 import '../../l10n/app_localizations.dart';
+import '../game/game_hud.dart';
+import '../game/game_records.dart';
 import 'fit_screen.dart';
 import 'merge_screen.dart';
 import 'tray_game_screen.dart';
@@ -18,34 +20,37 @@ abstract final class GameRoutes {
       final l10n = AppLocalizations.of(context);
       return TrayGameScreen(
         title: 'Hexa Lines',
+        modeName: 'Hexa Lines',
+        accent: ModeAccent.lines,
         defeatMessage: l10n.defeatNoPieceFits,
+        record: (suite) => ScoreRecord(suite, HexaModes.hexaLine),
         start: (suite) => suite.startRun.execute(
           StartRunCommand<Object>(
             mode: HexaModes.hexaLine,
             options: LinesOptionsDto(seed: math.Random().nextInt(1 << 31)),
           ),
         ),
-        stats: (snapshot) => [
-          (
-            label: l10n.statScore,
-            value: '${snapshot.score}',
-            icon: Icons.star_rounded,
-          ),
-          // The streak multiplier the next line clear would get.
-          (
-            label: l10n.statMultiplier,
-            value: switch (snapshot.variant.details) {
-              LinesStateDetailsDto(:final streak) => '×${streak + 1}',
-              _ => '×1',
-            },
-            icon: Icons.local_fire_department_rounded,
-          ),
-          (
-            label: l10n.statMoves,
-            value: '${snapshot.moves}',
-            icon: Icons.touch_app,
-          ),
-        ],
+        stats: (snapshot) {
+          final streak = switch (snapshot.variant.details) {
+            LinesStateDetailsDto(:final streak) => streak,
+            _ => 0,
+          };
+          return [
+            GameStat(
+              label: l10n.statScore,
+              value: '${snapshot.score}',
+              gold: true,
+            ),
+            // The streak multiplier the next line clear would get; the cell
+            // turns red while a streak is running.
+            GameStat(
+              label: l10n.statCombo,
+              value: '×${streak + 1}',
+              hot: streak > 0,
+            ),
+            GameStat(label: l10n.statMoves, value: '${snapshot.moves}'),
+          ];
+        },
       );
     },
   );
@@ -79,32 +84,34 @@ abstract final class GameRoutes {
       ),
       _ => TrayGameScreen(
         key: ValueKey(levelId.key),
-        title: l10n.levelTitle('Hexa Sort', levelId.id),
-        victoryMessage: l10n.victoryAllGoals,
+        title: l10n.modeLevel('Sort', '${levelId.id}'),
+        modeName: 'Hexa Sort',
+        accent: ModeAccent.sort,
+        caption: l10n.levelTitle('Hexa Sort', levelId.id),
+        inLevel: true,
         nextAction: next,
+        record: (suite) => SortLevelRecord(suite, levelId),
         start: (suite) =>
             suite.startLevel.execute(StartLevelCommand(levelId: levelId)),
-        stats: (snapshot) => [
-          (
-            label: l10n.statGoals,
-            value: switch (snapshot.variant.details) {
-              SortStateDetailsDto(:final goalsDone, :final goalsTarget) =>
-                '$goalsDone / $goalsTarget',
-              _ => '-',
-            },
-            icon: Icons.flag_rounded,
-          ),
-          (
-            label: l10n.statScore,
-            value: '${snapshot.score}',
-            icon: Icons.star_rounded,
-          ),
-          (
-            label: l10n.statMoves,
-            value: '${snapshot.moves}',
-            icon: Icons.touch_app,
-          ),
-        ],
+        stats: (snapshot) {
+          final (done, target) = switch (snapshot.variant.details) {
+            SortStateDetailsDto(:final goalsDone, :final goalsTarget) => (
+              goalsDone,
+              goalsTarget,
+            ),
+            _ => (0, 0),
+          };
+          return [
+            GameStat(
+              label: l10n.statGoals,
+              value: '$done/$target',
+              gold: true,
+              progress: target == 0 ? 0 : done / target,
+            ),
+            GameStat(label: l10n.statScore, value: '${snapshot.score}'),
+            GameStat(label: l10n.statMoves, value: '${snapshot.moves}'),
+          ];
+        },
       ),
     };
   }
