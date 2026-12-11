@@ -38,5 +38,23 @@ void main() {
       // Assert
       api.thenPreviouslyStoredTokenWasRemoved(ApiPayloadMother.sampleJwt);
     });
+
+    test(
+      'should_persist_and_delete_username_metadata_when_written_and_deleted',
+      () async {
+        // Arrange
+        final api = SecureTokenStorageTestApi().givenEmptySecureStorage();
+
+        // Act
+        await api.whenUsernameIsWritten('retro_admin');
+        // Assert written
+        api.thenReadTokenEquals('retro_admin');
+
+        // Act delete
+        await api.whenUsernameIsDeleted();
+        // Assert deleted
+        api.thenReadTokenEquals(null);
+      },
+    );
   });
 }

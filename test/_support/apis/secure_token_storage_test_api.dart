@@ -48,6 +48,20 @@ final class SecureTokenStorageTestApi {
     return this;
   }
 
+  Future<SecureTokenStorageTestApi> whenUsernameIsWritten(
+    String username,
+  ) async {
+    await _sut.writeUsername(username);
+    _readResult = await _sut.readUsername();
+    return this;
+  }
+
+  Future<SecureTokenStorageTestApi> whenUsernameIsDeleted() async {
+    await _sut.deleteUsername();
+    _readResult = await _sut.readUsername();
+    return this;
+  }
+
   // --- THEN ---
 
   void thenReadTokenEquals(String? expectedToken) {

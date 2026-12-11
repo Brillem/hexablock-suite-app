@@ -54,8 +54,14 @@ final class HttpAuthRepositoryTestApi {
     return this;
   }
 
-  Future<HttpAuthRepositoryTestApi> givenPersistedToken(String token) async {
+  Future<HttpAuthRepositoryTestApi> givenPersistedToken(
+    String token, {
+    String? persistedUsername,
+  }) async {
     await _tokenStorage.writeToken(token);
+    if (persistedUsername != null) {
+      await _tokenStorage.writeUsername(persistedUsername);
+    }
     return this;
   }
 
@@ -87,6 +93,17 @@ final class HttpAuthRepositoryTestApi {
 
   Future<HttpAuthRepositoryTestApi> whenSessionIsRestored() async {
     _restoredSession = await _sut.restoreSession();
+    return this;
+  }
+
+  /// Simulates a cold app restart by creating a brand-new [HttpAuthRepository]
+  /// over the same persisted [InMemoryTokenStorage] without any in-memory cache.
+  Future<HttpAuthRepositoryTestApi> whenAppRestartsAndRestoresSession() async {
+    final restartedRepo = HttpAuthRepository(
+      apiClient: _apiClient,
+      tokenStorage: _tokenStorage,
+    );
+    _restoredSession = await restartedRepo.restoreSession();
     return this;
   }
 
@@ -140,6 +157,7 @@ final class HttpAuthRepositoryTestApi {
 
   void thenTokenWasClearedFromStorage() {
     expect(_tokenStorage.currentToken, isNull);
+    expect(_tokenStorage.currentUsername, isNull);
   }
 
   void thenRestoredSessionMatched({
@@ -158,5 +176,6 @@ final class HttpAuthRepositoryTestApi {
   void thenNoSessionWasRestoredAndTokenWasCleared() {
     expect(_restoredSession, isNull);
     expect(_tokenStorage.currentToken, isNull);
+    expect(_tokenStorage.currentUsername, isNull);
   }
 }

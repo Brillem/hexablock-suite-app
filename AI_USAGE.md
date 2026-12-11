@@ -288,6 +288,22 @@ AI-assisted.
   - The game clock keeps counting while the pause menu stops the visible one, so a resumed Fit level can show more seconds than the screen showed. This behavior predates this work.
   - The saved-games review reported non-blocking notes: each move rewrites the whole journal, failed saves are not logged, and a transient read failure on resume discards the save.
 
+### 24. Fix Android release INTERNET permission and session username restoration
+
+- **Date / commits:** 2026-12-10, branch `fix/android-internet-and-session-restore` (from `main`). Commits: `fix(android): add INTERNET permission to main AndroidManifest for release builds`, `fix(auth): persist session username across app restarts when JWT omits username claim`, and `docs(ai): record Android INTERNET permission and session restore fix in AI_USAGE.md`.
+- **Task, tool and model:** Antigravity (Google Deepmind), using Gemini 4 Neon (Low), resolved two real-device bugs found during `--release` APK smoke testing.
+- **Evidenced bugs and root causes:** (1) `android/app/src/main/AndroidManifest.xml` lacked `<uses-permission android:name="android.permission.INTERNET" />`, blocking network calls in release APK builds (already added in the working tree). (2) On cold app restart, `HttpAuthRepository.restoreSession()` displayed `'player'` instead of the real username because the backend's `JwtTokenService.ts` signs only `sub`, `role`, and `exp` in the JWT payload (omitting `username`), while the client previously persisted only the raw JWT.
+- **Changes and regression tests:** Added segregated pure-Dart port `ISessionMetadataStorage` in `i_token_storage.dart`, implemented it in `SecureTokenStorage` (`hexablock_session_username` key), updated `AuthMapper.sessionFromToken` to prioritize `persistedUsername`, and updated `HttpAuthRepository` to persist `username` on `login`/`register` and clear it on `logout()` or expired-token restoration. Added 4 new 3-level AAA regression tests covering cold restart with a backend-accurate JWT without `username`, logout cleanup, expired-token cleanup, and `SecureTokenStorage` username persistence.
+- **Verification:** `dart format --output=none --set-exit-if-changed` (10 files, 0 changed), `flutter analyze` on all 10 touched files (`No issues found!`), full-repo `flutter analyze` (0 errors, 0 warnings, 0 linter infos beyond Flutter 3.47 `deprecated_member_use`), and `flutter test` (`134` tests passing) all passed. `lib/domain/` was untouched.
+
+### 25. Resolve pull request merge conflicts and preserve AI usage entries
+
+- **Date / branch / pull request:** 2026-12-11, `fix/android-internet-and-session-restore`, PR #41.
+- **Task, tool and model:** Resolve the conflict with `main` while preserving all usage-log entries. GitHub Copilot; model not reported in this session.
+- **Prompt (faithful English paraphrase):** "Resolve the merge conflicts in this pull request, keep every `AI_USAGE.md` entry, place this PR's entries just after the new entries from `main`, and add an entry describing this repair."
+- **Result:** Merged `main` into the PR branch, retained the new tutorial and saved-games entry from `main` as task 23, placed this PR's Android and session-restoration entry immediately after it as task 24, and recorded this conflict repair as task 25.
+- **Verification:** `git diff --cached --check` passed; no unmerged paths or conflict markers remain. `flutter analyze` and `flutter test` were not run because neither Flutter nor Dart is available in this environment.
+
 ## Critical evaluation
 
 - **Approximate share of AI-assisted code:** _TODO_
