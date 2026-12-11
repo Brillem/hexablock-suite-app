@@ -24,6 +24,9 @@ abstract final class GameRoutes {
         modeName: 'Hexa Lines',
         accent: ModeAccent.lines,
         defeatMessage: l10n.defeatNoPieceFits,
+        tutorialId: 'lines',
+        tutorialGoal: TrayTutorialGoal.clearLine,
+        resumes: HexaModes.hexaLine,
         record: (suite) => ScoreRecord(suite, HexaModes.hexaLine),
         start: (suite) => suite.startRun.execute(
           StartRunCommand<Object>(
@@ -93,6 +96,10 @@ abstract final class GameRoutes {
         nextAction: next,
         record: (suite) => SortLevelRecord(suite, levelId),
         stackRoom: domain.Stack.capacity,
+        tutorialId: levelId.id == 1 ? 'sort-1' : null,
+        tutorialGoal: TrayTutorialGoal.completeStack,
+        resumes: HexaModes.hexaSort,
+        level: levelId,
         start: (suite) =>
             suite.startLevel.execute(StartLevelCommand(levelId: levelId)),
         stats: (snapshot) {

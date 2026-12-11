@@ -13,6 +13,8 @@ import '../board/cell_visual.dart';
 import '../board/hex_board.dart';
 import '../board/hex_layout.dart';
 import '../game/game_controller.dart';
+import '../tutorial/tutorial_overlay.dart';
+import '../tutorial/tutorial_targets.dart';
 import '../game/game_hud.dart';
 import '../game/game_records.dart';
 import '../game/game_scaffold.dart';
@@ -41,6 +43,7 @@ class _MergeScreenState extends State<MergeScreen>
   late final _motion = AnimationController(vsync: this)
     ..addListener(() => setState(() {}));
   GameController? _controller;
+  final _boardKey = GlobalKey();
   GameRecord? _record;
 
   /// The board shown while a tile slides; null shows the snapshot.
@@ -77,6 +80,7 @@ class _MergeScreenState extends State<MergeScreen>
           ),
         ),
       ),
+      resumes: HexaModes.hexaMerge,
     )..start();
   }
 
@@ -207,6 +211,29 @@ class _MergeScreenState extends State<MergeScreen>
       showUndo: true,
       record: _record,
       defeatMessage: l10n.defeatNoTileMoves,
+      tutorial: TutorialSpec(
+        id: 'merge',
+        cue: l10n.tutorialSwipe,
+        completes: (events, _) => events.any((e) => e is TilesMergedDto),
+        locate: () {
+          final snapshot = _controller?.snapshot;
+          if (snapshot == null) return null;
+          final slide = TutorialTargets.mergeSlide(
+            positions: snapshot.board.positions,
+            values: {
+              for (final entry in snapshot.board.filledCells.entries)
+                if (entry.value.details case NumericCellDetailsDto(
+                  :final value,
+                ))
+                  entry.key: value,
+            },
+          );
+          return TutorialTargets.swipe(
+            boardKey: _boardKey,
+            slide: slide == null ? null : (from: slide.from, to: slide.to),
+          );
+        },
+      ),
       stats: (snapshot) => [
         GameStat(label: l10n.statScore, value: '${snapshot.score}', gold: true),
         GameStat(label: l10n.statMoves, value: '${snapshot.moves}'),
@@ -220,6 +247,7 @@ class _MergeScreenState extends State<MergeScreen>
           children: [
             Expanded(
               child: HexBoard(
+                key: _boardKey,
                 positions: snapshot.board.positions,
                 cells: {
                   for (final entry in shown.entries)

@@ -8,6 +8,9 @@ import '../audio/game_sounds.dart';
 import '../audio/sfx.dart';
 import '../audio/sfx_scope.dart';
 import '../theme/retro_palette.dart';
+import '../tutorial/tutorial_controller.dart';
+import '../tutorial/tutorial_overlay.dart';
+import '../tutorial/tutorial_store.dart';
 import '../widgets/felt_background.dart';
 import 'game_controller.dart';
 import 'game_dialogs.dart';
@@ -41,6 +44,7 @@ class GameScaffold extends StatefulWidget {
     this.record,
     this.endStats,
     this.onPausedChanged,
+    this.tutorial,
   });
 
   /// The text of the mode pill, e.g. "FIT · LEVEL 6".
@@ -81,11 +85,15 @@ class GameScaffold extends StatefulWidget {
   /// Told when the pause menu opens (true) and closes (false).
   final ValueChanged<bool>? onPausedChanged;
 
+  /// The game's tutorial, shown on its first play and from the pause menu.
+  final TutorialSpec? tutorial;
+
   @override
   State<GameScaffold> createState() => _GameScaffoldState();
 }
 
-class _GameScaffoldState extends State<GameScaffold> {
+class _GameScaffoldState extends State<GameScaffold>
+    with WidgetsBindingObserver {
   GameOutcome _lastOutcome = GameOutcome.playing;
   GameSounds? _sounds;
   SfxService? _sfx;
@@ -93,24 +101,40 @@ class _GameScaffoldState extends State<GameScaffold> {
   /// The record read when the current game started.
   Future<void>? _captured;
   bool _hadSnapshot = false;
+  TutorialController? _tutorial;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  /// Saves the game with its current clock when the app leaves the screen.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.paused) {
+      widget.controller.checkpoint();
+    }
+  }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     _sfx = SfxScope.of(context);
     _sounds = GameSounds(_sfx!);
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    widget.controller.addListener(_onChange);
-    _onChange();
+    if (_tutorial == null) {
+      _tutorial = TutorialController(TutorialScope.of(context));
+      widget.controller.addListener(_onChange);
+      _onChange();
+    }
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     widget.controller.removeListener(_onChange);
+    _tutorial?.dispose();
     _stopWaiting();
     super.dispose();
   }
@@ -118,8 +142,21 @@ class _GameScaffoldState extends State<GameScaffold> {
   void _onChange() {
     _sounds?.onChange(widget.controller);
     final snapshot = widget.controller.snapshot;
-    // A new game starts: read the best it will be compared against.
-    if (snapshot != null && !_hadSnapshot) _captured = widget.record?.capture();
+    // A new game starts: read the best it will be compared against, and
+    // show the tutorial if this mode was never played.
+    if (snapshot != null && !_hadSnapshot) {
+      _captured = widget.record?.capture();
+      _tutorial?.start(widget.tutorial?.id, moves: snapshot.moves);
+    }
+    if (snapshot != null) {
+      final completes = widget.tutorial?.completes;
+      _tutorial?.onMoves(
+        snapshot.moves,
+        completed:
+            completes == null ||
+            completes(widget.controller.lastEvents, snapshot),
+      );
+    }
     _hadSnapshot = snapshot != null;
     final outcome = snapshot?.outcome ?? GameOutcome.playing;
     if (outcome != _lastOutcome && outcome != GameOutcome.playing) {
@@ -181,7 +218,7 @@ class _GameScaffoldState extends State<GameScaffold> {
         void close() => Navigator.of(dialogContext).pop();
         void replay() {
           close();
-          widget.controller.start();
+          widget.controller.start(fresh: true);
         }
 
         void back() {
@@ -224,6 +261,7 @@ class _GameScaffoldState extends State<GameScaffold> {
   /// and CANCEL there goes back to the menu.
   Future<void> _pause() async {
     widget.onPausedChanged?.call(true);
+    widget.controller.checkpoint();
     try {
       while (true) {
         if (!mounted) return;
@@ -235,6 +273,7 @@ class _GameScaffoldState extends State<GameScaffold> {
             score: widget.controller.snapshot?.score ?? 0,
             muted: _sfx!.muted,
             onToggleSound: _sfx!.toggleMute,
+            hasTutorial: _tutorial?.canReplay ?? false,
             onChoice: (choice) => Navigator.of(dialogContext).pop(choice),
           ),
         );
@@ -245,9 +284,12 @@ class _GameScaffoldState extends State<GameScaffold> {
           case PauseChoice.quit:
             Navigator.of(context).maybePop();
             return;
+          case PauseChoice.tutorial:
+            _tutorial?.replay(moves: widget.controller.snapshot?.moves ?? 0);
+            return;
           case PauseChoice.restart:
             if (await _confirmRestart()) {
-              widget.controller.start();
+              widget.controller.start(fresh: true);
               return;
             }
         }
@@ -283,25 +325,43 @@ class _GameScaffoldState extends State<GameScaffold> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: widget.controller,
+      listenable: Listenable.merge([widget.controller, _tutorial]),
       builder: (context, _) {
         final snapshot = widget.controller.snapshot;
         final playing =
             snapshot != null && snapshot.outcome == GameOutcome.playing;
+        final tutorial = widget.tutorial;
+        final showTutorial =
+            playing && tutorial != null && (_tutorial?.visible ?? false);
         return Scaffold(
           body: FeltBackground(
             child: SafeArea(
-              child: Column(
+              child: Stack(
                 children: [
-                  GameHeader(
-                    title: widget.title,
-                    accent: widget.accent,
-                    showUndo: widget.showUndo,
-                    onBack: () => Navigator.of(context).maybePop(),
-                    onUndo: snapshot != null && snapshot.canUndo ? _undo : null,
-                    onPause: playing ? _pause : null,
+                  Column(
+                    children: [
+                      GameHeader(
+                        title: widget.title,
+                        accent: widget.accent,
+                        showUndo: widget.showUndo,
+                        onBack: () => Navigator.of(context).maybePop(),
+                        onUndo: snapshot != null && snapshot.canUndo
+                            ? _undo
+                            : null,
+                        onPause: playing ? _pause : null,
+                      ),
+                      Expanded(child: _body(context, snapshot)),
+                    ],
                   ),
-                  Expanded(child: _body(context, snapshot)),
+                  if (showTutorial)
+                    Positioned.fill(
+                      child: TutorialOverlay(
+                        key: ValueKey('tutorial-${tutorial.id}'),
+                        cue: tutorial.cue,
+                        locate: tutorial.locate,
+                        onSkip: () => _tutorial?.dismiss(),
+                      ),
+                    ),
                 ],
               ),
             ),

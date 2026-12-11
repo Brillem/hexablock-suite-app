@@ -22,6 +22,10 @@ import '../fakes/in_memory_auth_repository.dart';
 import '../fakes/in_memory_level_file_source.dart';
 import '../mothers/level_file_mother.dart';
 
+import 'package:hexablock_suite/ui/tutorial/tutorial_store.dart';
+
+import '../fakes/seen_tutorial_store.dart';
+
 /// Testing API for the Home and level selection screens, over the real core
 /// with in-memory level files, progress and auth.
 final class HomeLevelsTestApi {
@@ -139,21 +143,25 @@ final class HomeLevelsTestApi {
       initialSession: session,
     );
     await _tester.pumpWidget(
-      SuiteScope(
-        suite: _suite,
-        child: AuthScope(
-          controller: controller,
-          child: LocaleScope(
-            locale: _locale,
-            child: ValueListenableBuilder<Locale?>(
-              valueListenable: _locale,
-              builder: (context, locale, _) => MaterialApp(
-                theme: RetroTheme.build(),
-                locale: locale,
-                supportedLocales: AppLocalizations.supportedLocales,
-                localizationsDelegates: AppLocalizations.localizationsDelegates,
-                navigatorObservers: [appRouteObserver],
-                home: screen,
+      TutorialScope(
+        store: SeenTutorialStore(),
+        child: SuiteScope(
+          suite: _suite,
+          child: AuthScope(
+            controller: controller,
+            child: LocaleScope(
+              locale: _locale,
+              child: ValueListenableBuilder<Locale?>(
+                valueListenable: _locale,
+                builder: (context, locale, _) => MaterialApp(
+                  theme: RetroTheme.build(),
+                  locale: locale,
+                  supportedLocales: AppLocalizations.supportedLocales,
+                  localizationsDelegates:
+                      AppLocalizations.localizationsDelegates,
+                  navigatorObservers: [appRouteObserver],
+                  home: screen,
+                ),
               ),
             ),
           ),

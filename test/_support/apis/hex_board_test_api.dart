@@ -26,6 +26,7 @@ final class HexBoardTestApi {
         width: 300,
         height: 300,
         child: HexBoard(
+          key: _boardKey,
           positions: positions,
           cells: cells,
           stackRoom: stackRoom,
@@ -50,6 +51,8 @@ final class HexBoardTestApi {
     ),
   );
 
+  final GlobalKey _boardKey = GlobalKey();
+
   // --- WHEN ---
 
   Future<HexBoardTestApi> whenBoardCenterIsTapped() async {
@@ -59,6 +62,19 @@ final class HexBoardTestApi {
   }
 
   // --- THEN ---
+
+  /// [cell] is reported on screen at the board's center, with a radius that
+  /// matches the drawn cell, inside the board's rect.
+  void thenCellIsLocatedAtBoardCenter(String cell) {
+    final geometry = HexBoard.cellGeometry(_boardKey, cell)!;
+    final board = _tester.getRect(find.byType(HexBoard));
+    expect(geometry.center, board.center);
+    expect(geometry.board, board);
+    expect(geometry.radius, closeTo(_emptyCell.height / 2, 0.5));
+  }
+
+  void thenCellIsNotLocated(String cell) =>
+      expect(HexBoard.cellGeometry(_boardKey, cell), isNull);
 
   /// What the board painter draws, in order: the ARGB color of each path,
   /// and `text` for each paragraph.

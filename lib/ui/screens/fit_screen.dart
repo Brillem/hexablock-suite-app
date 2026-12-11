@@ -7,6 +7,7 @@ import '../../application/dtos/cell_dtos.dart';
 import '../../application/dtos/command_dtos.dart';
 import '../../application/dtos/snapshot_dtos.dart';
 import '../../domain/game/game_outcome.dart';
+import '../../domain/game/hexa_modes.dart';
 import '../../domain/game/level_id.dart';
 import '../../l10n/app_localizations.dart';
 import '../board/cell_visual.dart';
@@ -18,6 +19,8 @@ import '../game/game_scaffold.dart';
 import '../game/game_hud.dart';
 import '../game/game_records.dart';
 import '../suite_scope.dart';
+import '../tutorial/tutorial_overlay.dart';
+import '../tutorial/tutorial_targets.dart';
 import '../theme/retro_palette.dart';
 
 /// Hexa Fit: rotate pieces and fill the figure. A placed piece is lifted with
@@ -38,6 +41,14 @@ class _FitScreenState extends State<FitScreen> {
   GameRecord? _record;
   int? _selectedId;
   int _rotation = 0;
+  final _boardKey = GlobalKey();
+  final _rotateKey = GlobalKey();
+  final _rotateLeftKey = GlobalKey();
+
+  /// One key per tray slot, so the tutorial can point at any piece.
+  final _pieceKeys = <int, GlobalKey>{};
+
+  GlobalKey _pieceKey(int index) => _pieceKeys[index] ??= GlobalKey();
   String? _hover;
 
   /// The placed piece being dragged across the board, if any.
@@ -46,6 +57,9 @@ class _FitScreenState extends State<FitScreen> {
   /// The attempt time shown to the player. The score uses the game's own
   /// clock, which starts with the attempt just like this one.
   final _clock = Stopwatch();
+
+  /// Seconds the attempt already had when it was resumed from a save.
+  int _clockOffset = 0;
   Timer? _ticker;
   bool _restarting = true;
 
@@ -61,6 +75,8 @@ class _FitScreenState extends State<FitScreen> {
         (suite) => suite.startLevel.execute(
           StartLevelCommand(levelId: widget.levelId),
         ),
+        resumes: HexaModes.hexaFit,
+        level: widget.levelId,
       )..addListener(_syncClock);
       _controller!.start();
     }
@@ -81,6 +97,7 @@ class _FitScreenState extends State<FitScreen> {
     }
     if (_restarting) {
       _restarting = false;
+      _clockOffset = _controller!.resumedSeconds ?? 0;
       _clock.start();
     }
     if (snapshot.outcome != GameOutcome.playing) _clock.stop();
@@ -116,7 +133,7 @@ class _FitScreenState extends State<FitScreen> {
   }
 
   String get _time {
-    final seconds = _clock.elapsed.inSeconds;
+    final seconds = _clockOffset + _clock.elapsed.inSeconds;
     final minutes = seconds ~/ 60;
     return '$minutes:${(seconds % 60).toString().padLeft(2, '0')}';
   }
@@ -239,6 +256,7 @@ class _FitScreenState extends State<FitScreen> {
       nextAction: widget.nextAction,
       record: _record,
       onPausedChanged: _onPaused,
+      tutorial: _tutorial(l10n),
       endStats: (_) => [GameStat(label: l10n.statTime, value: _time)],
       stats: (snapshot) => [
         GameStat(label: l10n.statScore, value: '${snapshot.score}', gold: true),
@@ -265,6 +283,7 @@ class _FitScreenState extends State<FitScreen> {
           }
         }
         return HexBoard(
+          key: _boardKey,
           positions: snapshot.board.positions,
           cells: {
             for (final entry in snapshot.board.filledCells.entries)
@@ -301,11 +320,11 @@ class _FitScreenState extends State<FitScreen> {
                 scrollDirection: Axis.horizontal,
                 child: Row(
                   children: [
-                    for (final piece in snapshot.visiblePieces)
+                    for (final (index, piece) in snapshot.visiblePieces.indexed)
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 7),
                         child: PiecePreview(
-                          key: ValueKey('tray-${piece.id}'),
+                          key: _pieceKey(index),
                           components: piece.id == selected?.id
                               ? _rotated(piece)
                               : piece.components,
@@ -344,30 +363,26 @@ class _FitScreenState extends State<FitScreen> {
                   ),
                   const SizedBox(width: 10),
                   Expanded(
+                    key: _rotateLeftKey,
                     child: ActionTile(
                       key: const ValueKey('rotate-left'),
                       label: 'ROT L',
                       tooltip: l10n.tooltipRotateLeft,
                       icon: Icons.rotate_left_rounded,
                       iconColor: RetroPalette.gold,
-                      onPressed: selected == null
-                          ? null
-                          : () =>
-                                setState(() => _rotation = (_rotation + 5) % 6),
+                      onPressed: selected == null ? null : () => _rotate(5),
                     ),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
+                    key: _rotateKey,
                     child: ActionTile(
                       key: const ValueKey('rotate-right'),
                       label: 'ROT R',
                       tooltip: l10n.tooltipRotateRight,
                       icon: Icons.rotate_right_rounded,
                       iconColor: RetroPalette.gold,
-                      onPressed: selected == null
-                          ? null
-                          : () =>
-                                setState(() => _rotation = (_rotation + 1) % 6),
+                      onPressed: selected == null ? null : () => _rotate(1),
                     ),
                   ),
                 ],
@@ -376,6 +391,62 @@ class _FitScreenState extends State<FitScreen> {
           ),
         );
       },
+    );
+  }
+
+  void _rotate(int steps) =>
+      setState(() => _rotation = (_rotation + steps) % 6);
+
+  /// Level 1 is the tutorial: it walks through a solution piece by piece,
+  /// pointing at the rotate button whenever the held piece must turn, until
+  /// the figure is filled. Later levels have none.
+  TutorialSpec? _tutorial(AppLocalizations l10n) {
+    if (widget.levelId.id != 1) return null;
+    final step = _tutorialStep();
+    return TutorialSpec(
+      id: 'fit-1',
+      cue: step?.turn != null ? l10n.tutorialRotate : l10n.tutorialDrag,
+      completes: (_, snapshot) => snapshot.outcome == GameOutcome.victory,
+      locate: () {
+        final step = _tutorialStep();
+        if (step == null) return null;
+        final turn = step.turn;
+        if (turn != null) {
+          return TutorialTargets.tap(buttonKey: turn, boardKey: _boardKey);
+        }
+        return TutorialTargets.drag(
+          pieceKey: _pieceKey(step.slot),
+          boardKey: _boardKey,
+          cells: step.cells,
+        );
+      },
+    );
+  }
+
+  /// The next tutorial step for the held piece: the rotate button to press
+  /// ([turn]) while its rotation differs from the solution's, else the
+  /// [cells] to drag it from tray [slot] onto. Null when no solution is left.
+  ({GlobalKey? turn, int slot, List<String> cells})? _tutorialStep() {
+    final snapshot = _controller?.snapshot;
+    if (snapshot == null) return null;
+    final held = _selected(snapshot);
+    if (held == null) return null;
+    final solution = TutorialTargets.fitSolution(
+      positions: snapshot.board.positions,
+      filled: snapshot.board.filledCells.keys.toSet(),
+      pieces: [
+        for (final p in snapshot.visiblePieces)
+          (id: p.id, components: p.components),
+      ],
+      preferred: {held.id: _rotation},
+    );
+    final place = solution?.firstWhere((p) => p.id == held.id);
+    if (place == null) return null;
+    final turns = (place.rotation - _rotation) % 6;
+    return (
+      turn: turns == 0 ? null : (turns <= 3 ? _rotateKey : _rotateLeftKey),
+      slot: snapshot.visiblePieces.indexOf(held),
+      cells: place.cells,
     );
   }
 }

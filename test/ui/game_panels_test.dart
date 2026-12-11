@@ -32,10 +32,11 @@ void main() {
       // Act
       await api.whenTapped('pause-resume');
       await api.whenTapped('pause-restart');
+      await api.whenTapped('pause-tutorial');
       await api.whenTapped('pause-quit');
 
       // Assert
-      api.thenTapsWere(['resume', 'restart', 'quit']);
+      api.thenTapsWere(['resume', 'restart', 'tutorial', 'quit']);
     });
 
     testWidgets('should_toggle_sound_switch_between_on_and_off_when_tapped', (
@@ -56,9 +57,12 @@ void main() {
         ..thenHidesText('ON');
     });
 
-    testWidgets('should_ignore_tutorial_until_tutorials_exist', (tester) async {
+    testWidgets('should_ignore_tutorial_when_the_game_has_no_tutorial', (
+      tester,
+    ) async {
       // Arrange
-      final api = await GamePanelsTestApi(tester).givenPauseMenu();
+      final api = await GamePanelsTestApi(tester)
+          .givenPauseMenu(hasTutorial: false);
       addTearDown(api.dispose);
 
       // Act

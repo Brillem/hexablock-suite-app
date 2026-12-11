@@ -752,6 +752,30 @@ abstract class AppLocalizations {
   /// **'TUTORIAL'**
   String get pauseTutorial;
 
+  /// No description provided for @tutorialSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'SKIP TUTORIAL'**
+  String get tutorialSkip;
+
+  /// No description provided for @tutorialDrag.
+  ///
+  /// In en, this message translates to:
+  /// **'DRAG'**
+  String get tutorialDrag;
+
+  /// No description provided for @tutorialSwipe.
+  ///
+  /// In en, this message translates to:
+  /// **'SWIPE'**
+  String get tutorialSwipe;
+
+  /// No description provided for @tutorialRotate.
+  ///
+  /// In en, this message translates to:
+  /// **'ROTATE'**
+  String get tutorialRotate;
+
   /// No description provided for @pauseQuit.
   ///
   /// In en, this message translates to:

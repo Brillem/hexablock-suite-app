@@ -393,6 +393,18 @@ class AppLocalizationsEs extends AppLocalizations {
   String get pauseTutorial => 'TUTORIAL';
 
   @override
+  String get tutorialSkip => 'SALTAR TUTORIAL';
+
+  @override
+  String get tutorialDrag => 'ARRASTRA';
+
+  @override
+  String get tutorialSwipe => 'DESLIZA';
+
+  @override
+  String get tutorialRotate => 'GIRA';
+
+  @override
   String get pauseQuit => 'SALIR AL MENÚ';
 
   @override

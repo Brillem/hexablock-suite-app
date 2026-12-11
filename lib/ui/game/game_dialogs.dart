@@ -7,7 +7,7 @@ import '../widgets/pixel_icon.dart';
 import 'game_glyphs.dart';
 
 /// What the player picked in the pause menu.
-enum PauseChoice { resume, restart, quit }
+enum PauseChoice { resume, restart, tutorial, quit }
 
 /// The dimmed backdrop behind the game dialogs.
 const gameDialogBarrier = Color(0xB305030A);
@@ -337,10 +337,14 @@ class PauseMenu extends StatelessWidget {
     required this.muted,
     required this.onToggleSound,
     required this.onChoice,
+    this.hasTutorial = false,
   });
 
   final String modeName;
   final int score;
+
+  /// Whether the game has a tutorial; TUTORIAL is disabled otherwise.
+  final bool hasTutorial;
 
   /// Whether sound is off; the switch follows it while the menu is open.
   final ValueListenable<bool> muted;
@@ -421,12 +425,11 @@ class PauseMenu extends StatelessWidget {
             ),
           ),
         ),
-        // TODO(tutorials): open the mode's tutorial once unit 9 lands.
         _MenuRow(
           key: const ValueKey('pause-tutorial'),
           icon: const GameGlyphIcon(GameGlyph.help),
           label: l10n.pauseTutorial,
-          onPressed: null,
+          onPressed: hasTutorial ? () => onChoice(PauseChoice.tutorial) : null,
         ),
         _MenuRow(
           key: const ValueKey('pause-quit'),

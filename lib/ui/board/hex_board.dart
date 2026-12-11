@@ -156,6 +156,26 @@ class HexBoard extends StatefulWidget {
 
   @override
   State<HexBoard> createState() => _HexBoardState();
+
+  /// Where [cell] of the board keyed by [key] is on screen: its center and
+  /// cell radius in global coordinates, and the board's own global rect.
+  /// Null while the board is not laid out or has no such cell.
+  static ({Offset center, double radius, Rect board})? cellGeometry(
+    GlobalKey key,
+    String cell,
+  ) {
+    final state = key.currentState;
+    if (state is! _HexBoardState) return null;
+    final box = state.context.findRenderObject() as RenderBox?;
+    final transform = state._transform;
+    if (box == null || !box.hasSize || transform == null) return null;
+    if (!state.widget.positions.contains(cell)) return null;
+    return (
+      center: box.localToGlobal(transform.toScreen(cell)),
+      radius: transform.scale * (1 - state.widget.gap),
+      board: box.localToGlobal(Offset.zero) & box.size,
+    );
+  }
 }
 
 class _HexBoardState extends State<HexBoard> {
@@ -163,6 +183,9 @@ class _HexBoardState extends State<HexBoard> {
   Offset _drag = Offset.zero;
   String? _dragCell;
   String? Function(Offset local)? _hit;
+
+  /// The last layout's transform, for [HexBoard.cellGeometry].
+  _BoardTransform? _transform;
 
   /// The piece under the pointer that is down, if a drag may lift one.
   BoardGrab? _grab;
@@ -226,6 +249,7 @@ class _HexBoardState extends State<HexBoard> {
         }
 
         _hit = hit;
+        _transform = transform;
         widget.cellScale?.value = transform.scale;
 
         final interactive =

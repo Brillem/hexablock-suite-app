@@ -144,6 +144,19 @@ void main() {
       },
     );
 
+    testWidgets('should_locate_a_cell_on_screen_when_the_board_is_laid_out', (
+      tester,
+    ) async {
+      // Arrange
+      final api = await HexBoardTestApi(tester)
+          .givenBoard(TileVisualMother.smallBoard);
+
+      // Assert
+      api
+        ..thenCellIsLocatedAtBoardCenter('0,0')
+        ..thenCellIsNotLocated('5,5');
+    });
+
     testWidgets(
       'should_report_the_tapped_cell_when_the_board_draws_tile_sides',
       (tester) async {

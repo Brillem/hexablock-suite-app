@@ -21,11 +21,13 @@ final class GamePanelsTestApi {
   Future<GamePanelsTestApi> givenPauseMenu({
     String modeName = 'Hexa Lines',
     int score = 360,
+    bool hasTutorial = true,
   }) async {
     await _pump(
       PauseMenu(
         modeName: modeName,
         score: score,
+        hasTutorial: hasTutorial,
         muted: _muted,
         onToggleSound: () => _muted.value = !_muted.value,
         onChoice: (choice) => _taps.add(choice.name),
