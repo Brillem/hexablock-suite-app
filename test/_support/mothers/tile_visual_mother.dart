@@ -1,0 +1,34 @@
+import 'package:flutter/painting.dart';
+import 'package:hexablock_suite/ui/board/cell_visual.dart';
+
+/// Tile visuals for the board painter tests, one per tile kind.
+abstract final class TileVisualMother {
+  static const red = Color(0xFFE0343A);
+  static const blue = Color(0xFF2F7DE1);
+  static const gold = Color(0xFFF2B233);
+
+  /// A flat Lines tile.
+  static CellVisual cell() => const CellVisual(fill: red);
+
+  /// A Merge tile showing its value.
+  static CellVisual mergeValue() =>
+      const CellVisual(fill: Color(0xFF3CC8D8), label: '8');
+
+  /// A Sort stack, bottom to top: red, blue, gold.
+  static CellVisual sortStack() =>
+      const CellVisual(fill: gold, stack: [red, blue, gold]);
+
+  /// The relative cells of a three-cell Fit piece.
+  static const fitPiece = ['0,0', '1,0', '0,1'];
+
+  /// A radius-one board: the center and its six neighbors.
+  static const smallBoard = [
+    '0,0',
+    '1,0',
+    '0,1',
+    '-1,1',
+    '-1,0',
+    '0,-1',
+    '1,-1',
+  ];
+}
