@@ -304,6 +304,19 @@ AI-assisted.
 - **Result:** Merged `main` into the PR branch, retained the new tutorial and saved-games entry from `main` as task 23, placed this PR's Android and session-restoration entry immediately after it as task 24, and recorded this conflict repair as task 25.
 - **Verification:** `git diff --cached --check` passed; no unmerged paths or conflict markers remain. `flutter analyze` and `flutter test` were not run because neither Flutter nor Dart is available in this environment.
 
+### 27. Read Sort stack capacity and Merge spawn pace from snapshot DTOs
+
+- **Date / commits:** 2026-12-11, branch `fix/ui-domain-internals`, PR #45 against `main`. Commits: `refactor(ui): read stack capacity and spawn pace from snapshot DTOs instead of domain classes` and `docs(ai): record the snapshot DTO refactor in AI_USAGE.md`.
+- **Task, tool and model:** Claude Code (desktop app), Claude Opus 5.5, removed the UI's last uses of inner domain classes found in the Clean Architecture check of entry 26.
+- **Prompt (faithful English paraphrase):** "Fix the architecture issue." It refers to the UI importing `Stack` and `MergeResolution`.
+- **Team decisions and result:**
+  - `SortStateDetailsDto.stackCapacity` and `MergeStateDetailsDto.spawnEvery` carry the two rules, filled by the Sort and Merge mappers.
+  - `TrayGameScreen` reads the stack capacity from the snapshot, so its `stackRoom` parameter was removed. `MergeScreen` counts moves to the next spawn from the snapshot.
+  - The UI keeps importing simple domain values (`HexaModes`, `LevelID`, `GameOutcome`, `Either`, `GameError`, `ProgressEntry`), which the check judged acceptable.
+- **Testing approach:** Two start tests check that a Sort level reports a stack capacity of 10 and that Merge reports a spawn every 2 moves. Their RED run failed to compile because the DTO fields did not exist.
+- **Evidenced AI errors and corrections:** None recorded.
+- **Verification and limitations:** `flutter analyze` reported no issues and `flutter test` passed 237 tests. On the iOS simulator the Merge "new tile in N moves" counter still showed the right count. The spawn pace in the DTO is the domain default, because the composition does not configure another value.
+
 ## Critical evaluation
 
 - **Approximate share of AI-assisted code:** _TODO_
