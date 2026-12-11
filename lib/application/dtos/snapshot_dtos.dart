@@ -18,9 +18,15 @@ final class LinesStateDetailsDto {
 }
 
 final class MergeStateDetailsDto {
-  const MergeStateDetailsDto({required this.targetValue});
+  const MergeStateDetailsDto({
+    required this.targetValue,
+    required this.spawnEvery,
+  });
 
   final int targetValue;
+
+  /// A new tile spawns after every [spawnEvery] moves.
+  final int spawnEvery;
 }
 
 final class FitStateDetailsDto {
@@ -33,10 +39,14 @@ final class SortStateDetailsDto {
   const SortStateDetailsDto({
     required this.goalsDone,
     required this.goalsTarget,
+    required this.stackCapacity,
   });
 
   final int goalsDone;
   final int goalsTarget;
+
+  /// The most chips a board stack holds.
+  final int stackCapacity;
 }
 
 /// What the screen needs to draw the game after a start or a move.
