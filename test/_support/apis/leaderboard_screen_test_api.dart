@@ -145,6 +145,22 @@ final class LeaderboardScreenTestApi {
     );
   }
 
+  void thenPodiumIsVisible() {
+    expect(find.byKey(const ValueKey('leaderboard-podium')), findsOneWidget);
+  }
+
+  void thenOwnRowIsPinned(String expectedLabel) {
+    final row = find.byKey(const ValueKey('leaderboard-own-row'));
+    expect(
+      find.descendant(of: row, matching: find.text(expectedLabel)),
+      findsOneWidget,
+    );
+  }
+
+  void thenOwnRowIsAbsent() {
+    expect(find.byKey(const ValueKey('leaderboard-own-row')), findsNothing);
+  }
+
   void thenEmptyStateIsVisible() {
     expect(
       find.byKey(const ValueKey('leaderboard-empty-panel')),

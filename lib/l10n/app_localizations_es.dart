@@ -522,4 +522,29 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get backTooltip => 'Volver';
+
+  @override
+  String get authStarsLabel => 'ESTRELLAS';
+
+  @override
+  String get authRoleTitle => 'ROL';
+
+  @override
+  String get authSyncIdle => 'Aún no se sincronizó en esta sesión.';
+
+  @override
+  String get authOfflineHint =>
+      'Juega sin conexión cuando quieras. Inicia sesión para sincronizar tu progreso y entrar al ranking.';
+
+  @override
+  String get leaderboardLockedTitle => 'MEJORES JUGADORES';
+
+  @override
+  String get leaderboardLockedBody =>
+      'Inicia sesión para ver el ranking global y tu posición.';
+
+  @override
+  String leaderboardYouLabel(String username) {
+    return 'TÚ · $username';
+  }
 }

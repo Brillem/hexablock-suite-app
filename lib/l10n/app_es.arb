@@ -147,5 +147,12 @@
   "levelStatusNew": "NUEVO",
   "levelSemanticsOpen": "Nivel {level}",
   "levelSemanticsLocked": "Nivel {level}, bloqueado",
-  "backTooltip": "Volver"
+  "backTooltip": "Volver",
+  "authStarsLabel": "ESTRELLAS",
+  "authRoleTitle": "ROL",
+  "authSyncIdle": "Aún no se sincronizó en esta sesión.",
+  "authOfflineHint": "Juega sin conexión cuando quieras. Inicia sesión para sincronizar tu progreso y entrar al ranking.",
+  "leaderboardLockedTitle": "MEJORES JUGADORES",
+  "leaderboardLockedBody": "Inicia sesión para ver el ranking global y tu posición.",
+  "leaderboardYouLabel": "TÚ · {username}"
 }

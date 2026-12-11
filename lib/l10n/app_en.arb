@@ -316,5 +316,19 @@
       }
     }
   },
-  "backTooltip": "Back"
+  "backTooltip": "Back",
+  "authStarsLabel": "STARS",
+  "authRoleTitle": "ROLE",
+  "authSyncIdle": "Not synced in this session yet.",
+  "authOfflineHint": "Play offline anytime. Sign in to sync your progress and join the leaderboard.",
+  "leaderboardLockedTitle": "TOP PLAYERS",
+  "leaderboardLockedBody": "Sign in to see the global rankings and your place.",
+  "leaderboardYouLabel": "YOU · {username}",
+  "@leaderboardYouLabel": {
+    "placeholders": {
+      "username": {
+        "type": "String"
+      }
+    }
+  }
 }

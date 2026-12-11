@@ -985,6 +985,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Back'**
   String get backTooltip;
+
+  /// No description provided for @authStarsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'STARS'**
+  String get authStarsLabel;
+
+  /// No description provided for @authRoleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'ROLE'**
+  String get authRoleTitle;
+
+  /// No description provided for @authSyncIdle.
+  ///
+  /// In en, this message translates to:
+  /// **'Not synced in this session yet.'**
+  String get authSyncIdle;
+
+  /// No description provided for @authOfflineHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Play offline anytime. Sign in to sync your progress and join the leaderboard.'**
+  String get authOfflineHint;
+
+  /// No description provided for @leaderboardLockedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'TOP PLAYERS'**
+  String get leaderboardLockedTitle;
+
+  /// No description provided for @leaderboardLockedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to see the global rankings and your place.'**
+  String get leaderboardLockedBody;
+
+  /// No description provided for @leaderboardYouLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'YOU · {username}'**
+  String leaderboardYouLabel(String username);
 }
 
 class _AppLocalizationsDelegate
