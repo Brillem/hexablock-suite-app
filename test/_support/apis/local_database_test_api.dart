@@ -278,6 +278,7 @@ final class LocalDatabaseTestApi {
         LocalDatabase.localProgressTable,
         LocalDatabase.cachedLevelsTable,
         LocalDatabase.tutorialProgressTable,
+        LocalDatabase.savedGamesTable,
       ]),
     );
   }

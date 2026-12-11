@@ -23,6 +23,7 @@ final class LocalDatabase {
   static const String localProgressTable = 'local_progress';
   static const String cachedLevelsTable = 'cached_levels';
   static const String tutorialProgressTable = 'tutorial_progress';
+  static const String savedGamesTable = 'saved_games';
 
   static const String syncStatusPending = 'pending';
   static const String syncStatusSynced = 'synced';
@@ -114,6 +115,15 @@ final class LocalDatabase {
       CREATE TABLE IF NOT EXISTS $tutorialProgressTable (
         tutorial_id TEXT NOT NULL PRIMARY KEY,
         seen_at TEXT NOT NULL
+      )
+    ''');
+
+    // Version 2: the game left in progress in each mode, as a replay journal.
+    await executor.execute('''
+      CREATE TABLE IF NOT EXISTS $savedGamesTable (
+        mode TEXT NOT NULL PRIMARY KEY,
+        payload_json TEXT NOT NULL,
+        updated_at TEXT NOT NULL
       )
     ''');
   }
