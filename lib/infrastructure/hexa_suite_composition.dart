@@ -226,10 +226,10 @@ final class HexaSuiteComposition {
   >?
   getLeaderboard;
 
-  /// Whether a mode is played for the first time and its tutorial should open.
+  /// Whether a tutorial was never seen and should open.
   final ShouldShowTutorialUseCase shouldShowTutorial;
 
-  /// Records that the tutorial of a mode was seen.
+  /// Records that a tutorial was seen.
   final MarkTutorialSeenUseCase markTutorialSeen;
 }
 

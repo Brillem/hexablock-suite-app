@@ -109,10 +109,10 @@ final class LocalDatabase {
       ON $cachedLevelsTable (game_id, level_order)
     ''');
 
-    // Version 2: which mode tutorials the player has already seen.
+    // Version 2: which tutorials the player has already seen.
     await executor.execute('''
       CREATE TABLE IF NOT EXISTS $tutorialProgressTable (
-        mode TEXT NOT NULL PRIMARY KEY,
+        tutorial_id TEXT NOT NULL PRIMARY KEY,
         seen_at TEXT NOT NULL
       )
     ''');

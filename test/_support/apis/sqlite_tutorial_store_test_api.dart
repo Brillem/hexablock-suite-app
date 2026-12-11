@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hexablock_suite/adapters/tutorials/sqlite_tutorial_store.dart';
-import 'package:hexablock_suite/domain/game/hexa_modes.dart';
 import 'package:hexablock_suite/infrastructure/storage/local_database.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -43,18 +42,18 @@ final class SqliteTutorialStoreTestApi {
   }
 
   Future<SqliteTutorialStoreTestApi> givenTheTutorialWasSeen(
-    HexaModes mode,
+    String tutorialId,
   ) async {
-    await _sut.markSeen(mode);
+    await _sut.markSeen(tutorialId);
     return this;
   }
 
   // --- WHEN ---
 
   Future<SqliteTutorialStoreTestApi> whenTheTutorialIsMarkedSeen(
-    HexaModes mode,
+    String tutorialId,
   ) async {
-    await _sut.markSeen(mode);
+    await _sut.markSeen(tutorialId);
     return this;
   }
 
@@ -66,12 +65,12 @@ final class SqliteTutorialStoreTestApi {
 
   // --- THEN ---
 
-  Future<void> thenTheTutorialWasSeen(HexaModes mode) async {
-    expect(await _sut.wasSeen(mode), isTrue);
+  Future<void> thenTheTutorialWasSeen(String tutorialId) async {
+    expect(await _sut.hasSeen(tutorialId), isTrue);
   }
 
-  Future<void> thenTheTutorialWasNotSeen(HexaModes mode) async {
-    expect(await _sut.wasSeen(mode), isFalse);
+  Future<void> thenTheTutorialWasNotSeen(String tutorialId) async {
+    expect(await _sut.hasSeen(tutorialId), isFalse);
   }
 
   Future<void> dispose() async {

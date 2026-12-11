@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hexablock_suite/domain/game/hexa_modes.dart';
 
 import '../../_support/apis/sqlite_tutorial_store_test_api.dart';
 
@@ -22,49 +21,56 @@ void main() {
         api.givenAFreshInstall();
 
         // Assert
-        for (final mode in HexaModes.values) {
-          await api.thenTheTutorialWasNotSeen(mode);
+        for (final id in <String>[
+          'lines',
+          'merge',
+          'fit-1',
+          'fit-2',
+          'sort-1',
+        ]) {
+          await api.thenTheTutorialWasNotSeen(id);
         }
       },
     );
 
-    test('should_mark_only_the_given_mode_as_seen', () async {
+    test('should_mark_only_the_given_tutorial_as_seen', () async {
       // Arrange
       api.givenAFreshInstall();
 
       // Act
-      await api.whenTheTutorialIsMarkedSeen(HexaModes.hexaSort);
+      await api.whenTheTutorialIsMarkedSeen('sort-1');
 
       // Assert
-      await api.thenTheTutorialWasSeen(HexaModes.hexaSort);
-      await api.thenTheTutorialWasNotSeen(HexaModes.hexaLine);
-      await api.thenTheTutorialWasNotSeen(HexaModes.hexaMerge);
-      await api.thenTheTutorialWasNotSeen(HexaModes.hexaFit);
+      await api.thenTheTutorialWasSeen('sort-1');
+      await api.thenTheTutorialWasNotSeen('lines');
+      await api.thenTheTutorialWasNotSeen('merge');
+      await api.thenTheTutorialWasNotSeen('fit-1');
+      await api.thenTheTutorialWasNotSeen('fit-2');
     });
 
-    test('should_accept_marking_the_same_mode_twice', () async {
+    test('should_accept_marking_the_same_tutorial_twice', () async {
       // Arrange
       api.givenAFreshInstall();
-      await api.givenTheTutorialWasSeen(HexaModes.hexaFit);
+      await api.givenTheTutorialWasSeen('fit-1');
 
       // Act
-      await api.whenTheTutorialIsMarkedSeen(HexaModes.hexaFit);
+      await api.whenTheTutorialIsMarkedSeen('fit-1');
 
       // Assert
-      await api.thenTheTutorialWasSeen(HexaModes.hexaFit);
+      await api.thenTheTutorialWasSeen('fit-1');
     });
 
     test('should_remember_seen_tutorials_after_an_app_restart', () async {
       // Arrange
       api.givenAFreshInstall();
-      await api.givenTheTutorialWasSeen(HexaModes.hexaLine);
+      await api.givenTheTutorialWasSeen('lines');
 
       // Act
       await api.whenTheAppRestarts();
 
       // Assert
-      await api.thenTheTutorialWasSeen(HexaModes.hexaLine);
-      await api.thenTheTutorialWasNotSeen(HexaModes.hexaMerge);
+      await api.thenTheTutorialWasSeen('lines');
+      await api.thenTheTutorialWasNotSeen('merge');
     });
   });
 }

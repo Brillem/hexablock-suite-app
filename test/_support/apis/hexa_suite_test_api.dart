@@ -90,15 +90,17 @@ final class HexaSuiteTestApi {
     return this;
   }
 
-  Future<HexaSuiteTestApi> givenTheTutorialWasSeen(HexaModes mode) async {
-    await _suite.markTutorialSeen.execute(mode);
+  Future<HexaSuiteTestApi> givenTheTutorialWasSeen(String tutorialId) async {
+    await _suite.markTutorialSeen.execute(tutorialId);
     return this;
   }
 
   // --- WHEN ---
 
-  Future<HexaSuiteTestApi> whenTheTutorialIsCheckedFor(HexaModes mode) async {
-    _tutorialShouldShow = await _suite.shouldShowTutorial.execute(mode);
+  Future<HexaSuiteTestApi> whenTheTutorialIsCheckedFor(
+    String tutorialId,
+  ) async {
+    _tutorialShouldShow = await _suite.shouldShowTutorial.execute(tutorialId);
     return this;
   }
 
