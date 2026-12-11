@@ -106,6 +106,25 @@ void main() {
       api.thenTheResumedClockShows(18);
     });
 
+    test('should_keep_the_saved_game_when_a_level_is_described', () async {
+      // Given
+      final api = await HexaSuiteTestApi()
+          .givenTheFitTwoDominoLevelInProgress();
+      await api.whenTheFirstDominoIsPlacedAtTheStart();
+
+      // When
+      await api.whenLevelIsDescribed(
+        HexaModes.hexaFit,
+        LevelFileMother.fitDominoLevelId,
+      );
+      await api.whenTheSavedGameIsCheckedFor(HexaModes.hexaFit);
+
+      // Then
+      api
+        ..thenTheDescribedLevelHasPieces(1)
+        ..thenThereIsASavedGame();
+    });
+
     test('should_resume_an_undone_move_that_can_still_be_redone', () async {
       // Given
       final api = await HexaSuiteTestApi()

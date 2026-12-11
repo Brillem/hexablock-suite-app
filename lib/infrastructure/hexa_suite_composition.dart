@@ -28,6 +28,7 @@ import '../application/session/game_module.dart';
 import '../application/session/game_module_registry.dart';
 import '../application/session/in_memory_active_game_session.dart';
 import '../application/session/resumable_elapsed_time.dart';
+import '../application/use_cases/describe_level_use_case.dart';
 import '../application/use_cases/apply_move_use_case.dart';
 import '../application/use_cases/auth/login_use_case.dart';
 import '../application/use_cases/auth/logout_use_case.dart';
@@ -187,6 +188,7 @@ final class HexaSuiteComposition {
       redoMove: JournaledHistoryStep(redoMove, journal, const RedoneStep()),
       loadProgress: LoadProgressUseCase(progress),
       listLevels: ListLevelsUseCase(levels, progress),
+      describeLevel: DescribeLevelUseCase(levels),
       register: RegisterUseCase(authRepository),
       login: LoginUseCase(authRepository),
       logout: LogoutUseCase(authRepository),
@@ -219,6 +221,7 @@ final class HexaSuiteComposition {
     required this.redoMove,
     required this.loadProgress,
     required this.listLevels,
+    required this.describeLevel,
     required this.register,
     required this.login,
     required this.logout,
@@ -248,6 +251,7 @@ final class HexaSuiteComposition {
 
   /// Lists the levels of Fit and Sort with lock and progress state.
   final ListLevelsUseCase listLevels;
+  final DescribeLevelUseCase describeLevel;
 
   final RegisterUseCase register;
   final LoginUseCase login;

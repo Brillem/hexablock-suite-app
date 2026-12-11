@@ -71,6 +71,7 @@ final class HexaSuiteTestApi {
   ResumedGameDto? _resumed;
   bool _resumeAttempted = false;
   bool? _hasSavedGame;
+  LevelDto<Object>? _describedLevel;
 
   // --- GIVEN ---
 
@@ -156,6 +157,11 @@ final class HexaSuiteTestApi {
 
   Future<HexaSuiteTestApi> whenTheSavedGameIsCheckedFor(HexaModes mode) async {
     _hasSavedGame = await _suite.hasSavedGame.execute(mode);
+    return this;
+  }
+
+  Future<HexaSuiteTestApi> whenLevelIsDescribed(HexaModes mode, int id) async {
+    _describedLevel = await _suite.describeLevel.execute(LevelID(mode, id));
     return this;
   }
 
@@ -293,6 +299,11 @@ final class HexaSuiteTestApi {
   }
 
   void thenThereIsASavedGame() => expect(_hasSavedGame, isTrue);
+
+  void thenTheDescribedLevelHasPieces(int pieces) {
+    final details = _describedLevel!.details as FitLevelDetailsDto;
+    expect(details.pieces, hasLength(pieces));
+  }
 
   void thenThereIsNoSavedGame() => expect(_hasSavedGame, isFalse);
 

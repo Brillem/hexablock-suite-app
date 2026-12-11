@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../application/dtos/command_dtos.dart';
 import '../../application/dtos/level_dtos.dart';
-import '../../application/dtos/snapshot_dtos.dart';
 import '../../domain/game/hexa_modes.dart';
 import '../../domain/progress/progress_entry.dart';
 import '../../l10n/app_localizations.dart';
@@ -51,14 +49,12 @@ class _LevelPanelState extends State<LevelPanel> {
         }
       }
     }
-    // No use case describes a level, so its size is read from a fresh start.
-    // Nothing is saved, and PLAY starts the level again.
-    final started = await suite.startLevel.execute(
-      StartLevelCommand(levelId: levelId),
-    );
-    final size = switch (started.snapshot.variant.details) {
-      SortStateDetailsDto(:final goalsTarget) => goalsTarget,
-      _ => started.snapshot.visiblePieces.length,
+    // Read without starting the level, so a saved game stays resumable.
+    final level = await suite.describeLevel.execute(levelId);
+    final size = switch (level.details) {
+      SortLevelDetailsDto(:final goalsTarget) => goalsTarget,
+      FitLevelDetailsDto(:final pieces) => pieces.length,
+      _ => 0,
     };
     return (size: size, fewestMoves: fewestMoves);
   }
