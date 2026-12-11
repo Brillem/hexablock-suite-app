@@ -58,6 +58,8 @@ final class ResumeGameUseCase {
         elapsedSeconds: saved.elapsedSeconds,
       );
     } on Object {
+      // The active game is now half-replayed: record nothing of it.
+      _journal.stop();
       try {
         await _store.clear(mode);
       } on Object {

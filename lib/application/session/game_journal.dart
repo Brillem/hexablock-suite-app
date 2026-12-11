@@ -39,6 +39,15 @@ final class GameJournal {
       ..addAll(saved.steps);
   }
 
+  /// Stops recording without touching any save, for a game in progress that
+  /// must not be saved, such as one left half-replayed by a failed resume.
+  void stop() {
+    _mode = null;
+    _start = null;
+    _finished = false;
+    _steps.clear();
+  }
+
   /// Adds an accepted [step] and saves or forgets the game by its [outcome].
   Future<void> record(SavedGameStep step, GameOutcome outcome) async {
     final mode = _mode;

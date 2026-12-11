@@ -198,6 +198,26 @@ void main() {
       },
     );
 
+    test(
+      'should_not_record_moves_into_the_previous_game_after_a_failed_resume',
+      () async {
+        // Given
+        final api = await HexaSuiteTestApi().givenALinesGameInProgress();
+        await api.whenTheFirstTrayPieceIsPlacedAt('0,0');
+        await api.givenASavedFitGameThatBreaksAfterItsFirstMove();
+        await api.whenTheSavedGameIsResumed(HexaModes.hexaFit);
+
+        // When
+        await api.whenTheSecondDominoIsPlacedAtTheEnd();
+        await api.whenTheSavedGameIsCheckedFor(HexaModes.hexaLine);
+
+        // Then
+        api
+          ..thenNothingIsResumed()
+          ..thenThereIsASavedGame();
+      },
+    );
+
     test('should_keep_playing_when_the_game_cannot_be_saved', () async {
       // Given
       final api = await HexaSuiteTestApi()
