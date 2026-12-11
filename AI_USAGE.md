@@ -304,6 +304,27 @@ AI-assisted.
 - **Result:** Merged `main` into the PR branch, retained the new tutorial and saved-games entry from `main` as task 23, placed this PR's Android and session-restoration entry immediately after it as task 24, and recorded this conflict repair as task 25.
 - **Verification:** `git diff --cached --check` passed; no unmerged paths or conflict markers remain. `flutter analyze` and `flutter test` were not run because neither Flutter nor Dart is available in this environment.
 
+### 26. Remove the adapter import from the level select screen
+
+- **Date / commits:** 2026-12-11, branch `fix/ui-level-sync-adapter-import`, PR #44 against `main`. Commits: `fix(levels): sync levels by mode so the level screen stops importing an adapter` and `docs(ai): record the level screen adapter import fix in AI_USAGE.md`.
+- **Task, tool and model:** Claude Code (desktop app), Claude Opus 5.5, checked the code against the Clean Architecture dependency rule and fixed the one violation it found.
+- **Prompt (faithful English paraphrase):** "What is still missing or needs review? For example, should we check whether the diagram violates Clean Architecture?" After the read-only check, the user approved fixing the violation in a separate PR.
+- **Findings of the check:**
+  - `lib/domain` and `lib/application` import no Flutter, storage, network, adapter or UI code.
+  - `lib/ui/screens/level_select_screen.dart` imported `adapters/levels/level_json.dart` to turn a mode into the backend game id before syncing levels. This is the violation fixed here.
+  - The UI also imports domain types. Simple values such as `HexaModes`, `LevelID` and `GameOutcome` were judged acceptable. `Stack` and `MergeResolution` remain open for the team.
+  - The official diagram does not show the saved-games, tutorial, auth, leaderboard and level sync pieces. Updating it is left to the designer role and team approval.
+- **Team decisions and result:**
+  - `LevelGameIds` in the application layer now owns the mode-to-game-id names, and `LevelJson.gameIdOf` delegates to it.
+  - `SyncLevelsUseCase.executeForMode(HexaModes)` syncs a mode's levels. `execute(String gameId)` is unchanged.
+  - The level select screen calls `executeForMode`. No file in `lib/ui`, `lib/application` or `lib/domain` imports `lib/adapters`.
+- **Testing approach:** A use case test, `should_sync_the_backend_game_id_of_a_level_mode`, checks that the Fit mode syncs the `fit` game id. Its RED run failed to compile because `executeForMode` did not exist.
+- **Evidenced AI errors and corrections:** None recorded.
+- **Verification and limitations:**
+  - `flutter analyze` reported no issues, and `flutter test` passed 236 tests.
+  - A `grep` for `/adapters/` in `lib/ui`, `lib/application` and `lib/domain` found no matches.
+  - The diagram was not checked against the code.
+
 ## Critical evaluation
 
 - **Approximate share of AI-assisted code:** _TODO_
