@@ -57,6 +57,7 @@ final class HexaSuiteTestApi {
   GameSnapshotDto? _snapshotBeforeMove;
   ProgressInfo? _loadedProgress;
   List<LevelEntryDto>? _listedLevels;
+  bool? _tutorialShouldShow;
 
   // --- GIVEN ---
 
@@ -89,7 +90,17 @@ final class HexaSuiteTestApi {
     return this;
   }
 
+  Future<HexaSuiteTestApi> givenTheTutorialWasSeen(HexaModes mode) async {
+    await _suite.markTutorialSeen.execute(mode);
+    return this;
+  }
+
   // --- WHEN ---
+
+  Future<HexaSuiteTestApi> whenTheTutorialIsCheckedFor(HexaModes mode) async {
+    _tutorialShouldShow = await _suite.shouldShowTutorial.execute(mode);
+    return this;
+  }
 
   Future<HexaSuiteTestApi> whenFreePlayStarts(HexaModes mode) =>
       _start(StartRunCommand<Object>(mode: mode, options: _optionsFor(mode)));
@@ -181,6 +192,10 @@ final class HexaSuiteTestApi {
   }
 
   // --- THEN ---
+
+  void thenTheTutorialShows() => expect(_tutorialShouldShow, isTrue);
+
+  void thenTheTutorialDoesNotShow() => expect(_tutorialShouldShow, isFalse);
 
   void thenTheBoardHasCellsAndFilledCells(int cells, int filled) {
     expect(_started!.snapshot.board.positions, hasLength(cells));

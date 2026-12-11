@@ -3,6 +3,10 @@ import 'package:sqflite/sqflite.dart' as sqflite;
 
 /// Encapsulates opening, versioned DDL initialization, and closing of the local SQLite database.
 ///
+/// Schema changes are additive: every table is created with
+/// `CREATE TABLE IF NOT EXISTS`, so upgrading an older file re-runs
+/// [createSchema] and only the missing tables are added.
+///
 /// Both `local_progress` and `cached_levels` are keyed by an open `game_id TEXT`
 /// column (without restricting `game_id` to a fixed enumeration) so new game
 /// variants can persist progress and levels without altering the database schema.
@@ -13,11 +17,12 @@ final class LocalDatabase {
     this._databaseFileName = defaultDatabaseFileName,
   }) : _databaseFactory = databaseFactory ?? sqflite.databaseFactory;
 
-  static const int schemaVersion = 1;
+  static const int schemaVersion = 2;
   static const String defaultDatabaseFileName = 'hexablock_suite.db';
 
   static const String localProgressTable = 'local_progress';
   static const String cachedLevelsTable = 'cached_levels';
+  static const String tutorialProgressTable = 'tutorial_progress';
 
   static const String syncStatusPending = 'pending';
   static const String syncStatusSynced = 'synced';
@@ -74,7 +79,7 @@ final class LocalDatabase {
     }
   }
 
-  /// Creates the version 1 tables and indexes idempotently on [executor].
+  /// Creates every table and index of the current version idempotently on [executor].
   static Future<void> createSchema(sqflite.DatabaseExecutor executor) async {
     await executor.execute('''
       CREATE TABLE IF NOT EXISTS $localProgressTable (
@@ -103,6 +108,14 @@ final class LocalDatabase {
       CREATE INDEX IF NOT EXISTS idx_cached_levels_game_order
       ON $cachedLevelsTable (game_id, level_order)
     ''');
+
+    // Version 2: which mode tutorials the player has already seen.
+    await executor.execute('''
+      CREATE TABLE IF NOT EXISTS $tutorialProgressTable (
+        mode TEXT NOT NULL PRIMARY KEY,
+        seen_at TEXT NOT NULL
+      )
+    ''');
   }
 
   Future<sqflite.Database> _open() async {
@@ -117,6 +130,7 @@ final class LocalDatabase {
         version: schemaVersion,
         singleInstance: !isInMemory,
         onCreate: (db, _) => createSchema(db),
+        onUpgrade: (db, _, _) => createSchema(db),
       ),
     );
   }

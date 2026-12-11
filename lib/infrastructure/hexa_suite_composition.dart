@@ -1,4 +1,5 @@
 import '../adapters/mappers/event_mapper.dart';
+import '../adapters/tutorials/in_memory_tutorial_store.dart';
 import '../adapters/levels/i_level_file_source.dart';
 import '../adapters/levels/json_level_repository.dart';
 import '../adapters/mappers/fit_mappers.dart';
@@ -17,6 +18,7 @@ import '../application/ports/i_command_handler.dart';
 import '../application/ports/i_leaderboard_repository.dart';
 import '../application/ports/i_level_repository.dart';
 import '../application/ports/i_progress_repository.dart';
+import '../application/ports/i_tutorial_progress_store.dart';
 import '../application/session/game_module.dart';
 import '../application/session/game_module_registry.dart';
 import '../application/session/in_memory_active_game_session.dart';
@@ -35,6 +37,8 @@ import '../application/use_cases/sync_levels_use_case.dart';
 import '../application/use_cases/sync_progress_use_case.dart';
 import '../application/use_cases/redo_move_use_case.dart';
 import '../application/use_cases/undo_move_use_case.dart';
+import '../application/use_cases/tutorials/mark_tutorial_seen_use_case.dart';
+import '../application/use_cases/tutorials/should_show_tutorial_use_case.dart';
 import '../domain/core/either.dart';
 import '../domain/core/game_error.dart';
 import '../domain/game/hexa_modes.dart';
@@ -55,6 +59,7 @@ final class HexaSuiteComposition {
     required IProgressRepository progress,
     ILevelRepository? levelRepository,
     IAuthRepository? auth,
+    ITutorialProgressStore? tutorials,
     SyncProgressUseCase? syncProgress,
     SyncLevelsUseCase? syncLevels,
     ILeaderboardRepository? leaderboardRepository,
@@ -66,6 +71,7 @@ final class HexaSuiteComposition {
     final session = InMemoryActiveGameSession();
     final levels = levelRepository ?? JsonLevelRepository(levelFiles);
     final authRepository = auth ?? const _GuestAuthRepository();
+    final tutorialStore = tutorials ?? InMemoryTutorialStore();
     ICommandHandler<
       GetLeaderboardCommand,
       Either<LeaderboardFailure, LeaderboardPageDto>
@@ -168,6 +174,8 @@ final class HexaSuiteComposition {
       syncProgress: syncProgress,
       syncLevels: syncLevels,
       getLeaderboard: leaderboardHandler,
+      shouldShowTutorial: ShouldShowTutorialUseCase(tutorialStore),
+      markTutorialSeen: MarkTutorialSeenUseCase(tutorialStore),
     );
   }
 
@@ -186,6 +194,8 @@ final class HexaSuiteComposition {
     required this.syncProgress,
     required this.syncLevels,
     required this.getLeaderboard,
+    required this.shouldShowTutorial,
+    required this.markTutorialSeen,
   });
 
   final ICommandHandler<StartRunCommand<Object>, StartGameDto> startRun;
@@ -215,6 +225,12 @@ final class HexaSuiteComposition {
     Either<LeaderboardFailure, LeaderboardPageDto>
   >?
   getLeaderboard;
+
+  /// Whether a mode is played for the first time and its tutorial should open.
+  final ShouldShowTutorialUseCase shouldShowTutorial;
+
+  /// Records that the tutorial of a mode was seen.
+  final MarkTutorialSeenUseCase markTutorialSeen;
 }
 
 final class _AllowUndo implements ICommandAuthorization<UndoMoveCommand> {
