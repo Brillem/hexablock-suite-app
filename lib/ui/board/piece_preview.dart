@@ -70,14 +70,13 @@ class _PiecePreviewState extends State<PiecePreview> {
     if (nearest != _grabbed) setState(() => _grabbed = nearest);
   }
 
-  /// The piece as one chunky block. In the drag feedback it keeps the
-  /// board scale instead of shrinking to make room for its side.
+  /// The piece, one chunky tile per cell. In the drag feedback it keeps
+  /// the board scale instead of shrinking to make room for tall stacks.
   Widget _piece({Key? key, bool reserveSide = true}) => HexBoard(
     key: key,
     positions: widget.components,
     cells: {for (final key in widget.components) key: widget.visual},
     drawEmpty: false,
-    merged: true,
     reserveSide: reserveSide,
   );
 

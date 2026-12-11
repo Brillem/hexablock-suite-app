@@ -4,7 +4,8 @@ import '../theme/retro_palette.dart';
 
 /// How the cells of a [ChunkyFigure] are arranged.
 enum ChunkyFigureKind {
-  /// Neighboring pointy-top hexes fused into one outlined block.
+  /// Neighboring pointy-top hexes, each drawn as its own tile, like a
+  /// tray piece.
   block,
 
   /// Hexes piled on top of each other, like a Sort stack.
@@ -56,11 +57,13 @@ class _FigurePainter extends CustomPainter {
     required this.stacked,
   });
 
-  /// Cells of 24x28 placed on the pointy-top axial grid.
+  /// Cells of 24x28 on the pointy-top axial grid, spaced so a thin gap
+  /// separates neighbors, sorted from the top row down.
   factory _FigurePainter.block(List<(int, int)> cells, Color color) =>
       _FigurePainter._(
         centers: [
-          for (final (q, r) in cells) Offset(q * 24.0 + r * 12.0, r * 21.0),
+          for (final (q, r) in [...cells]..sort((a, b) => a.$2.compareTo(b.$2)))
+            Offset(q * 30.0 + r * 15.0, r * 26.0),
         ],
         cellSize: const Size(24, 28),
         side: 4,
@@ -126,28 +129,14 @@ class _FigurePainter extends CustomPainter {
       height: cellSize.height,
     );
 
-    if (stacked) {
-      // Bottom to top, so each hex covers the one below it.
-      for (final center in centers) {
-        canvas
-          ..drawPath(_hex(cellAt(center, side).inflate(_outline)), outline)
-          ..drawPath(_hex(cellAt(center, side)), dark)
-          ..drawPath(_hex(cellAt(center, 0).inflate(_outline)), outline)
-          ..drawPath(_hex(cellAt(center, 0)), face);
-      }
-    } else {
-      // One shared outline around the whole block, then sides, then faces.
-      for (final center in centers) {
-        canvas
-          ..drawPath(_hex(cellAt(center, 0).inflate(_outline)), outline)
-          ..drawPath(_hex(cellAt(center, side).inflate(_outline)), outline);
-      }
-      for (final center in centers) {
-        canvas.drawPath(_hex(cellAt(center, side)), dark);
-      }
-      for (final center in centers) {
-        canvas.drawPath(_hex(cellAt(center, 0)), face);
-      }
+    // Top to bottom, so each tile's side shows over the row behind it and
+    // a stack's upper hexes cover the ones below.
+    for (final center in centers) {
+      canvas
+        ..drawPath(_hex(cellAt(center, side).inflate(_outline)), outline)
+        ..drawPath(_hex(cellAt(center, side)), dark)
+        ..drawPath(_hex(cellAt(center, 0).inflate(_outline)), outline)
+        ..drawPath(_hex(cellAt(center, 0)), face);
     }
     canvas.restore();
   }

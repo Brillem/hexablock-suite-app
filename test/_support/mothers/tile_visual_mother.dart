@@ -18,6 +18,12 @@ abstract final class TileVisualMother {
   static CellVisual sortStack() =>
       const CellVisual(fill: gold, stack: [red, blue, gold]);
 
+  /// A full Sort stack: ten chips, the most a cell can hold.
+  static CellVisual fullSortStack() => const CellVisual(
+    fill: gold,
+    stack: [red, red, red, blue, blue, blue, gold, gold, gold, gold],
+  );
+
   /// The relative cells of a three-cell Fit piece.
   static const fitPiece = ['0,0', '1,0', '0,1'];
 

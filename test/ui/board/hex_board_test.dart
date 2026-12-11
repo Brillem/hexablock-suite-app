@@ -71,6 +71,80 @@ void main() {
     );
 
     testWidgets(
+      'should_keep_the_side_inside_the_cell_when_a_cell_holds_a_tile',
+      (tester) async {
+        // Arrange
+        final api = HexBoardTestApi(tester);
+
+        // Act
+        await api.givenBoard(
+          TileVisualMother.smallBoard,
+          cells: {'0,0': TileVisualMother.cell()},
+        );
+
+        // Assert
+        api.thenTileFitsInsideItsCell(TileVisualMother.red);
+      },
+    );
+
+    testWidgets(
+      'should_cover_the_whole_cell_with_the_bottom_chip_when_a_cell_holds_a_sort_stack',
+      (tester) async {
+        // Arrange
+        final api = HexBoardTestApi(tester);
+        final stack = TileVisualMother.sortStack();
+
+        // Act
+        await api.givenBoard(
+          TileVisualMother.smallBoard,
+          cells: {'0,0': stack},
+        );
+
+        // Assert
+        api.thenBottomChipCoversItsCell(stack.stack.first);
+      },
+    );
+
+    testWidgets(
+      'should_raise_every_chip_by_the_same_step_when_a_cell_holds_a_full_stack',
+      (tester) async {
+        // Arrange
+        final api = HexBoardTestApi(tester);
+        final stack = TileVisualMother.fullSortStack();
+
+        // Act
+        await api.givenBoard(
+          TileVisualMother.smallBoard,
+          cells: {'0,0': stack},
+        );
+
+        // Assert
+        // One cell, plus nine steps of 0.18 radius (0.09 cell) each.
+        api.thenStackIsCellsTall(stack.stack, 1.81);
+      },
+    );
+
+    testWidgets(
+      'should_keep_the_board_in_place_when_a_top_row_stack_grows_on_a_board_with_stack_room',
+      (tester) async {
+        // Arrange
+        final api = await HexBoardTestApi(tester)
+            .givenBoard(TileVisualMother.smallBoard, stackRoom: 10);
+        final before = api.firstCellBounds;
+
+        // Act
+        await api.givenBoard(
+          TileVisualMother.smallBoard,
+          cells: {'0,-1': TileVisualMother.fullSortStack()},
+          stackRoom: 10,
+        );
+
+        // Assert
+        api.thenFirstCellIsStillAt(before);
+      },
+    );
+
+    testWidgets(
       'should_report_the_tapped_cell_when_the_board_draws_tile_sides',
       (tester) async {
         // Arrange
@@ -91,7 +165,7 @@ void main() {
 
   group('PiecePreview', () {
     testWidgets(
-      'should_draw_one_outlined_block_when_a_fit_piece_has_several_cells',
+      'should_draw_each_cell_as_its_own_tile_when_a_fit_piece_has_several_cells',
       (tester) async {
         // Arrange
         final api = HexBoardTestApi(tester);
@@ -103,7 +177,10 @@ void main() {
         );
 
         // Assert
-        api.thenPieceIsOneBlock(TileVisualMother.red);
+        api.thenPieceHasOneTilePerCell(
+          TileVisualMother.red,
+          TileVisualMother.fitPiece.length,
+        );
       },
     );
 

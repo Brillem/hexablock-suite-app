@@ -1,4 +1,4 @@
-import 'dart:math' as math;
+import 'dart:typed_data';
 import 'dart:ui';
 
 import 'hex_layout.dart';
@@ -36,64 +36,42 @@ abstract final class ChunkyTiles {
       ..drawPath(HexLayout.hexPath(c, radius - o), Paint()..color = emptyFace);
   }
 
-  /// One chip-like tile whose outline reaches [radius].
+  /// One chip-like tile that fills the cell of [radius]: the face sits on
+  /// top and its side shows below, both inside the cell's height. The face
+  /// keeps the full cell width and is flattened by the side depth, like a
+  /// chip seen from above at an angle.
   static void paintTile(Canvas canvas, Offset c, double radius, Color face) {
     final o = outlineWidth(radius);
-    final side = Offset(0, sideDepth(radius));
+    final depth = sideDepth(radius);
+    final squash = (radius - depth / 2) / radius;
+    final top = c - Offset(0, depth / 2);
+    final bottom = c + Offset(0, depth / 2);
     canvas
-      ..drawPath(HexLayout.hexPath(c + side, radius), Paint()..color = outline)
+      ..drawPath(_flatHex(bottom, radius, squash), Paint()..color = outline)
       ..drawPath(
-        HexLayout.hexPath(c + side, radius - o),
+        _flatHex(bottom, radius - o, squash),
         Paint()..color = sideOf(face),
       )
-      ..drawPath(HexLayout.hexPath(c, radius), Paint()..color = outline)
-      ..drawPath(HexLayout.hexPath(c, radius - o), Paint()..color = face);
+      ..drawPath(_flatHex(top, radius, squash), Paint()..color = outline)
+      ..drawPath(_flatHex(top, radius - o, squash), Paint()..color = face);
   }
 
-  /// Several touching cells drawn as one block: a single outline around
-  /// their union, no inner lines, and one side below. [radius] is the
-  /// spacing radius of the cells, so their faces tile without seams.
-  static void paintBlock(
-    Canvas canvas,
-    List<Offset> centers,
-    double radius,
-    Color face,
-  ) {
-    if (centers.isEmpty) return;
-    final o = outlineWidth(radius);
-    final side = Offset(0, sideDepth(radius));
-    final outlinePaint = Paint()..color = outline;
-    for (final c in centers) {
-      canvas.drawPath(HexLayout.hexPath(c + side, radius + o), outlinePaint);
-    }
-    canvas.drawPath(
-      _union([for (final c in centers) c + side], radius),
-      Paint()..color = sideOf(face),
-    );
-    for (final c in centers) {
-      canvas.drawPath(HexLayout.hexPath(c, radius + o), outlinePaint);
-    }
-    canvas.drawPath(_union(centers, radius), Paint()..color = face);
-  }
-
-  /// The union of hexes of [radius] at [centers], as one path.
-  static Path _union(List<Offset> centers, double radius) {
-    var path = HexLayout.hexPath(centers.first, radius);
-    for (final c in centers.skip(1)) {
-      path = Path.combine(
-        PathOperation.union,
-        path,
-        HexLayout.hexPath(c, radius),
-      );
-    }
-    return path;
-  }
+  /// A hex of [radius] at [c], its height scaled by [squash].
+  static Path _flatHex(Offset c, double radius, double squash) =>
+      HexLayout.hexPath(Offset.zero, radius)
+          .transform(
+            Float64List.fromList([
+              1, 0, 0, 0, //
+              0, squash, 0, 0,
+              0, 0, 1, 0,
+              0, 0, 0, 1,
+            ]),
+          )
+          .shift(c);
 
   /// The vertical step between chips of a stack of [count] on a cell of
-  /// [radius]; tall stacks are compressed so they never climb past one cell.
-  static double chipStep(double radius, int count) {
-    if (count <= 1) return 0;
-    final rise = math.min(radius, (count - 1) * radius * 0.32);
-    return rise / (count - 1);
-  }
+  /// [radius]: about one side depth, so each chip reads as a thin layer.
+  /// It is the same for every stack; a full stack of ten rises 1.62 radius.
+  static double chipStep(double radius, int count) =>
+      count <= 1 ? 0 : radius * 0.18;
 }

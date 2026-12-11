@@ -30,6 +30,7 @@ class TrayGameScreen extends StatefulWidget {
     this.caption,
     this.inLevel = false,
     this.nextAction,
+    this.stackRoom = 0,
     this.record,
   });
 
@@ -42,6 +43,10 @@ class TrayGameScreen extends StatefulWidget {
   final String? caption;
   final bool inLevel;
   final EndAction? nextAction;
+
+  /// The most chips a board stack holds (Sort), or 0 (Lines). See
+  /// [HexBoard.stackRoom].
+  final int stackRoom;
 
   /// Builds the stored best this game is compared against.
   final GameRecord Function(HexaSuiteComposition suite)? record;
@@ -322,6 +327,7 @@ class _TrayGameScreenState extends State<TrayGameScreen>
           flash: _flash,
           onTapCell: (key) => _place(snapshot, key),
           cellScale: _cellScale,
+          stackRoom: widget.stackRoom,
           onDropCell: (key) => _place(snapshot, key),
           onHoverCell: (key) {
             if (key != _hover) setState(() => _hover = key);

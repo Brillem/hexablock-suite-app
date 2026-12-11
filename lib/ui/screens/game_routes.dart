@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../application/dtos/command_dtos.dart';
 import '../../application/dtos/snapshot_dtos.dart';
+import '../../domain/cells/stack.dart' as domain;
 import '../../domain/game/hexa_modes.dart';
 import '../../domain/game/level_id.dart';
 import '../../l10n/app_localizations.dart';
@@ -91,6 +92,7 @@ abstract final class GameRoutes {
         inLevel: true,
         nextAction: next,
         record: (suite) => SortLevelRecord(suite, levelId),
+        stackRoom: domain.Stack.capacity,
         start: (suite) =>
             suite.startLevel.execute(StartLevelCommand(levelId: levelId)),
         stats: (snapshot) {

@@ -19,6 +19,7 @@ final class HexBoardTestApi {
     List<String> positions, {
     Map<String, CellVisual> cells = const {},
     bool tappable = false,
+    int stackRoom = 0,
   }) async {
     await _pump(
       SizedBox(
@@ -27,6 +28,7 @@ final class HexBoardTestApi {
         child: HexBoard(
           positions: positions,
           cells: cells,
+          stackRoom: stackRoom,
           onTapCell: tappable ? _tapped.add : null,
         ),
       ),
@@ -107,11 +109,91 @@ final class HexBoardTestApi {
     expect(_drawn, containsAllInOrder([_argb(face), text, text]));
   }
 
-  /// One side path, then one face path, cover the whole piece.
-  void thenPieceIsOneBlock(Color face) {
+  /// Each piece cell is its own tile: one side and one face per cell.
+  void thenPieceHasOneTilePerCell(Color face, int cells) {
     final side = _argb(ChunkyTiles.sideOf(face));
     final drawn = _drawn.where((c) => c == _argb(face) || c == side);
-    expect(drawn, [side, _argb(face)]);
+    expect(drawn, [
+      for (var i = 0; i < cells; i++) ...[side, _argb(face)],
+    ]);
+  }
+
+  /// Bounds of every path the board painter draws, with its ARGB color.
+  List<(int, Rect)> get _paths {
+    final box = _tester.renderObject<RenderBox>(
+      find
+          .descendant(
+            of: find.byType(HexBoard),
+            matching: find.byType(CustomPaint),
+          )
+          .first,
+    );
+    final canvas = TestRecordingCanvas();
+    box.paint(TestRecordingPaintingContext(canvas), Offset.zero);
+    return [
+      for (final call in canvas.invocations)
+        if (call.invocation.memberName == #drawPath)
+          (
+            (call.invocation.positionalArguments[1] as Paint).color.toARGB32(),
+            (call.invocation.positionalArguments[0] as Path).getBounds(),
+          ),
+    ];
+  }
+
+  /// The bounds of the first empty cell's outline.
+  Rect get _emptyCell {
+    final paths = _paths;
+    final face = paths.indexWhere((p) => p.$1 == _argb(ChunkyTiles.emptyFace));
+    return paths[face - 1].$2;
+  }
+
+  /// The tile of [face], side included, fits the height of an empty cell.
+  void thenTileFitsInsideItsCell(Color face) {
+    final cell = _emptyCell;
+    final side = _argb(ChunkyTiles.sideOf(face));
+    final paths = _paths;
+    final tile = [
+      for (var i = 0; i < paths.length; i++)
+        if (i + 1 < paths.length &&
+            (paths[i + 1].$1 == side || paths[i + 1].$1 == _argb(face)))
+          paths[i].$2,
+    ].reduce((a, b) => a.expandToInclude(b));
+    expect(tile.height, lessThanOrEqualTo(cell.height + 0.5));
+  }
+
+  /// The chips of the stack, sides included, are [cells] cell heights tall.
+  void thenStackIsCellsTall(List<Color> layers, double cells) {
+    final cell = _emptyCell;
+    final colors = {
+      for (final color in layers) ...[
+        _argb(color),
+        _argb(ChunkyTiles.sideOf(color)),
+      ],
+    };
+    final paths = _paths;
+    final chips = [
+      for (var i = 0; i + 1 < paths.length; i++)
+        if (colors.contains(paths[i + 1].$1)) paths[i].$2,
+    ].reduce((a, b) => a.expandToInclude(b));
+    expect(chips.height / cell.height, closeTo(cells, 0.02));
+  }
+
+  /// Where the first empty cell is drawn, to compare two renders.
+  Rect get firstCellBounds => _emptyCell;
+
+  /// The first empty cell is drawn exactly at [before].
+  void thenFirstCellIsStillAt(Rect before) {
+    expect(_emptyCell, before);
+  }
+
+  /// The bottom chip of a stack is as wide as its cell.
+  void thenBottomChipCoversItsCell(Color bottom) {
+    final cell = _emptyCell;
+    final paths = _paths;
+    final side = paths.indexWhere(
+      (p) => p.$1 == _argb(ChunkyTiles.sideOf(bottom)),
+    );
+    expect(paths[side - 1].$2.width, closeTo(cell.width, 0.5));
   }
 
   /// Each chip is drawn side then face, from the bottom chip up.

@@ -82,8 +82,8 @@ class HexBoard extends StatefulWidget {
     this.pop = const {},
     this.drawEmpty = true,
     this.gap = defaultGap,
-    this.merged = false,
     this.reserveSide = true,
+    this.stackRoom = 0,
     this.onTapCell,
     this.onSwipeCell,
     this.onHoverCell,
@@ -124,14 +124,14 @@ class HexBoard extends StatefulWidget {
   /// Space between hexes as a fraction of the hex radius.
   final double gap;
 
-  /// Draws the flat cells as one block: a single outline around their
-  /// union and no inner lines, as tray pieces are drawn. [gap] is ignored.
-  final bool merged;
-
-  /// Whether the board shrinks to keep the tile sides (and, when [merged],
-  /// the outer outline) inside its box. Off for drag feedback, whose box
-  /// must keep the board scale.
+  /// Whether the board shrinks to keep tall Sort stacks inside its box.
+  /// Off for drag feedback, whose box must keep the board scale.
   final bool reserveSide;
+
+  /// The most chips a stack can hold on this board, or 0 for boards without
+  /// stacks. With it the board always keeps room above its top row for a
+  /// full stack, so it never moves as stacks grow.
+  final int stackRoom;
 
   final ValueChanged<String>? onTapCell;
 
@@ -211,9 +211,9 @@ class _HexBoardState extends State<HexBoard> {
         final transform = _BoardTransform.fit(
           widget.positions,
           size,
-          gap: widget.merged ? 0 : widget.gap,
-          merged: widget.merged,
+          gap: widget.gap,
           reserveSide: widget.reserveSide,
+          stackRoom: widget.stackRoom,
           stacks: {
             for (final MapEntry(:key, :value) in widget.cells.entries)
               if (value.stack.length > 1) key: value.stack.length,
@@ -243,7 +243,6 @@ class _HexBoardState extends State<HexBoard> {
             pop: widget.pop,
             drawEmpty: widget.drawEmpty,
             gap: widget.gap,
-            merged: widget.merged,
             transform: transform,
           ),
         );
@@ -340,7 +339,6 @@ class _HexBoardState extends State<HexBoard> {
               positions: keys,
               cells: grab.cells,
               drawEmpty: false,
-              merged: true,
               reserveSide: false,
             ),
           ),
@@ -354,15 +352,15 @@ class _HexBoardState extends State<HexBoard> {
 final class _BoardTransform {
   const _BoardTransform(this.scale, this.origin);
 
-  /// Fits [positions] into [size]. With [reserveSide] it leaves room below
-  /// for the tile sides, around for a [merged] block outline, and above for
-  /// the chips of [stacks] (cell key to chip count).
+  /// Fits [positions] into [size]. Tiles stay inside their cells; with
+  /// [reserveSide] it also leaves room above for the chips of [stacks]
+  /// (cell key to chip count), or for full stacks of [stackRoom] chips.
   factory _BoardTransform.fit(
     List<String> positions,
     Size size, {
     double gap = 0,
-    bool merged = false,
     bool reserveSide = true,
+    int stackRoom = 0,
     Map<String, int> stacks = const {},
   }) {
     if (positions.isEmpty || size.isEmpty) {
@@ -370,7 +368,12 @@ final class _BoardTransform {
     }
     var bounds = HexLayout.bounds(positions);
     if (reserveSide) {
-      for (final MapEntry(:key, value: count) in stacks.entries) {
+      // A board with stack room plans for a full stack on every cell, so
+      // its scale and origin never change as stacks grow.
+      final planned = stackRoom > 1
+          ? {for (final key in positions) key: stackRoom}
+          : stacks;
+      for (final MapEntry(:key, value: count) in planned.entries) {
         if (!positions.contains(key)) continue;
         // Chip rise in radius units, from ChunkyTiles.chipStep.
         final rise = ChunkyTiles.chipStep(1, count) * (count - 1) * (1 - gap);
@@ -380,21 +383,11 @@ final class _BoardTransform {
         }
       }
     }
-    double fitScale(Rect box) =>
-        math.min(box.width / bounds.width, box.height / bounds.height);
-    var box = Offset.zero & size;
-    if (reserveSide) {
-      final radius = fitScale(box) * (1 - gap);
-      final ring = merged ? ChunkyTiles.outlineWidth(radius) : 0.0;
-      box = Rect.fromLTRB(
-        ring,
-        ring,
-        size.width - ring,
-        size.height - ring - ChunkyTiles.sideDepth(radius),
-      );
-    }
-    if (box.isEmpty) return const _BoardTransform(1, Offset.zero);
-    final scale = fitScale(box);
+    final box = Offset.zero & size;
+    final scale = math.min(
+      box.width / bounds.width,
+      box.height / bounds.height,
+    );
     return _BoardTransform(scale, box.center - bounds.center * scale);
   }
 
@@ -418,7 +411,6 @@ class _HexBoardPainter extends CustomPainter {
     required this.pop,
     required this.drawEmpty,
     required this.gap,
-    required this.merged,
     required this.transform,
   });
 
@@ -432,17 +424,14 @@ class _HexBoardPainter extends CustomPainter {
   final Map<String, double> pop;
   final bool drawEmpty;
   final double gap;
-  final bool merged;
   final _BoardTransform transform;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final radius = transform.scale * (merged ? 1 : 1 - gap);
+    final radius = transform.scale * (1 - gap);
     // Stacks rise above their cell, so they are painted after every cell,
     // from the top of the screen down: a lower stack covers the one behind.
     final stacks = <(Offset, CellVisual)>[];
-    // Merged blocks group their flat cells by fill, drawn once per group.
-    final blocks = <Color, List<(Offset, CellVisual)>>{};
     // Flat empty cells first, then tiles from the top row down: a tile's
     // side shows over the empty cells below it and under the next tile.
     for (final key in positions) {
@@ -459,22 +448,9 @@ class _HexBoardPainter extends CustomPainter {
         continue;
       } else if (visual.stack.isNotEmpty) {
         stacks.add((c, visual));
-      } else if (merged) {
-        (blocks[visual.fill] ??= []).add((c, visual));
       } else {
         final scale = pop[key] ?? 1;
         if (scale > 0) _paintFace(canvas, c, radius * scale, visual);
-      }
-    }
-    for (final MapEntry(key: fill, value: block) in blocks.entries) {
-      ChunkyTiles.paintBlock(
-        canvas,
-        [for (final (c, _) in block) c],
-        radius,
-        fill,
-      );
-      for (final (c, visual) in block) {
-        _paintLabel(canvas, c, radius, visual);
       }
     }
     // Lower rows are painted last, so their sides cover the faces behind.
@@ -548,16 +524,16 @@ class _HexBoardPainter extends CustomPainter {
   /// Whole logical pixels, never below one.
   static double _px(double v) => math.max(1, v.roundToDouble());
 
-  /// The chip radius of a stack on a cell of [radius].
-  static double _chipRadius(double radius) => radius * 0.92;
+  /// The chip radius of a stack on a cell of [radius]: the bottom chip
+  /// covers its whole cell.
+  static double _chipRadius(double radius) => radius;
 
   /// Center of chip [index] in a stack of [count] chips on the cell at [c].
-  /// The bottom chip's side stays inside the cell; each chip above rises by
-  /// enough to show its side, so the stack reads as a tower.
+  /// The bottom chip fills the cell; each chip above rises by enough to
+  /// show its side, so the stack reads as a tower.
   static Offset _chipCenter(Offset c, double radius, int count, int index) {
-    final depth = ChunkyTiles.sideDepth(_chipRadius(radius));
     final step = ChunkyTiles.chipStep(radius, count);
-    return c - Offset(0, depth / 2 + step * index);
+    return c - Offset(0, step * index);
   }
 
   /// Draws [chip] on an arc from the top of its source stack, which no
@@ -637,7 +613,6 @@ class _HexBoardPainter extends CustomPainter {
       old.pop != pop ||
       old.drawEmpty != drawEmpty ||
       old.gap != gap ||
-      old.merged != merged ||
       old.transform.scale != transform.scale ||
       old.transform.origin != transform.origin;
 }
