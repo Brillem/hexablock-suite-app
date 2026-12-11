@@ -6,6 +6,8 @@ import '../../application/dtos/command_dtos.dart';
 import '../../application/dtos/event_dtos.dart';
 import '../../application/dtos/snapshot_dtos.dart';
 import '../../infrastructure/hexa_suite_composition.dart';
+import '../../domain/game/hexa_modes.dart';
+import '../../domain/game/level_id.dart';
 import '../../l10n/app_localizations.dart';
 import '../board/cell_visual.dart';
 import '../board/hex_board.dart';
@@ -14,30 +16,73 @@ import '../board/piece_preview.dart';
 import '../game/game_controller.dart';
 import '../game/game_scaffold.dart';
 import '../suite_scope.dart';
-import '../theme/retro_palette.dart';
-import '../widgets/pixel_panel.dart';
+import '../game/game_hud.dart';
+import '../game/game_records.dart';
+import '../tutorial/tutorial_overlay.dart';
+import '../tutorial/tutorial_targets.dart';
 
 /// A tray game (Lines and Sort): pick a tray piece, tap a cell to place it.
 class TrayGameScreen extends StatefulWidget {
   const TrayGameScreen({
     super.key,
     required this.title,
+    required this.modeName,
+    required this.accent,
     required this.start,
     required this.stats,
-    this.victoryMessage,
     this.defeatMessage,
+    this.caption,
+    this.inLevel = false,
     this.nextAction,
+    this.stackRoom = 0,
+    this.record,
+    this.tutorialId,
+    this.tutorialGoal = TrayTutorialGoal.clearLine,
+    this.resumes,
+    this.level,
   });
 
   final String title;
+  final String modeName;
+  final Color accent;
   final Future<StartGameDto> Function(HexaSuiteComposition suite) start;
   final List<GameStat> Function(GameSnapshotDto snapshot) stats;
-  final String? victoryMessage;
   final String? defeatMessage;
+  final String? caption;
+  final bool inLevel;
   final EndAction? nextAction;
+
+  /// The most chips a board stack holds (Sort), or 0 (Lines). See
+  /// [HexBoard.stackRoom].
+  final int stackRoom;
+
+  /// The drag tutorial this game shows on its first play, e.g. `lines`.
+  final String? tutorialId;
+
+  /// What the tutorial walks the player through before it ends.
+  final TrayTutorialGoal tutorialGoal;
+
+  /// The mode whose saved game this screen continues when it opens.
+  final HexaModes? resumes;
+
+  /// The level this screen plays, for a level mode.
+  final LevelID? level;
+
+  /// Builds the stored best this game is compared against.
+  final GameRecord Function(HexaSuiteComposition suite)? record;
 
   @override
   State<TrayGameScreen> createState() => _TrayGameScreenState();
+}
+
+/// What a tray game's tutorial teaches.
+enum TrayTutorialGoal {
+  /// Clearing a line (Lines): it guides each placement until one clears.
+  clearLine,
+
+  /// Completing a stack (Sort): it guides each placement until one
+  /// color fills a stack.
+  completeStack,
 }
 
 class _TrayGameScreenState extends State<TrayGameScreen>
@@ -70,8 +115,9 @@ class _TrayGameScreenState extends State<TrayGameScreen>
     duration: bannerDuration,
   )..addListener(() => setState(() {}));
 
-  /// The multipliers of the last Lines clear, such as "COMBO ×2".
-  List<String> _banner = const [];
+  /// The banner of the last clear, such as "LINE!" over "+60 ×2".
+  ({String title, String detail})? _banner;
+  GameRecord? _record;
   final _cellScale = ValueNotifier<double>(0);
   final _animating = ValueNotifier<bool>(false);
   late final _flight = AnimationController(vsync: this, duration: chipFlight)
@@ -79,6 +125,12 @@ class _TrayGameScreenState extends State<TrayGameScreen>
   GameController? _controller;
   int? _selectedId;
   String? _hover;
+  final _boardKey = GlobalKey();
+
+  /// One key per tray slot, so the tutorial can point at any piece.
+  final _pieceKeys = <int, GlobalKey>{};
+
+  GlobalKey _pieceKey(int index) => _pieceKeys[index] ??= GlobalKey();
 
   /// Stack colors shown while transfers play; null shows the snapshot.
   Map<String, List<String>>? _shown;
@@ -90,9 +142,17 @@ class _TrayGameScreenState extends State<TrayGameScreen>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _controller ??= GameController(SuiteScope.of(context), widget.start)
-      ..addListener(_onControllerChange)
-      ..start();
+    final suite = SuiteScope.of(context);
+    _record ??= widget.record?.call(suite);
+    _controller ??=
+        GameController(
+            suite,
+            widget.start,
+            resumes: widget.resumes,
+            level: widget.level,
+          )
+          ..addListener(_onControllerChange)
+          ..start();
   }
 
   @override
@@ -222,26 +282,34 @@ class _TrayGameScreenState extends State<TrayGameScreen>
       }.difference(_cleared);
     });
     _effect.forward(from: 0);
-    _showBanner(events, _controller!.snapshot);
+    _showBanner(events, snapshot.score, _controller!.snapshot);
     await _playTransfers(snapshot, piece, anchor, events);
   }
 
-  /// Shows the Lines multipliers of a clear: the combo when several lines
-  /// clear at once, and the streak when clears follow each other.
-  void _showBanner(List<GameEventDto> events, GameSnapshotDto? after) {
+  /// Shows what a clear earned: Lines "LINE! +n ×streak", Sort
+  /// "CLEARED! +n".
+  void _showBanner(
+    List<GameEventDto> events,
+    int scoreBefore,
+    GameSnapshotDto? after,
+  ) {
     final lines = events.whereType<LineClearedDto>().length;
-    if (lines == 0) return;
+    final stacks = events.whereType<StackCompletedDto>().length;
+    if (lines == 0 && stacks == 0) return;
+    final l10n = AppLocalizations.of(context);
+    final points = '+${(after?.score ?? scoreBefore) - scoreBefore}';
     final streak = switch (after?.variant.details) {
       LinesStateDetailsDto(:final streak) => streak,
       _ => 1,
     };
-    final l10n = AppLocalizations.of(context);
-    final banner = [
-      if (lines > 1) l10n.bannerCombo(lines),
-      if (streak > 1) l10n.bannerStreak(streak),
-    ];
-    if (banner.isEmpty) return;
-    setState(() => _banner = banner);
+    setState(() {
+      _banner = lines > 0
+          ? (
+              title: lines > 1 ? l10n.bannerLines(lines) : l10n.bannerLine,
+              detail: streak > 1 ? '$points ×$streak' : points,
+            )
+          : (title: l10n.bannerCleared, detail: points);
+    });
     _bannerFade.forward(from: 0);
   }
 
@@ -263,12 +331,17 @@ class _TrayGameScreenState extends State<TrayGameScreen>
   Widget build(BuildContext context) {
     return GameScaffold(
       title: widget.title,
+      modeName: widget.modeName,
+      accent: widget.accent,
       controller: _controller!,
       stats: widget.stats,
-      victoryMessage: widget.victoryMessage,
       defeatMessage:
           widget.defeatMessage ?? AppLocalizations.of(context).defeatBoardFull,
+      caption: widget.caption,
+      inLevel: widget.inLevel,
       nextAction: widget.nextAction,
+      tutorial: _tutorial(context),
+      record: _record,
       animating: _animating,
       board: (snapshot) {
         final selected = _selected(snapshot);
@@ -282,6 +355,7 @@ class _TrayGameScreenState extends State<TrayGameScreen>
         }
         final flying = _flying;
         final board = HexBoard(
+          key: _boardKey,
           positions: snapshot.board.positions,
           cells: _cells(snapshot),
           ghost: _shown == null ? ghost : const {},
@@ -297,12 +371,14 @@ class _TrayGameScreenState extends State<TrayGameScreen>
           flash: _flash,
           onTapCell: (key) => _place(snapshot, key),
           cellScale: _cellScale,
+          stackRoom: widget.stackRoom,
           onDropCell: (key) => _place(snapshot, key),
           onHoverCell: (key) {
             if (key != _hover) setState(() => _hover = key);
           },
         );
-        if (!_bannerFade.isAnimating || _banner.isEmpty) return board;
+        final banner = _banner;
+        if (!_bannerFade.isAnimating || banner == null) return board;
         // Full for most of its time, then it fades out.
         final fade = 1 - ((_bannerFade.value - 0.7) / 0.3).clamp(0.0, 1.0);
         return Stack(
@@ -312,20 +388,7 @@ class _TrayGameScreenState extends State<TrayGameScreen>
             IgnorePointer(
               child: Opacity(
                 opacity: fade,
-                // A plain panel: text shadows looked off on the WIN banner.
-                child: PixelPanel(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      for (final line in _banner)
-                        Text(
-                          line,
-                          style: Theme.of(context).textTheme.titleLarge
-                              ?.copyWith(color: RetroPalette.gold),
-                        ),
-                    ],
-                  ),
-                ),
+                child: BoardBanner(title: banner.title, detail: banner.detail),
               ),
             ),
           ],
@@ -339,9 +402,9 @@ class _TrayGameScreenState extends State<TrayGameScreen>
             spacing: 12,
             runSpacing: 12,
             children: [
-              for (final piece in snapshot.visiblePieces)
+              for (final (index, piece) in snapshot.visiblePieces.indexed)
                 PiecePreview(
-                  key: ValueKey('tray-${piece.id}'),
+                  key: _pieceKey(index),
                   components: piece.components,
                   visual: CellPalette.of(piece.value),
                   selected: piece.id == selected?.id,
@@ -356,4 +419,58 @@ class _TrayGameScreenState extends State<TrayGameScreen>
       },
     );
   }
+
+  /// Drag the first tray piece onto the free spot nearest the center.
+  TutorialSpec? _tutorial(BuildContext context) {
+    final id = widget.tutorialId;
+    if (id == null) return null;
+    final toLine = widget.tutorialGoal == TrayTutorialGoal.clearLine;
+    return TutorialSpec(
+      id: id,
+      cue: AppLocalizations.of(context).tutorialDrag,
+      completes: toLine
+          ? (events, _) => events.any((e) => e is LineClearedDto)
+          : (events, _) => events.any((e) => e is StackCompletedDto),
+      locate: () {
+        final snapshot = _controller?.snapshot;
+        if (snapshot == null || snapshot.visiblePieces.isEmpty) return null;
+        final positions = snapshot.board.positions;
+        final pieces = snapshot.visiblePieces;
+        if (toLine) {
+          final fill = TutorialTargets.lineFill(
+            positions: positions,
+            filled: snapshot.board.filledCells.keys.toSet(),
+            pieces: [for (final p in pieces) p.components],
+          );
+          if (fill == null) return null;
+          return TutorialTargets.drag(
+            pieceKey: _pieceKey(fill.piece),
+            boardKey: _boardKey,
+            cells: fill.cells,
+          );
+        }
+        final fill = TutorialTargets.stackFill(
+          positions: positions,
+          stacks: {
+            for (final entry in snapshot.board.filledCells.entries)
+              entry.key: _colors(entry.value),
+          },
+          pieces: [for (final p in pieces) _colors(p.value)],
+        );
+        if (fill == null) return null;
+        return TutorialTargets.drag(
+          pieceKey: _pieceKey(fill.piece),
+          boardKey: _boardKey,
+          cells: [fill.cell],
+        );
+      },
+    );
+  }
+
+  /// A Sort stack's colors, bottom to top; empty for any other cell.
+  static List<String> _colors(CellValueDto<Object> value) =>
+      switch (value.details) {
+        StackCellDetailsDto(:final colors) => colors,
+        _ => const [],
+      };
 }

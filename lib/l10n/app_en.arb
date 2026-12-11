@@ -15,7 +15,14 @@
   "lockedLevel": "Locked",
   "levelTitle": "{game} · Level {level}",
   "@levelTitle": {
-    "placeholders": {"game": {"type": "String"}, "level": {"type": "int"}}
+    "placeholders": {
+      "game": {
+        "type": "String"
+      },
+      "level": {
+        "type": "int"
+      }
+    }
   },
   "nextLevel": "Next level",
   "statScore": "Score",
@@ -26,12 +33,30 @@
   "summaryScore": "SCORE",
   "summaryBest": "BEST",
   "summaryMoves": "{moves, plural, =1{1 move} other{{moves} moves}}",
-  "@summaryMoves": {"placeholders": {"moves": {"type": "int"}}},
+  "@summaryMoves": {
+    "placeholders": {
+      "moves": {
+        "type": "int"
+      }
+    }
+  },
   "invalidMove": "Invalid move",
   "bannerCombo": "COMBO ×{count}",
-  "@bannerCombo": {"placeholders": {"count": {"type": "int"}}},
+  "@bannerCombo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "bannerStreak": "STREAK ×{count}",
-  "@bannerStreak": {"placeholders": {"count": {"type": "int"}}},
+  "@bannerStreak": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "fitHint": "Drag a piece onto the figure or tap to place · drag a placed piece to move it or tap it to lift it",
   "statGoals": "Goals",
   "statTarget": "Target",
@@ -40,7 +65,11 @@
   "victoryFigure": "Figure complete!",
   "victoryReached": "You reached {target}!",
   "@victoryReached": {
-    "placeholders": {"target": {"type": "int"}}
+    "placeholders": {
+      "target": {
+        "type": "int"
+      }
+    }
   },
   "defeatNoMoves": "No more moves.",
   "defeatBoardFull": "The board is full.",
@@ -60,7 +89,11 @@
   "tooltipUnmute": "Unmute",
   "loadGameError": "Could not start the game.\n{error}",
   "@loadGameError": {
-    "placeholders": {"error": {"type": "String"}}
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
   },
   "tooltipRotateLeft": "Rotate left",
   "tooltipRotateRight": "Rotate right",
@@ -80,7 +113,11 @@
   "authConnectedStatus": "CONNECTED",
   "authRoleLabel": "ROLE: {role}",
   "@authRoleLabel": {
-    "placeholders": {"role": {"type": "String"}}
+    "placeholders": {
+      "role": {
+        "type": "String"
+      }
+    }
   },
   "authGuestHint": "Play offline anytime, or sign in to sync progress and leaderboards.",
   "authErrorInvalidCredentials": "Wrong username or password.",
@@ -93,8 +130,12 @@
   "authSyncSuccess": "Progress synced ({pushed} sent, {pulled} received).",
   "@authSyncSuccess": {
     "placeholders": {
-      "pushed": {"type": "int"},
-      "pulled": {"type": "int"}
+      "pushed": {
+        "type": "int"
+      },
+      "pulled": {
+        "type": "int"
+      }
     }
   },
   "authSyncOffline": "Offline mode: local progress will sync later.",
@@ -107,20 +148,191 @@
   "leaderboardEmpty": "No scores recorded yet.",
   "leaderboardLevelLabel": "LEVEL {level}",
   "@leaderboardLevelLabel": {
-    "placeholders": {"level": {"type": "int"}}
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
   },
   "leaderboardPrev": "PREV",
   "leaderboardNext": "NEXT",
   "leaderboardRefreshTooltip": "Refresh leaderboard",
   "leaderboardPoints": "{points} PTS",
   "@leaderboardPoints": {
-    "placeholders": {"points": {"type": "int"}}
+    "placeholders": {
+      "points": {
+        "type": "int"
+      }
+    }
   },
   "leaderboardMoves": "{moves} MOVES",
   "@leaderboardMoves": {
-    "placeholders": {"moves": {"type": "int"}}
+    "placeholders": {
+      "moves": {
+        "type": "int"
+      }
+    }
   },
   "leaderboardErrorNetwork": "Cannot reach the server. Check your connection.",
   "leaderboardErrorNotFound": "Level not found on server.",
-  "leaderboardErrorUnexpected": "Could not load the leaderboard."
+  "leaderboardErrorUnexpected": "Could not load the leaderboard.",
+  "tooltipBack": "Back",
+  "tooltipPause": "Pause",
+  "modeLevel": "{mode} · LEVEL {level}",
+  "@modeLevel": {
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      },
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "statCombo": "Combo",
+  "statBestTile": "Best tile",
+  "bannerLine": "LINE!",
+  "bannerLines": "{count} LINES!",
+  "@bannerLines": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bannerCleared": "CLEARED!",
+  "mergeNextTile": "{count, plural, =1{NEW TILE IN 1 MOVE} other{NEW TILE IN {count} MOVES}}",
+  "@mergeNextTile": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pauseTitle": "PAUSED",
+  "pauseSubtitle": "{mode} · SCORE {score}",
+  "@pauseSubtitle": {
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      },
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "pauseResume": "RESUME",
+  "pauseSound": "SOUND",
+  "pauseSoundOn": "ON",
+  "pauseSoundOff": "OFF",
+  "pauseTutorial": "TUTORIAL",
+  "tutorialSkip": "SKIP TUTORIAL",
+  "tutorialDrag": "DRAG",
+  "tutorialSwipe": "SWIPE",
+  "tutorialRotate": "ROTATE",
+  "pauseQuit": "QUIT TO MENU",
+  "restartQuestion": "RESTART?",
+  "restartLoseRun": "You will lose this run.",
+  "restartScoreSoFar": "Score so far: {score}",
+  "@restartScoreSoFar": {
+    "placeholders": {
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "endWinTitle": "WIN!",
+  "endBustTitle": "BUST!",
+  "endNewBest": "NEW BEST",
+  "endFinalScore": "FINAL SCORE",
+  "endPreviousBest": "PREVIOUS BEST",
+  "endReplay": "REPLAY",
+  "endLevels": "LEVELS",
+  "endHome": "HOME",
+  "endStars": "{count} of 3 stars",
+  "@endStars": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeMarqueeTitle": "HEXA",
+  "homeMarqueeSubtitle": "BLOCK SUITE",
+  "homeTaglineLines": "Clear lines. Survive.",
+  "homeTaglineMerge": "Slide. Merge. 2048.",
+  "homeTaglineFit": "Fill the figure.",
+  "homeTaglineSort": "Stack the colors.",
+  "homeStatBest": "BEST",
+  "homeStatStars": "STARS",
+  "homeStatCleared": "CLEARED",
+  "homeTotal": "TOTAL",
+  "homeNewTag": "NEW",
+  "languageMenuTitle": "LANGUAGE",
+  "languageOptionDevice": "DEVICE",
+  "languageOptionEnglish": "ENGLISH",
+  "languageOptionSpanish": "ESPAÑOL",
+  "languageDeviceDetected": "{language} (auto)",
+  "@languageDeviceDetected": {
+    "placeholders": {
+      "language": {
+        "type": "String"
+      }
+    }
+  },
+  "languageEnglishName": "English",
+  "languageSpanishName": "Spanish",
+  "levelSelectCleared": "{cleared}/{total} CLEARED",
+  "@levelSelectCleared": {
+    "placeholders": {
+      "cleared": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "levelPanelTitle": "LEVEL {level}",
+  "@levelPanelTitle": {
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "levelPanelBest": "BEST",
+  "levelPanelPlay": "PLAY",
+  "levelStatusNew": "NEW",
+  "levelSemanticsOpen": "Level {level}",
+  "@levelSemanticsOpen": {
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "levelSemanticsLocked": "Level {level}, locked",
+  "@levelSemanticsLocked": {
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "backTooltip": "Back",
+  "authStarsLabel": "STARS",
+  "authRoleTitle": "ROLE",
+  "authSyncIdle": "Not synced in this session yet.",
+  "authOfflineHint": "Play offline anytime. Sign in to sync your progress and join the leaderboard.",
+  "leaderboardLockedTitle": "TOP PLAYERS",
+  "leaderboardLockedBody": "Sign in to see the global rankings and your place.",
+  "leaderboardYouLabel": "YOU · {username}",
+  "@leaderboardYouLabel": {
+    "placeholders": {
+      "username": {
+        "type": "String"
+      }
+    }
+  }
 }

@@ -1,7 +1,9 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hexablock_suite/infrastructure/storage/local_database.dart';
+import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 /// Testing API driving [LocalDatabase] against an isolated in-memory FFI SQLite engine.
@@ -11,6 +13,7 @@ final class LocalDatabaseTestApi {
   late LocalDatabase _localDatabase;
   Database? _firstOpenedDb;
   Database? _secondOpenedDb;
+  Directory? _directory;
 
   static void _ensureFfiInitialized() {
     if (!_ffiInitialized) {
@@ -56,6 +59,53 @@ final class LocalDatabaseTestApi {
       LocalDatabase.cachedLevelsTable,
       row,
       conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+    return this;
+  }
+
+  /// Writes a database file exactly as schema version 1 shipped it.
+  Future<LocalDatabaseTestApi> givenAVersionOneDatabaseFileWithProgressRow(
+    Map<String, Object?> row,
+  ) async {
+    _ensureFfiInitialized();
+    _directory = Directory.systemTemp.createTempSync('hexa_db_v1_');
+    final path = p.join(
+      _directory!.path,
+      LocalDatabase.defaultDatabaseFileName,
+    );
+    final legacy = await databaseFactoryFfi.openDatabase(
+      path,
+      options: OpenDatabaseOptions(
+        version: 1,
+        onCreate: (db, _) async {
+          await db.execute('''
+            CREATE TABLE ${LocalDatabase.localProgressTable} (
+              game_id TEXT NOT NULL,
+              entry_key TEXT NOT NULL,
+              payload_json TEXT NOT NULL,
+              updated_at TEXT NOT NULL,
+              sync_status TEXT NOT NULL DEFAULT 'pending',
+              PRIMARY KEY (game_id, entry_key)
+            )
+          ''');
+          await db.execute('''
+            CREATE TABLE ${LocalDatabase.cachedLevelsTable} (
+              game_id TEXT NOT NULL,
+              level_id TEXT NOT NULL,
+              level_order INTEGER NOT NULL,
+              payload_json TEXT NOT NULL,
+              updated_at TEXT NOT NULL,
+              PRIMARY KEY (game_id, level_id)
+            )
+          ''');
+        },
+      ),
+    );
+    await legacy.insert(LocalDatabase.localProgressTable, row);
+    await legacy.close();
+    _localDatabase = LocalDatabase(
+      databaseFactory: databaseFactoryFfi,
+      databasePath: path,
     );
     return this;
   }
@@ -213,7 +263,31 @@ final class LocalDatabaseTestApi {
     expect(_localDatabase.isOpen, isFalse);
   }
 
+  Future<void> thenEveryCurrentTableExists() async {
+    final db = await _localDatabase.database;
+    expect(await db.getVersion(), LocalDatabase.schemaVersion);
+    final tables = await db.query(
+      'sqlite_master',
+      columns: <String>['name'],
+      where: 'type = ?',
+      whereArgs: <Object>['table'],
+    );
+    expect(
+      tables.map((row) => row['name']! as String),
+      containsAll(<String>[
+        LocalDatabase.localProgressTable,
+        LocalDatabase.cachedLevelsTable,
+        LocalDatabase.tutorialProgressTable,
+        LocalDatabase.savedGamesTable,
+      ]),
+    );
+  }
+
   Future<void> dispose() async {
     await _localDatabase.close();
+    final directory = _directory;
+    if (directory != null && directory.existsSync()) {
+      directory.deleteSync(recursive: true);
+    }
   }
 }

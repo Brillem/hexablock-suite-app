@@ -10,6 +10,8 @@ import 'locale_scope.dart';
 import 'navigation/app_route_observer.dart';
 import 'screens/home_screen.dart';
 import 'suite_scope.dart';
+import 'tutorial/suite_tutorial_store.dart';
+import 'tutorial/tutorial_store.dart';
 import 'theme/retro_theme.dart';
 import 'widgets/crt_overlay.dart';
 
@@ -53,28 +55,31 @@ class _HexaSuiteAppState extends State<HexaSuiteApp> {
     return SfxScope(
       child: SuiteScope(
         suite: widget.suite,
-        child: AuthScope(
-          controller: _authController,
-          child: LocaleScope(
-            locale: _locale,
-            child: ValueListenableBuilder<Locale?>(
-              valueListenable: _locale,
-              builder: (context, locale, _) => MaterialApp(
-                onGenerateTitle: (context) =>
-                    AppLocalizations.of(context).appTitle,
-                debugShowCheckedModeBanner: false,
-                theme: RetroTheme.build(),
-                locale: locale,
-                supportedLocales: AppLocalizations.supportedLocales,
-                localizationsDelegates: const [
-                  AppLocalizations.delegate,
-                  GlobalMaterialLocalizations.delegate,
-                  GlobalWidgetsLocalizations.delegate,
-                  GlobalCupertinoLocalizations.delegate,
-                ],
-                builder: (context, child) => CrtOverlay(child: child!),
-                navigatorObservers: [appRouteObserver],
-                home: const HomeScreen(),
+        child: TutorialScope(
+          store: SuiteTutorialStore(widget.suite),
+          child: AuthScope(
+            controller: _authController,
+            child: LocaleScope(
+              locale: _locale,
+              child: ValueListenableBuilder<Locale?>(
+                valueListenable: _locale,
+                builder: (context, locale, _) => MaterialApp(
+                  onGenerateTitle: (context) =>
+                      AppLocalizations.of(context).appTitle,
+                  debugShowCheckedModeBanner: false,
+                  theme: RetroTheme.build(),
+                  locale: locale,
+                  supportedLocales: AppLocalizations.supportedLocales,
+                  localizationsDelegates: const [
+                    AppLocalizations.delegate,
+                    GlobalMaterialLocalizations.delegate,
+                    GlobalWidgetsLocalizations.delegate,
+                    GlobalCupertinoLocalizations.delegate,
+                  ],
+                  builder: (context, child) => CrtOverlay(child: child!),
+                  navigatorObservers: [appRouteObserver],
+                  home: const HomeScreen(),
+                ),
               ),
             ),
           ),

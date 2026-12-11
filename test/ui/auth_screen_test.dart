@@ -56,6 +56,44 @@ void main() {
       },
     );
 
+    testWidgets('should_display_username_taken_banner_when_register_fails', (
+      tester,
+    ) async {
+      // Arrange
+      final api = await AuthScreenTestApi(
+        tester,
+      ).givenGuestAuthScreen(nextRegisterFailure: AuthFailure.usernameTaken());
+      addTearDown(api.dispose);
+      await api.whenRegisterTabIsSelected();
+
+      // Act
+      await api.whenCredentialsAreSubmitted(
+        username: AuthMother.sampleUsername,
+        password: AuthMother.samplePassword,
+      );
+
+      // Assert
+      api.thenErrorBannerDisplays('That username is already taken.');
+    });
+
+    testWidgets(
+      'should_show_star_tally_on_account_panel_when_levels_are_available',
+      (tester) async {
+        // Arrange
+        final api = await AuthScreenTestApi(tester).givenSignedInAuthScreen(
+          AuthMother.activeSession(),
+          stars: (earned: 12, available: 60),
+        );
+        addTearDown(api.dispose);
+
+        // Act
+        await api.whenScreenIsDisplayed();
+
+        // Assert
+        api.thenStarsAreShown('★ 12 / 60');
+      },
+    );
+
     testWidgets(
       'should_show_connected_username_and_return_to_sign_in_form_when_signed_in_player_logs_out',
       (tester) async {
@@ -71,8 +109,9 @@ void main() {
         // Assert initial authenticated view
         api.thenAuthenticatedStateIsShown(
           expectedUsername: 'retro_ace',
-          expectedRoleLabel: 'ROLE: PLAYER',
+          expectedRole: 'PLAYER',
         );
+        api.thenStarsAreHidden();
 
         // Act
         await api.whenSignOutIsTapped();

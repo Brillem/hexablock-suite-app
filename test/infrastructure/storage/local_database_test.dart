@@ -164,5 +164,27 @@ void main() {
         api.thenDatabaseIsClosedCleanly();
       },
     );
+
+    test('should_add_new_tables_and_keep_existing_progress_when_a_version_one_database_is_upgraded', () async {
+      // Arrange
+      await api.givenAVersionOneDatabaseFileWithProgressRow(
+        LocalStorageMother.progressRow(
+          entryKey: 'score',
+          payload: <String, Object?>{'type': 'score', 'points': 900},
+        ),
+      );
+
+      // Act
+      await api.whenDatabaseIsOpened();
+
+      // Assert
+      await api.thenEveryCurrentTableExists();
+      await api.thenProgressEntryMatches(
+        gameId: LocalStorageMother.linesGameId,
+        entryKey: 'score',
+        expectedPayload: <String, Object?>{'type': 'score', 'points': 900},
+        expectedSyncStatus: 'pending',
+      );
+    });
   });
 }

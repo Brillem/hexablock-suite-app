@@ -70,12 +70,14 @@ class _PiecePreviewState extends State<PiecePreview> {
     if (nearest != _grabbed) setState(() => _grabbed = nearest);
   }
 
-  Widget _piece({Key? key, double? gap}) => HexBoard(
+  /// The piece, one chunky tile per cell. In the drag feedback it keeps
+  /// the board scale instead of shrinking to make room for tall stacks.
+  Widget _piece({Key? key, bool reserveSide = true}) => HexBoard(
     key: key,
     positions: widget.components,
     cells: {for (final key in widget.components) key: widget.visual},
     drawEmpty: false,
-    gap: gap ?? 0.08,
+    reserveSide: reserveSide,
   );
 
   /// The piece at board scale, moved so the held cell sits on the pointer.
@@ -101,7 +103,7 @@ class _PiecePreviewState extends State<PiecePreview> {
           opacity: 0.85,
           child: SizedBox.fromSize(
             size: size,
-            child: _piece(gap: HexBoard.defaultGap),
+            child: _piece(reserveSide: false),
           ),
         ),
       ),
@@ -134,9 +136,7 @@ class _PiecePreviewState extends State<PiecePreview> {
       width: widget.size,
       height: widget.size,
       decoration: BoxDecoration(
-        color: widget.selected
-            ? const Color(0xFF14503F)
-            : const Color(0xFF0B2F25),
+        color: const Color(0xFF1A1030),
         border: Border.all(
           color: widget.selected
               ? const Color(0xFFF2B233)
@@ -144,7 +144,7 @@ class _PiecePreviewState extends State<PiecePreview> {
           width: 3,
         ),
         boxShadow: const [
-          BoxShadow(color: Color(0x8C000000), offset: Offset(0, 3)),
+          BoxShadow(color: Color(0x99000000), offset: Offset(3, 3)),
         ],
       ),
       child: Material(

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import 'cell_visual.dart';
+import 'chunky_tiles.dart';
 import 'hex_layout.dart';
 
 /// The one hex board used by every screen and by the tray previews.
@@ -81,6 +82,8 @@ class HexBoard extends StatefulWidget {
     this.pop = const {},
     this.drawEmpty = true,
     this.gap = defaultGap,
+    this.reserveSide = true,
+    this.stackRoom = 0,
     this.onTapCell,
     this.onSwipeCell,
     this.onHoverCell,
@@ -121,6 +124,15 @@ class HexBoard extends StatefulWidget {
   /// Space between hexes as a fraction of the hex radius.
   final double gap;
 
+  /// Whether the board shrinks to keep tall Sort stacks inside its box.
+  /// Off for drag feedback, whose box must keep the board scale.
+  final bool reserveSide;
+
+  /// The most chips a stack can hold on this board, or 0 for boards without
+  /// stacks. With it the board always keeps room above its top row for a
+  /// full stack, so it never moves as stacks grow.
+  final int stackRoom;
+
   final ValueChanged<String>? onTapCell;
 
   /// Reports the cell where a drag started and the nearest direction key.
@@ -144,6 +156,26 @@ class HexBoard extends StatefulWidget {
 
   @override
   State<HexBoard> createState() => _HexBoardState();
+
+  /// Where [cell] of the board keyed by [key] is on screen: its center and
+  /// cell radius in global coordinates, and the board's own global rect.
+  /// Null while the board is not laid out or has no such cell.
+  static ({Offset center, double radius, Rect board})? cellGeometry(
+    GlobalKey key,
+    String cell,
+  ) {
+    final state = key.currentState;
+    if (state is! _HexBoardState) return null;
+    final box = state.context.findRenderObject() as RenderBox?;
+    final transform = state._transform;
+    if (box == null || !box.hasSize || transform == null) return null;
+    if (!state.widget.positions.contains(cell)) return null;
+    return (
+      center: box.localToGlobal(transform.toScreen(cell)),
+      radius: transform.scale * (1 - state.widget.gap),
+      board: box.localToGlobal(Offset.zero) & box.size,
+    );
+  }
 }
 
 class _HexBoardState extends State<HexBoard> {
@@ -151,6 +183,9 @@ class _HexBoardState extends State<HexBoard> {
   Offset _drag = Offset.zero;
   String? _dragCell;
   String? Function(Offset local)? _hit;
+
+  /// The last layout's transform, for [HexBoard.cellGeometry].
+  _BoardTransform? _transform;
 
   /// The piece under the pointer that is down, if a drag may lift one.
   BoardGrab? _grab;
@@ -193,11 +228,20 @@ class _HexBoardState extends State<HexBoard> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     return LayoutBuilder(
       builder: (context, constraints) {
         final size = constraints.biggest;
-        final transform = _BoardTransform.fit(widget.positions, size);
+        final transform = _BoardTransform.fit(
+          widget.positions,
+          size,
+          gap: widget.gap,
+          reserveSide: widget.reserveSide,
+          stackRoom: widget.stackRoom,
+          stacks: {
+            for (final MapEntry(:key, :value) in widget.cells.entries)
+              if (value.stack.length > 1) key: value.stack.length,
+          },
+        );
         final positionSet = widget.positions.toSet();
         String? hit(Offset local) {
           final key = HexLayout.keyAt(transform.toUnit(local));
@@ -205,6 +249,7 @@ class _HexBoardState extends State<HexBoard> {
         }
 
         _hit = hit;
+        _transform = transform;
         widget.cellScale?.value = transform.scale;
 
         final interactive =
@@ -223,9 +268,6 @@ class _HexBoardState extends State<HexBoard> {
             drawEmpty: widget.drawEmpty,
             gap: widget.gap,
             transform: transform,
-            emptyColor: scheme.surfaceContainerHighest,
-            emptyEdge: scheme.outlineVariant,
-            highlightColor: scheme.primary,
           ),
         );
         if (widget.onHoverCell != null) {
@@ -321,7 +363,7 @@ class _HexBoardState extends State<HexBoard> {
               positions: keys,
               cells: grab.cells,
               drawEmpty: false,
-              gap: widget.gap,
+              reserveSide: false,
             ),
           ),
         ),
@@ -334,17 +376,43 @@ class _HexBoardState extends State<HexBoard> {
 final class _BoardTransform {
   const _BoardTransform(this.scale, this.origin);
 
-  factory _BoardTransform.fit(List<String> positions, Size size) {
+  /// Fits [positions] into [size]. Tiles stay inside their cells; with
+  /// [reserveSide] it also leaves room above for the chips of [stacks]
+  /// (cell key to chip count), or for full stacks of [stackRoom] chips.
+  factory _BoardTransform.fit(
+    List<String> positions,
+    Size size, {
+    double gap = 0,
+    bool reserveSide = true,
+    int stackRoom = 0,
+    Map<String, int> stacks = const {},
+  }) {
     if (positions.isEmpty || size.isEmpty) {
       return const _BoardTransform(1, Offset.zero);
     }
-    final bounds = HexLayout.bounds(positions);
+    var bounds = HexLayout.bounds(positions);
+    if (reserveSide) {
+      // A board with stack room plans for a full stack on every cell, so
+      // its scale and origin never change as stacks grow.
+      final planned = stackRoom > 1
+          ? {for (final key in positions) key: stackRoom}
+          : stacks;
+      for (final MapEntry(:key, value: count) in planned.entries) {
+        if (!positions.contains(key)) continue;
+        // Chip rise in radius units, from ChunkyTiles.chipStep.
+        final rise = ChunkyTiles.chipStep(1, count) * (count - 1) * (1 - gap);
+        final top = HexLayout.center(key).dy - 1 - rise;
+        if (top < bounds.top) {
+          bounds = Rect.fromLTRB(bounds.left, top, bounds.right, bounds.bottom);
+        }
+      }
+    }
+    final box = Offset.zero & size;
     final scale = math.min(
-      size.width / bounds.width,
-      size.height / bounds.height,
+      box.width / bounds.width,
+      box.height / bounds.height,
     );
-    final origin = size.center(Offset.zero) - bounds.center * scale;
-    return _BoardTransform(scale, origin);
+    return _BoardTransform(scale, box.center - bounds.center * scale);
   }
 
   final double scale;
@@ -368,9 +436,6 @@ class _HexBoardPainter extends CustomPainter {
     required this.drawEmpty,
     required this.gap,
     required this.transform,
-    required this.emptyColor,
-    required this.emptyEdge,
-    required this.highlightColor,
   });
 
   final List<String> positions;
@@ -384,9 +449,6 @@ class _HexBoardPainter extends CustomPainter {
   final bool drawEmpty;
   final double gap;
   final _BoardTransform transform;
-  final Color emptyColor;
-  final Color emptyEdge;
-  final Color highlightColor;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -394,23 +456,28 @@ class _HexBoardPainter extends CustomPainter {
     // Stacks rise above their cell, so they are painted after every cell,
     // from the top of the screen down: a lower stack covers the one behind.
     final stacks = <(Offset, CellVisual)>[];
+    // Flat empty cells first, then tiles from the top row down: a tile's
+    // side shows over the empty cells below it and under the next tile.
     for (final key in positions) {
+      if (_showsEmpty(key)) {
+        ChunkyTiles.paintEmpty(canvas, transform.toScreen(key), radius);
+      }
+    }
+    final ordered = [...positions]
+      ..sort((a, b) => HexLayout.parse(a).r.compareTo(HexLayout.parse(b).r));
+    for (final key in ordered) {
       final c = transform.toScreen(key);
       final visual = cells[key];
       if (visual == null) {
-        if (drawEmpty) _paintEmpty(canvas, c, radius);
+        continue;
       } else if (visual.stack.isNotEmpty) {
-        _paintEmpty(canvas, c, radius);
         stacks.add((c, visual));
       } else {
         final scale = pop[key] ?? 1;
-        if (scale != 1 && drawEmpty) _paintEmpty(canvas, c, radius);
-        if (scale > 0) {
-          _paintTile(canvas, c, radius * scale, visual.fill);
-          _paintLabel(canvas, c, radius * scale, visual);
-        }
+        if (scale > 0) _paintFace(canvas, c, radius * scale, visual);
       }
     }
+    // Lower rows are painted last, so their sides cover the faces behind.
     stacks.sort((a, b) => a.$1.dy.compareTo(b.$1.dy));
     for (final (c, visual) in stacks) {
       _paintStack(canvas, c, radius, visual.stack);
@@ -439,6 +506,21 @@ class _HexBoardPainter extends CustomPainter {
     _paintEffects(canvas, radius);
   }
 
+  /// Whether the flat empty cell shows at [key]: always under a stack, and
+  /// on boards where the cell is empty or its tile is bouncing.
+  bool _showsEmpty(String key) {
+    final visual = cells[key];
+    if (visual != null && visual.stack.isNotEmpty) return true;
+    if (!drawEmpty) return false;
+    return visual == null || (pop[key] ?? 1) != 1;
+  }
+
+  /// One chunky tile with its value label, if any.
+  void _paintFace(Canvas canvas, Offset c, double radius, CellVisual visual) {
+    ChunkyTiles.paintTile(canvas, c, radius, visual.fill);
+    _paintLabel(canvas, c, radius, visual);
+  }
+
   /// Draws the sliding tile and the line bursts above every cell.
   void _paintEffects(Canvas canvas, double radius) {
     final slide = sliding;
@@ -449,8 +531,7 @@ class _HexBoardPainter extends CustomPainter {
         transform.toScreen(slide.to),
         t,
       )!;
-      _paintTile(canvas, at, radius, slide.visual.fill);
-      _paintLabel(canvas, at, radius, slide.visual);
+      _paintFace(canvas, at, radius, slide.visual);
     }
     for (final MapEntry(:key, value: strength) in flash.entries) {
       if (strength <= 0) continue;
@@ -467,64 +548,16 @@ class _HexBoardPainter extends CustomPainter {
   /// Whole logical pixels, never below one.
   static double _px(double v) => math.max(1, v.roundToDouble());
 
-  void _paintEmpty(Canvas canvas, Offset c, double radius) {
-    final outline = _px(radius * 0.06);
-    final outer = HexLayout.hexPath(c, radius * 0.96);
-    final inner = HexLayout.hexPath(c, radius * 0.96 - outline);
-    canvas
-      ..drawPath(outer, Paint()..color = _RetroInk.outline)
-      ..drawPath(inner, Paint()..color = _RetroInk.feltRim)
-      ..drawPath(
-        HexLayout.hexPath(c + Offset(0, outline), radius * 0.96 - outline * 2),
-        Paint()..color = _RetroInk.felt,
-      );
-  }
-
-  /// Draws one flat pixel token: hard shadow, outline, fill, one bottom band.
-  void _paintTile(
-    Canvas canvas,
-    Offset c,
-    double radius,
-    Color fill, {
-    bool shadow = true,
-  }) {
-    final outline = _px(radius * 0.06);
-    if (shadow) {
-      canvas.drawPath(
-        HexLayout.hexPath(c + Offset(0, _px(radius * 0.08)), radius),
-        Paint()..color = Colors.black.withValues(alpha: 0.55),
-      );
-    }
-    canvas.drawPath(
-      HexLayout.hexPath(c, radius),
-      Paint()..color = _RetroInk.outline,
-    );
-    final body = HexLayout.hexPath(c, radius - outline);
-    canvas.drawPath(body, Paint()..color = fill);
-    final inner = radius - outline;
-    final half = inner * 0.866;
-    canvas
-      ..save()
-      ..clipPath(body)
-      ..drawRect(
-        Rect.fromLTRB(
-          c.dx - inner,
-          c.dy + half - half * 2 * 0.18,
-          c.dx + inner,
-          c.dy + half,
-        ),
-        Paint()..color = Color.lerp(fill, Colors.black, 0.25)!,
-      )
-      ..restore();
-  }
+  /// The chip radius of a stack on a cell of [radius]: the bottom chip
+  /// covers its whole cell.
+  static double _chipRadius(double radius) => radius;
 
   /// Center of chip [index] in a stack of [count] chips on the cell at [c].
-  /// Very tall stacks are compressed so they never climb past one cell.
+  /// The bottom chip fills the cell; each chip above rises by enough to
+  /// show its side, so the stack reads as a tower.
   static Offset _chipCenter(Offset c, double radius, int count, int index) {
-    final side = math.max(2.0, radius * 0.08);
-    final rise = math.min(radius, math.max(0, count - 1) * side * 1.5);
-    final step = count > 1 ? rise / (count - 1) : 0.0;
-    return c - Offset(0, side / 2 + step * index);
+    final step = ChunkyTiles.chipStep(radius, count);
+    return c - Offset(0, step * index);
   }
 
   /// Draws [chip] on an arc from the top of its source stack, which no
@@ -547,38 +580,19 @@ class _HexBoardPainter extends CustomPainter {
     final t = Curves.easeInOut.transform(chip.t);
     final lift = Offset(0, math.sin(math.pi * t) * radius * 0.8);
     final at = Offset.lerp(start, end, t)! - lift;
-    _paintTile(canvas, at, radius * 0.92, chip.color);
+    ChunkyTiles.paintTile(canvas, at, _chipRadius(radius), chip.color);
   }
 
-  /// Draws a chip stack: the bottom chip fills the cell and each chip above
-  /// rises a little, so a tall stack overflows the top of its cell.
+  /// Draws a chip stack from the bottom up, each chip with its side, so a
+  /// tall stack overflows the top of its cell.
   void _paintStack(Canvas canvas, Offset c, double radius, List<Color> layers) {
-    final slab = radius * 0.92;
-    final side = math.max(2.0, radius * 0.08);
     for (var i = 0; i < layers.length; i++) {
-      final center = _chipCenter(c, radius, layers.length, i);
-      final isTop = i == layers.length - 1;
-      canvas.drawPath(
-        HexLayout.hexPath(center + Offset(0, side), slab),
-        Paint()..color = _RetroInk.outline,
+      ChunkyTiles.paintTile(
+        canvas,
+        _chipCenter(c, radius, layers.length, i),
+        _chipRadius(radius),
+        layers[i],
       );
-      if (isTop) {
-        canvas.drawPath(
-          HexLayout.hexPath(center + Offset(0, side - 1), slab - 1),
-          Paint()..color = Color.lerp(layers[i], Colors.black, 0.4)!,
-        );
-        _paintTile(canvas, center, slab, layers[i], shadow: false);
-      } else {
-        canvas
-          ..drawPath(
-            HexLayout.hexPath(center + Offset(0, side * 0.6), slab - 1),
-            Paint()..color = Color.lerp(layers[i], Colors.black, 0.4)!,
-          )
-          ..drawPath(
-            HexLayout.hexPath(center, slab - 1),
-            Paint()..color = layers[i],
-          );
-      }
     }
   }
 
@@ -601,10 +615,11 @@ class _HexBoardPainter extends CustomPainter {
       ),
       textDirection: TextDirection.ltr,
     )..layout();
-    final shadow = build(_RetroInk.outline);
+    final shadow = build(ChunkyTiles.outline);
     final text = build(_RetroInk.cream);
     final at = c - Offset(text.width / 2, text.height / 2);
-    shadow.paint(canvas, at + const Offset(1, 1));
+    final drop = fontSize >= 8 ? 2.0 : 1.0;
+    shadow.paint(canvas, at + Offset(drop, drop));
     text.paint(canvas, at);
     shadow.dispose();
     text.dispose();
@@ -620,17 +635,14 @@ class _HexBoardPainter extends CustomPainter {
       old.sliding != sliding ||
       old.flash != flash ||
       old.pop != pop ||
+      old.drawEmpty != drawEmpty ||
+      old.gap != gap ||
       old.transform.scale != transform.scale ||
-      old.transform.origin != transform.origin ||
-      old.emptyColor != emptyColor ||
-      old.highlightColor != highlightColor;
+      old.transform.origin != transform.origin;
 }
 
 /// Local retro palette used by the painter.
 abstract final class _RetroInk {
-  static const outline = Color(0xFF0A0612);
-  static const felt = Color(0xFF0B2F25);
-  static const feltRim = Color(0xFF082219);
   static const cream = Color(0xFFF4EBD0);
   static const gold = Color(0xFFF2B233);
 }

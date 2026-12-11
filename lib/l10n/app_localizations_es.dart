@@ -329,4 +329,234 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get leaderboardErrorUnexpected => 'No se pudo cargar el ranking.';
+
+  @override
+  String get tooltipBack => 'Volver';
+
+  @override
+  String get tooltipPause => 'Pausa';
+
+  @override
+  String modeLevel(String mode, String level) {
+    return '$mode · NIVEL $level';
+  }
+
+  @override
+  String get statCombo => 'Combo';
+
+  @override
+  String get statBestTile => 'Mejor ficha';
+
+  @override
+  String get bannerLine => '¡LÍNEA!';
+
+  @override
+  String bannerLines(int count) {
+    return '¡$count LÍNEAS!';
+  }
+
+  @override
+  String get bannerCleared => '¡LIMPIO!';
+
+  @override
+  String mergeNextTile(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'FICHA NUEVA EN $count JUGADAS',
+      one: 'FICHA NUEVA EN 1 JUGADA',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get pauseTitle => 'PAUSA';
+
+  @override
+  String pauseSubtitle(String mode, int score) {
+    return '$mode · PUNTOS $score';
+  }
+
+  @override
+  String get pauseResume => 'SEGUIR';
+
+  @override
+  String get pauseSound => 'SONIDO';
+
+  @override
+  String get pauseSoundOn => 'SÍ';
+
+  @override
+  String get pauseSoundOff => 'NO';
+
+  @override
+  String get pauseTutorial => 'TUTORIAL';
+
+  @override
+  String get tutorialSkip => 'SALTAR TUTORIAL';
+
+  @override
+  String get tutorialDrag => 'ARRASTRA';
+
+  @override
+  String get tutorialSwipe => 'DESLIZA';
+
+  @override
+  String get tutorialRotate => 'GIRA';
+
+  @override
+  String get pauseQuit => 'SALIR AL MENÚ';
+
+  @override
+  String get restartQuestion => '¿REINICIAR?';
+
+  @override
+  String get restartLoseRun => 'Perderás esta partida.';
+
+  @override
+  String restartScoreSoFar(int score) {
+    return 'Puntos hasta ahora: $score';
+  }
+
+  @override
+  String get endWinTitle => '¡GANASTE!';
+
+  @override
+  String get endBustTitle => '¡PERDISTE!';
+
+  @override
+  String get endNewBest => 'NUEVO RÉCORD';
+
+  @override
+  String get endFinalScore => 'PUNTOS FINALES';
+
+  @override
+  String get endPreviousBest => 'RÉCORD ANTERIOR';
+
+  @override
+  String get endReplay => 'REPETIR';
+
+  @override
+  String get endLevels => 'NIVELES';
+
+  @override
+  String get endHome => 'INICIO';
+
+  @override
+  String endStars(int count) {
+    return '$count de 3 estrellas';
+  }
+
+  @override
+  String get homeMarqueeTitle => 'HEXA';
+
+  @override
+  String get homeMarqueeSubtitle => 'BLOCK SUITE';
+
+  @override
+  String get homeTaglineLines => 'Limpia líneas. Resiste.';
+
+  @override
+  String get homeTaglineMerge => 'Desliza. Fusiona. 2048.';
+
+  @override
+  String get homeTaglineFit => 'Llena la figura.';
+
+  @override
+  String get homeTaglineSort => 'Apila los colores.';
+
+  @override
+  String get homeStatBest => 'RÉCORD';
+
+  @override
+  String get homeStatStars => 'ESTRELLAS';
+
+  @override
+  String get homeStatCleared => 'SUPERADOS';
+
+  @override
+  String get homeTotal => 'TOTAL';
+
+  @override
+  String get homeNewTag => 'NUEVO';
+
+  @override
+  String get languageMenuTitle => 'IDIOMA';
+
+  @override
+  String get languageOptionDevice => 'DISPOSITIVO';
+
+  @override
+  String get languageOptionEnglish => 'ENGLISH';
+
+  @override
+  String get languageOptionSpanish => 'ESPAÑOL';
+
+  @override
+  String languageDeviceDetected(String language) {
+    return '$language (auto)';
+  }
+
+  @override
+  String get languageEnglishName => 'Inglés';
+
+  @override
+  String get languageSpanishName => 'Español';
+
+  @override
+  String levelSelectCleared(int cleared, int total) {
+    return '$cleared/$total SUPERADOS';
+  }
+
+  @override
+  String levelPanelTitle(int level) {
+    return 'NIVEL $level';
+  }
+
+  @override
+  String get levelPanelBest => 'RÉCORD';
+
+  @override
+  String get levelPanelPlay => 'JUGAR';
+
+  @override
+  String get levelStatusNew => 'NUEVO';
+
+  @override
+  String levelSemanticsOpen(int level) {
+    return 'Nivel $level';
+  }
+
+  @override
+  String levelSemanticsLocked(int level) {
+    return 'Nivel $level, bloqueado';
+  }
+
+  @override
+  String get backTooltip => 'Volver';
+
+  @override
+  String get authStarsLabel => 'ESTRELLAS';
+
+  @override
+  String get authRoleTitle => 'ROL';
+
+  @override
+  String get authSyncIdle => 'Aún no se sincronizó en esta sesión.';
+
+  @override
+  String get authOfflineHint =>
+      'Juega sin conexión cuando quieras. Inicia sesión para sincronizar tu progreso y entrar al ranking.';
+
+  @override
+  String get leaderboardLockedTitle => 'MEJORES JUGADORES';
+
+  @override
+  String get leaderboardLockedBody =>
+      'Inicia sesión para ver el ranking global y tu posición.';
+
+  @override
+  String leaderboardYouLabel(String username) {
+    return 'TÚ · $username';
+  }
 }
