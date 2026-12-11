@@ -14,27 +14,37 @@ import '../board/piece_preview.dart';
 import '../game/game_controller.dart';
 import '../game/game_scaffold.dart';
 import '../suite_scope.dart';
-import '../theme/retro_palette.dart';
-import '../widgets/pixel_panel.dart';
+import '../game/game_hud.dart';
+import '../game/game_records.dart';
 
 /// A tray game (Lines and Sort): pick a tray piece, tap a cell to place it.
 class TrayGameScreen extends StatefulWidget {
   const TrayGameScreen({
     super.key,
     required this.title,
+    required this.modeName,
+    required this.accent,
     required this.start,
     required this.stats,
-    this.victoryMessage,
     this.defeatMessage,
+    this.caption,
+    this.inLevel = false,
     this.nextAction,
+    this.record,
   });
 
   final String title;
+  final String modeName;
+  final Color accent;
   final Future<StartGameDto> Function(HexaSuiteComposition suite) start;
   final List<GameStat> Function(GameSnapshotDto snapshot) stats;
-  final String? victoryMessage;
   final String? defeatMessage;
+  final String? caption;
+  final bool inLevel;
   final EndAction? nextAction;
+
+  /// Builds the stored best this game is compared against.
+  final GameRecord Function(HexaSuiteComposition suite)? record;
 
   @override
   State<TrayGameScreen> createState() => _TrayGameScreenState();
@@ -70,8 +80,9 @@ class _TrayGameScreenState extends State<TrayGameScreen>
     duration: bannerDuration,
   )..addListener(() => setState(() {}));
 
-  /// The multipliers of the last Lines clear, such as "COMBO ×2".
-  List<String> _banner = const [];
+  /// The banner of the last clear, such as "LINE!" over "+60 ×2".
+  ({String title, String detail})? _banner;
+  GameRecord? _record;
   final _cellScale = ValueNotifier<double>(0);
   final _animating = ValueNotifier<bool>(false);
   late final _flight = AnimationController(vsync: this, duration: chipFlight)
@@ -90,7 +101,9 @@ class _TrayGameScreenState extends State<TrayGameScreen>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _controller ??= GameController(SuiteScope.of(context), widget.start)
+    final suite = SuiteScope.of(context);
+    _record ??= widget.record?.call(suite);
+    _controller ??= GameController(suite, widget.start)
       ..addListener(_onControllerChange)
       ..start();
   }
@@ -222,26 +235,34 @@ class _TrayGameScreenState extends State<TrayGameScreen>
       }.difference(_cleared);
     });
     _effect.forward(from: 0);
-    _showBanner(events, _controller!.snapshot);
+    _showBanner(events, snapshot.score, _controller!.snapshot);
     await _playTransfers(snapshot, piece, anchor, events);
   }
 
-  /// Shows the Lines multipliers of a clear: the combo when several lines
-  /// clear at once, and the streak when clears follow each other.
-  void _showBanner(List<GameEventDto> events, GameSnapshotDto? after) {
+  /// Shows what a clear earned: Lines "LINE! +n ×streak", Sort
+  /// "CLEARED! +n".
+  void _showBanner(
+    List<GameEventDto> events,
+    int scoreBefore,
+    GameSnapshotDto? after,
+  ) {
     final lines = events.whereType<LineClearedDto>().length;
-    if (lines == 0) return;
+    final stacks = events.whereType<StackCompletedDto>().length;
+    if (lines == 0 && stacks == 0) return;
+    final l10n = AppLocalizations.of(context);
+    final points = '+${(after?.score ?? scoreBefore) - scoreBefore}';
     final streak = switch (after?.variant.details) {
       LinesStateDetailsDto(:final streak) => streak,
       _ => 1,
     };
-    final l10n = AppLocalizations.of(context);
-    final banner = [
-      if (lines > 1) l10n.bannerCombo(lines),
-      if (streak > 1) l10n.bannerStreak(streak),
-    ];
-    if (banner.isEmpty) return;
-    setState(() => _banner = banner);
+    setState(() {
+      _banner = lines > 0
+          ? (
+              title: lines > 1 ? l10n.bannerLines(lines) : l10n.bannerLine,
+              detail: streak > 1 ? '$points ×$streak' : points,
+            )
+          : (title: l10n.bannerCleared, detail: points);
+    });
     _bannerFade.forward(from: 0);
   }
 
@@ -263,12 +284,16 @@ class _TrayGameScreenState extends State<TrayGameScreen>
   Widget build(BuildContext context) {
     return GameScaffold(
       title: widget.title,
+      modeName: widget.modeName,
+      accent: widget.accent,
       controller: _controller!,
       stats: widget.stats,
-      victoryMessage: widget.victoryMessage,
       defeatMessage:
           widget.defeatMessage ?? AppLocalizations.of(context).defeatBoardFull,
+      caption: widget.caption,
+      inLevel: widget.inLevel,
       nextAction: widget.nextAction,
+      record: _record,
       animating: _animating,
       board: (snapshot) {
         final selected = _selected(snapshot);
@@ -302,7 +327,8 @@ class _TrayGameScreenState extends State<TrayGameScreen>
             if (key != _hover) setState(() => _hover = key);
           },
         );
-        if (!_bannerFade.isAnimating || _banner.isEmpty) return board;
+        final banner = _banner;
+        if (!_bannerFade.isAnimating || banner == null) return board;
         // Full for most of its time, then it fades out.
         final fade = 1 - ((_bannerFade.value - 0.7) / 0.3).clamp(0.0, 1.0);
         return Stack(
@@ -312,20 +338,7 @@ class _TrayGameScreenState extends State<TrayGameScreen>
             IgnorePointer(
               child: Opacity(
                 opacity: fade,
-                // A plain panel: text shadows looked off on the WIN banner.
-                child: PixelPanel(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      for (final line in _banner)
-                        Text(
-                          line,
-                          style: Theme.of(context).textTheme.titleLarge
-                              ?.copyWith(color: RetroPalette.gold),
-                        ),
-                    ],
-                  ),
-                ),
+                child: BoardBanner(title: banner.title, detail: banner.detail),
               ),
             ),
           ],
