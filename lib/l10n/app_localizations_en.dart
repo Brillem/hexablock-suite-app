@@ -328,4 +328,109 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get leaderboardErrorUnexpected => 'Could not load the leaderboard.';
+
+  @override
+  String get tooltipBack => 'Back';
+
+  @override
+  String get tooltipPause => 'Pause';
+
+  @override
+  String modeLevel(String mode, String level) {
+    return '$mode · LEVEL $level';
+  }
+
+  @override
+  String get statCombo => 'Combo';
+
+  @override
+  String get statBestTile => 'Best tile';
+
+  @override
+  String get bannerLine => 'LINE!';
+
+  @override
+  String bannerLines(int count) {
+    return '$count LINES!';
+  }
+
+  @override
+  String get bannerCleared => 'CLEARED!';
+
+  @override
+  String mergeNextTile(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'NEW TILE IN $count MOVES',
+      one: 'NEW TILE IN 1 MOVE',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get pauseTitle => 'PAUSED';
+
+  @override
+  String pauseSubtitle(String mode, int score) {
+    return '$mode · SCORE $score';
+  }
+
+  @override
+  String get pauseResume => 'RESUME';
+
+  @override
+  String get pauseSound => 'SOUND';
+
+  @override
+  String get pauseSoundOn => 'ON';
+
+  @override
+  String get pauseSoundOff => 'OFF';
+
+  @override
+  String get pauseTutorial => 'TUTORIAL';
+
+  @override
+  String get pauseQuit => 'QUIT TO MENU';
+
+  @override
+  String get restartQuestion => 'RESTART?';
+
+  @override
+  String get restartLoseRun => 'You will lose this run.';
+
+  @override
+  String restartScoreSoFar(int score) {
+    return 'Score so far: $score';
+  }
+
+  @override
+  String get endWinTitle => 'WIN!';
+
+  @override
+  String get endBustTitle => 'BUST!';
+
+  @override
+  String get endNewBest => 'NEW BEST';
+
+  @override
+  String get endFinalScore => 'FINAL SCORE';
+
+  @override
+  String get endPreviousBest => 'PREVIOUS BEST';
+
+  @override
+  String get endReplay => 'REPLAY';
+
+  @override
+  String get endLevels => 'LEVELS';
+
+  @override
+  String get endHome => 'HOME';
+
+  @override
+  String endStars(int count) {
+    return '$count of 3 stars';
+  }
 }
