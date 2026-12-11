@@ -200,6 +200,16 @@ final class HexaSuiteTestApi {
     return this;
   }
 
+  HexaSuiteTestApi whenTheGameIsPaused() {
+    _suite.setGamePaused.execute(true);
+    return this;
+  }
+
+  HexaSuiteTestApi whenTheGameIsUnpaused() {
+    _suite.setGamePaused.execute(false);
+    return this;
+  }
+
   Future<HexaSuiteTestApi> whenTheGameIsCheckpointed() async {
     await _suite.checkpointGame.execute();
     return this;

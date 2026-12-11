@@ -38,6 +38,7 @@ import '../application/use_cases/get_leaderboard_use_case.dart';
 import '../application/use_cases/list_levels_use_case.dart';
 import '../application/use_cases/load_progress_use_case.dart';
 import '../application/use_cases/save_progress_use_case.dart';
+import '../application/use_cases/saved_games/set_game_paused_use_case.dart';
 import '../application/use_cases/saved_games/checkpoint_game_use_case.dart';
 import '../application/use_cases/saved_games/has_saved_game_use_case.dart';
 import '../application/use_cases/saved_games/resume_game_use_case.dart';
@@ -210,6 +211,7 @@ final class HexaSuiteComposition {
       ),
       hasSavedGame: HasSavedGameUseCase(savedGameStore),
       checkpointGame: CheckpointGameUseCase(journal),
+      setGamePaused: SetGamePausedUseCase(clock),
     );
   }
 
@@ -234,6 +236,7 @@ final class HexaSuiteComposition {
     required this.resumeGame,
     required this.hasSavedGame,
     required this.checkpointGame,
+    required this.setGamePaused,
   });
 
   final ICommandHandler<StartRunCommand<Object>, StartGameDto> startRun;
@@ -279,6 +282,7 @@ final class HexaSuiteComposition {
 
   /// Saves the game in progress with the current clock (call it on app pause).
   final CheckpointGameUseCase checkpointGame;
+  final SetGamePausedUseCase setGamePaused;
 }
 
 final class _AllowUndo implements ICommandAuthorization<UndoMoveCommand> {

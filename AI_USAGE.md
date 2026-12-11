@@ -336,6 +336,29 @@ AI-assisted.
 - **Testing approach:** Two start tests check that a Sort level reports a stack capacity of 10 and that Merge reports a spawn every 2 moves. Their RED run failed to compile because the DTO fields did not exist.
 - **Evidenced AI errors and corrections:** None recorded.
 - **Verification and limitations:** `flutter analyze` reported no issues and `flutter test` passed 237 tests. On the iOS simulator the Merge "new tile in N moves" counter still showed the right count. The spawn pace in the DTO is the domain default, because the composition does not configure another value.
+### 28. Stop the Fit clock while paused or in the background
+
+- **Date / commits:** 2026-12-11, branch `fix/fit-clock-pause`, PR #46 against `main`. Commits: `fix(fit): stop the game clock while paused or in the background` and `docs(ai): record the paused clock fix in AI_USAGE.md`.
+- **Task, tool and model:** Claude Code (desktop app), Claude Opus 5.5, checked on the iOS simulator whether paused time was counted, verified resume in every mode and fixed the clock.
+- **Prompt (faithful English paraphrase):** "Check the clock issue, I don't think it happens. Then check resume." After the evidence below, the user approved the fix.
+- **Findings:**
+  - The pause menu only stopped the clock drawn on screen. The game clock behind Fit's time score had no way to pause.
+  - On the simulator, a Fit level paused at 0:26 for 20 seconds came back at 0:55 after the app was reopened.
+  - Lines, Merge, Sort and Fit all resumed their saved game after the app was closed and reopened. Each one showed the same board, move count and score.
+- **Team decisions and result:**
+  - `ResumableElapsedTime` can `pause()` and `resume()`, and while paused it keeps reading the seconds reached at the pause.
+  - The new `SetGamePausedUseCase` exposes the pause to the UI as `HexaSuiteComposition.setGamePaused`.
+  - `GameScaffold` pauses the clock when the pause menu opens or the app leaves the foreground. It resumes the clock when the menu closes, or when the app returns with the menu closed.
+- **Testing approach:**
+  - `should_not_count_paused_seconds_on_the_fit_clock`: 3 seconds played, 15 seconds paused and 2 more played resume at 5 seconds.
+  - `should_save_the_seconds_reached_before_the_pause_while_paused`.
+  - Their RED run failed to compile because `setGamePaused` did not exist.
+- **Evidenced AI errors and corrections:**
+  1. **Invalid first check.** The first simulator check closed the app while the pause menu was still open. The game had been saved when the menu opened, so the paused seconds could not appear. This was noticed before drawing a conclusion. The check was repeated by resuming and pausing again before closing the app.
+- **Verification and limitations:**
+  - `flutter analyze` reported no issues, and `flutter test` passed 237 tests.
+  - On the simulator, the same 20-second pause moved the resumed clock from 2:10 to 2:11.
+  - Saved games recorded before this fix keep the seconds already added; starting the level again clears them.
 
 ## Critical evaluation
 

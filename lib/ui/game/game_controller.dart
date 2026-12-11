@@ -86,6 +86,9 @@ class GameController extends ChangeNotifier {
   /// resumed Fit level keeps its seconds.
   Future<void> checkpoint() => _suite.checkpointGame.execute();
 
+  /// Stops or restarts the game clock, so paused time is not counted.
+  void setPaused(bool paused) => _suite.setGamePaused.execute(paused);
+
   /// Undoes the last move. Returns the error message of a rejection.
   Future<String?> undo() =>
       _run(() => _suite.undoMove.execute(const UndoMoveCommand()));
