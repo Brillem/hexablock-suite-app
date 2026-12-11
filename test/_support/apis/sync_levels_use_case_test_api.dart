@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hexablock_suite/application/dtos/level_sync_dtos.dart';
 import 'package:hexablock_suite/application/ports/i_api_client.dart';
 import 'package:hexablock_suite/application/use_cases/sync_levels_use_case.dart';
+import 'package:hexablock_suite/domain/game/hexa_modes.dart';
 
 import '../fakes/fake_level_remote_gateway.dart';
 import '../fakes/in_memory_local_level_cache.dart';
@@ -44,6 +45,11 @@ final class SyncLevelsUseCaseTestApi {
 
   Future<SyncLevelsUseCaseTestApi> whenSyncRunsForGame(String gameId) async {
     _result = await _sut.execute(gameId);
+    return this;
+  }
+
+  Future<SyncLevelsUseCaseTestApi> whenSyncRunsForMode(HexaModes mode) async {
+    _result = await _sut.executeForMode(mode);
     return this;
   }
 

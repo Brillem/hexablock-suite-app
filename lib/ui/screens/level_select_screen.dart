@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../../adapters/levels/level_json.dart';
 import '../../application/dtos/level_dtos.dart';
 import '../../domain/game/hexa_modes.dart';
 import '../../domain/game/level_id.dart';
@@ -94,8 +93,7 @@ class _LevelSelectScreenState extends State<LevelSelectScreen> with RouteAware {
     }
 
     try {
-      final gameId = LevelJson.gameIdOf(widget.mode);
-      final result = await syncLevels.execute(gameId);
+      final result = await syncLevels.executeForMode(widget.mode);
       if (!mounted) return;
       if (result.updatedCount > 0 || forceReload) {
         setState(() {
