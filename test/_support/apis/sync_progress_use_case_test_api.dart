@@ -1,12 +1,18 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hexablock_suite/application/dtos/sync_progress_dtos.dart';
 import 'package:hexablock_suite/adapters/network/i_api_client.dart';
+import 'package:hexablock_suite/adapters/repositories/in_memory_progress_repository.dart';
+import 'package:hexablock_suite/application/dtos/sync_progress_dtos.dart';
 import 'package:hexablock_suite/application/use_cases/sync_progress_use_case.dart';
 import 'package:hexablock_suite/domain/progress/progress_entry.dart';
+import 'package:hexablock_suite/infrastructure/hexa_suite_composition.dart';
+import 'package:hexablock_suite/ui/auth/auth_controller.dart';
 
 import '../fakes/fake_progress_remote_gateway.dart';
+import '../fakes/in_memory_auth_repository.dart';
+import '../fakes/in_memory_level_file_source.dart';
 import '../fakes/in_memory_local_progress_store.dart';
 import '../fakes/in_memory_token_storage.dart';
+import '../mothers/auth_mother.dart';
 
 /// Testing API driving [SyncProgressUseCase] with in-memory local, remote, and token doubles.
 final class SyncProgressUseCaseTestApi {
@@ -19,7 +25,9 @@ final class SyncProgressUseCaseTestApi {
     tokenStorage: _tokenStorage,
   );
 
+  InMemoryAuthRepository _auth = InMemoryAuthRepository();
   late SyncProgressResultDto _result;
+  SyncProgressResultDto? _lastControllerResult;
 
   // --- GIVEN ---
 
@@ -31,8 +39,16 @@ final class SyncProgressUseCaseTestApi {
   Future<SyncProgressUseCaseTestApi> givenAuthenticatedPlayer(
     String token,
   ) async {
+    _auth = InMemoryAuthRepository(
+      initialSession: AuthMother.activeSession(token: token),
+    );
     await _tokenStorage.writeToken(token);
     return this;
+  }
+
+  Future<void> givenStoredTokenWithoutSession(String token) async {
+    _auth = InMemoryAuthRepository();
+    await _tokenStorage.writeToken(token);
   }
 
   Future<SyncProgressUseCaseTestApi> givenLocalPendingEntry({
@@ -62,7 +78,34 @@ final class SyncProgressUseCaseTestApi {
     return this;
   }
 
+  Future<void> whenSyncIsRequestedFromTheController() async {
+    final suite = HexaSuiteComposition(
+      levelFiles: InMemoryLevelFileSource(levels: const {}, indexFile: '{}'),
+      progress: InMemoryProgressRepository(),
+      auth: _auth,
+      syncProgress: _sut,
+    );
+    final controller = AuthController(
+      login: suite.login,
+      register: suite.register,
+      logout: suite.logout,
+      restoreSession: suite.restoreSession,
+      syncProgress: suite.syncProgress,
+      initialSession: _auth.activeSession,
+    );
+    try {
+      _result = (await controller.syncProgressNow())!;
+      _lastControllerResult = controller.lastSyncResult;
+    } finally {
+      controller.dispose();
+    }
+  }
+
   // --- THEN ---
+
+  void thenControllerRecordedTheSyncResult() {
+    expect(_lastControllerResult, same(_result));
+  }
 
   void thenSyncWasSkippedWithoutNetworkCalls() {
     expect(_result.skippedBecauseOfflineOrGuest, isTrue);

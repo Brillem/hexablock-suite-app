@@ -1,4 +1,6 @@
+import '../dtos/command_dtos.dart';
 import '../dtos/sync_progress_dtos.dart';
+import '../ports/i_command_handler.dart';
 import '../ports/remote_gateway_exception.dart';
 import '../ports/i_local_progress_store.dart';
 import '../ports/i_progress_remote_gateway.dart';
@@ -6,7 +8,8 @@ import '../ports/i_token_storage.dart';
 
 /// Synchronizes local pending progress entries with the backend and merges
 /// remote records back into local storage without losing better local records.
-final class SyncProgressUseCase {
+final class SyncProgressUseCase
+    implements ICommandHandler<EmptyCommand, SyncProgressResultDto> {
   const SyncProgressUseCase({
     required this._localStore,
     required this._remoteGateway,
@@ -19,7 +22,10 @@ final class SyncProgressUseCase {
   final IProgressRemoteGateway _remoteGateway;
   final ITokenStorage _tokenStorage;
 
-  Future<SyncProgressResultDto> execute() async {
+  @override
+  Future<SyncProgressResultDto> execute([
+    EmptyCommand command = const EmptyCommand(),
+  ]) async {
     final token = await _tokenStorage.readToken();
     if (token == null || token.trim().isEmpty) {
       return const SyncProgressResultDto(skippedBecauseOfflineOrGuest: true);

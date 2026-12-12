@@ -220,6 +220,9 @@ final class HexaSuiteTestApi {
     return this;
   }
 
+  Future<void> whenThePauseCommandIsIssued() =>
+      _suite.setGamePausedCommand.execute(true);
+
   HexaSuiteTestApi whenTheGameIsPaused() {
     _suite.setGamePaused.execute(true);
     return this;

@@ -147,6 +147,27 @@ void main() {
       },
     );
 
+    test('should_pause_the_shared_clock_immediately_when_the_pause_command_is_issued', () async {
+      // Given
+      final api = await HexaSuiteTestApi()
+          .givenTheFitTwoDominoLevelInProgress();
+      api.givenTheClockShowsSeconds(3);
+      await api.whenTheFirstDominoIsPlacedAtTheStart();
+
+      // When
+      final pause = api.whenThePauseCommandIsIssued();
+      api.givenTheClockShowsSeconds(18);
+      await pause;
+      api.whenTheGameIsUnpaused();
+      api.givenTheClockShowsSeconds(20);
+      await api.whenTheGameIsCheckpointed();
+      await api.whenTheAppRestarts();
+      await api.whenTheSavedGameIsResumed(HexaModes.hexaFit);
+
+      // Then
+      api.thenTheResumedClockShows(5);
+    });
+
     test('should_keep_the_saved_game_when_a_level_is_described', () async {
       // Given
       final api = await HexaSuiteTestApi()

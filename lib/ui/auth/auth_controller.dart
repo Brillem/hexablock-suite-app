@@ -2,13 +2,15 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../../application/aspects/authenticated_command_authorization.dart';
 import '../../application/dtos/auth_dtos.dart';
+import '../../application/dtos/command_dtos.dart';
 import '../../application/dtos/sync_progress_dtos.dart';
+import '../../application/ports/i_command_handler.dart';
 import '../../application/use_cases/auth/login_use_case.dart';
 import '../../application/use_cases/auth/logout_use_case.dart';
 import '../../application/use_cases/auth/register_use_case.dart';
 import '../../application/use_cases/auth/restore_session_use_case.dart';
-import '../../application/use_cases/sync_progress_use_case.dart';
 
 /// Presentation controller holding active session, loading, sync, and error state.
 final class AuthController extends ChangeNotifier {
@@ -25,7 +27,7 @@ final class AuthController extends ChangeNotifier {
   final LoginUseCase _login;
   final LogoutUseCase _logout;
   final RestoreSessionUseCase _restoreSession;
-  final SyncProgressUseCase? _syncProgress;
+  final ICommandHandler<EmptyCommand, SyncProgressResultDto>? _syncProgress;
 
   AuthSessionDto? _session;
   AuthFailure? _failure;
@@ -141,15 +143,19 @@ final class AuthController extends ChangeNotifier {
     }
   }
 
-  /// Runs [SyncProgressUseCase] without throwing or blocking offline play.
+  /// Synchronizes progress or records a skipped attempt for a guest.
   Future<SyncProgressResultDto?> syncProgressNow() async {
-    final useCase = _syncProgress;
-    if (useCase == null || _isSyncing) return null;
+    final handler = _syncProgress;
+    if (handler == null || _isSyncing) return null;
 
     _isSyncing = true;
     _safeNotify();
     try {
-      final result = await useCase.execute();
+      final result = await handler.execute(const EmptyCommand());
+      _lastSyncResult = result;
+      return result;
+    } on UnauthenticatedCommandException {
+      const result = SyncProgressResultDto(skippedBecauseOfflineOrGuest: true);
       _lastSyncResult = result;
       return result;
     } finally {

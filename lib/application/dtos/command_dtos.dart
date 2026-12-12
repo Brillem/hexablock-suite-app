@@ -1,6 +1,11 @@
 import '../../domain/game/hexa_modes.dart';
 import '../../domain/game/level_id.dart';
 
+/// Shared input for commands that need no parameters.
+final class EmptyCommand {
+  const EmptyCommand();
+}
+
 enum GameStartKind { run, level }
 
 abstract interface class StartGameInput {

@@ -2,6 +2,7 @@ import '../../domain/game/hexa_modes.dart';
 import '../../domain/game/level_id.dart';
 import '../../domain/progress/progress_entry.dart';
 import '../dtos/level_dtos.dart';
+import '../ports/i_command_handler.dart';
 import '../ports/i_level_repository.dart';
 import '../ports/i_progress_repository.dart';
 import 'save_progress_use_case.dart';
@@ -10,12 +11,14 @@ import 'save_progress_use_case.dart';
 ///
 /// The first level is always open; every other level opens once the player
 /// has completed the level before it.
-final class ListLevelsUseCase {
+final class ListLevelsUseCase
+    implements ICommandHandler<HexaModes, List<LevelEntryDto>> {
   ListLevelsUseCase(this._levels, this._progress);
 
   final ILevelCatalog _levels;
   final IProgressRepository _progress;
 
+  @override
   Future<List<LevelEntryDto>> execute(
     HexaModes mode, {
     String playerId = SaveProgressUseCase.localPlayerId,

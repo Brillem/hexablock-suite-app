@@ -7,6 +7,53 @@ import '../_support/mothers/progress_sync_mother.dart';
 void main() {
   group('SyncProgressUseCase', () {
     test(
+      'should_keep_pending_progress_when_a_stored_token_has_no_active_session',
+      () async {
+        // Given
+        final api = SyncProgressUseCaseTestApi();
+        await api.givenStoredTokenWithoutSession(
+          ProgressSyncMother.sampleToken,
+        );
+        await api.givenLocalPendingEntry(
+          gameId: 'lines',
+          entry: ProgressSyncMother.linesScore(1500),
+        );
+
+        // When
+        await api.whenSyncIsRequestedFromTheController();
+
+        // Then
+        api
+          ..thenControllerRecordedTheSyncResult()
+          ..thenSyncWasSkippedWithoutNetworkCalls();
+        await api.thenPendingEntriesCountEquals(1);
+      },
+    );
+
+    test(
+      'should_send_pending_progress_when_the_session_authorizes_sync',
+      () async {
+        // Given
+        final api = SyncProgressUseCaseTestApi();
+        await api.givenAuthenticatedPlayer(ProgressSyncMother.sampleToken);
+        await api.givenLocalPendingEntry(
+          gameId: 'lines',
+          entry: ProgressSyncMother.linesScore(1500),
+        );
+
+        // When
+        await api.whenSyncIsRequestedFromTheController();
+
+        // Then
+        api
+          ..thenControllerRecordedTheSyncResult()
+          ..thenSyncCompletedWithCounts(expectedPushed: 1, expectedPulled: 0)
+          ..thenBatchesWerePushedForGames({'lines'});
+        await api.thenAllPendingEntriesAreCleared();
+      },
+    );
+
+    test(
       'should_skip_sync_without_network_calls_when_player_is_guest',
       () async {
         // Arrange

@@ -1,13 +1,15 @@
 import '../../domain/game/hexa_modes.dart';
 import '../dtos/level_sync_dtos.dart';
 import '../levels/level_game_ids.dart';
+import '../ports/i_command_handler.dart';
 import '../ports/remote_gateway_exception.dart';
 import '../ports/i_level_remote_gateway.dart';
 import '../ports/i_local_level_cache.dart';
 
 /// Incrementally synchronizes level definitions for a given [gameId] from the
 /// backend into [ILocalLevelCache] without breaking offline play.
-final class SyncLevelsUseCase {
+final class SyncLevelsUseCase
+    implements ICommandHandler<String, SyncLevelsResultDto> {
   const SyncLevelsUseCase({required this._cache, required this._remoteGateway});
 
   final ILocalLevelCache _cache;
@@ -17,6 +19,7 @@ final class SyncLevelsUseCase {
   Future<SyncLevelsResultDto> executeForMode(HexaModes mode) =>
       execute(LevelGameIds.of(mode));
 
+  @override
   Future<SyncLevelsResultDto> execute(String gameId) async {
     try {
       final latestUpdatedAt = await _cache.getLatestUpdatedAt(gameId);

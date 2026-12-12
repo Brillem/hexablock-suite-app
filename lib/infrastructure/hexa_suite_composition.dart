@@ -21,10 +21,12 @@ import '../adapters/mappers/fit_mappers.dart';
 import '../adapters/mappers/lines_mappers.dart';
 import '../adapters/mappers/merge_mappers.dart';
 import '../adapters/mappers/sort_mappers.dart';
+import '../application/aspects/authenticated_command_authorization.dart';
 import '../application/aspects/authorized_command_handler.dart';
 import '../application/dtos/auth_dtos.dart';
 import '../application/dtos/command_dtos.dart';
 import '../application/dtos/leaderboard_dtos.dart';
+import '../application/dtos/sync_progress_dtos.dart';
 import '../application/ports/i_auth_repository.dart';
 import '../application/ports/i_command_authorization.dart';
 import '../application/ports/i_command_handler.dart';
@@ -84,6 +86,7 @@ final class HexaSuiteComposition {
     final tutorialStore = tutorials ?? InMemoryTutorialStore();
     final savedGameStore = savedGames ?? InMemorySavedGameStore();
     final clock = ResumableElapsedTime(elapsedTime);
+    final setGamePaused = SetGamePausedUseCase(clock);
     final journal = GameJournal(savedGameStore, clock);
     final authRepository = auth ?? const _GuestAuthRepository();
     ICommandHandler<
@@ -188,7 +191,12 @@ final class HexaSuiteComposition {
       login: LoginUseCase(authRepository),
       logout: LogoutUseCase(authRepository),
       restoreSession: RestoreSessionUseCase(authRepository),
-      syncProgress: syncProgress,
+      syncProgress: syncProgress == null
+          ? null
+          : AuthorizedCommandHandler(
+              syncProgress,
+              AuthenticatedCommandAuthorization<EmptyCommand>(authRepository),
+            ),
       syncLevels: syncLevels,
       getLeaderboard: leaderboardHandler,
       shouldShowTutorial: ShouldShowTutorialUseCase(tutorialStore),
@@ -211,7 +219,8 @@ final class HexaSuiteComposition {
       ),
       hasSavedGame: HasSavedGameUseCase(savedGameStore),
       checkpointGame: CheckpointGameUseCase(journal),
-      setGamePaused: SetGamePausedUseCase(clock),
+      setGamePaused: setGamePaused,
+      setGamePausedCommand: SetGamePausedCommandHandler(setGamePaused),
     );
   }
 
@@ -238,6 +247,7 @@ final class HexaSuiteComposition {
     required this.hasSavedGame,
     required this.checkpointGame,
     required this.setGamePaused,
+    required this.setGamePausedCommand,
   });
 
   final ICommandHandler<StartRunCommand, StartGameDto> startRun;
@@ -259,6 +269,7 @@ final class HexaSuiteComposition {
   /// Saves the game in progress with the current clock (call it on app pause).
   final CheckpointGameUseCase checkpointGame;
   final SetGamePausedUseCase setGamePaused;
+  final ICommandHandler<bool, void> setGamePausedCommand;
   final GameSessionBinding<PlacePiece, MoveHandler<PlacePieceDto>> linesActions;
   final GameSessionBinding<SlideTile, MoveHandler<SlideTileDto>> mergeActions;
   final GameSessionBinding<PlacePiece, MoveHandler<PlacePieceDto>> sortActions;
@@ -270,7 +281,7 @@ final class HexaSuiteComposition {
   final LoginUseCase login;
   final LogoutUseCase logout;
   final RestoreSessionUseCase restoreSession;
-  final SyncProgressUseCase? syncProgress;
+  final ICommandHandler<EmptyCommand, SyncProgressResultDto>? syncProgress;
   final SyncLevelsUseCase? syncLevels;
   final ICommandHandler<
     GetLeaderboardCommand,

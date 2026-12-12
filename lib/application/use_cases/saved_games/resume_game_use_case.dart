@@ -15,7 +15,8 @@ import '../../session/resumable_elapsed_time.dart';
 ///
 /// A save that no longer replays (for example, after a level changed) is
 /// discarded and nothing is resumed.
-final class ResumeGameUseCase {
+final class ResumeGameUseCase
+    implements ICommandHandler<HexaModes, ResumedGameDto?> {
   ResumeGameUseCase({
     required this._store,
     required this._journal,
@@ -37,6 +38,7 @@ final class ResumeGameUseCase {
   )
   replayStep;
 
+  @override
   Future<ResumedGameDto?> execute(HexaModes mode) async {
     final SavedGameDto? saved;
     try {
