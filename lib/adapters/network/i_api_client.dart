@@ -1,3 +1,5 @@
+import '../../application/ports/remote_gateway_exception.dart';
+
 /// Transport-agnostic HTTP client contract for backend API communication.
 abstract interface class IApiClient {
   /// Sends an HTTP GET request to [path].
@@ -38,7 +40,7 @@ final class ApiResponse {
 /// Typed failure thrown by [IApiClient] on connectivity or HTTP error responses.
 ///
 /// Aligns with the backend error envelope `{ "error": { "code", "message", "details" } }`.
-final class ApiException implements Exception {
+final class ApiException implements RemoteGatewayException {
   const ApiException({
     required this.code,
     required this.message,
@@ -107,6 +109,7 @@ final class ApiException implements Exception {
   final String code;
 
   /// Human-readable error summary.
+  @override
   final String message;
 
   /// Optional structured error details returned by the backend or transport layer.
@@ -119,6 +122,7 @@ final class ApiException implements Exception {
   final bool isTimeout;
 
   /// Whether the failure is any connectivity error (network or timeout).
+  @override
   bool get isConnectivityError => isNetworkError || isTimeout;
 
   /// Whether the response indicates missing or invalid authentication (`401`).

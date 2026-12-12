@@ -1,14 +1,17 @@
 import '../geometry/coordinate.dart';
 import '../geometry/i_geometry.dart';
 import 'board_iterator.dart';
+import 'cell_value_copier.dart';
 import 'i_board.dart';
 
 final class GameBoard<TCellValue> implements IBoard<TCellValue> {
-  GameBoard(Map<Coordinate, TCellValue?> cells, {required this._copyCellValue})
-    : _cells = Map.of(cells);
+  GameBoard(
+    Map<Coordinate, TCellValue?> cells, {
+    required this._cellValueCopier,
+  }) : _cells = Map.of(cells);
 
   final Map<Coordinate, TCellValue?> _cells;
-  final TCellValue Function(TCellValue value) _copyCellValue;
+  final CellValueCopier<TCellValue> _cellValueCopier;
 
   @override
   TCellValue? getValue(Coordinate coord) {
@@ -39,9 +42,12 @@ final class GameBoard<TCellValue> implements IBoard<TCellValue> {
   @override
   IBoard<TCellValue> clone() => GameBoard<TCellValue>(
     _cells.map((coord, value) {
-      return MapEntry(coord, value == null ? null : _copyCellValue(value));
+      return MapEntry(
+        coord,
+        value == null ? null : _cellValueCopier.copy(value),
+      );
     }),
-    copyCellValue: _copyCellValue,
+    cellValueCopier: _cellValueCopier,
   );
 
   @override

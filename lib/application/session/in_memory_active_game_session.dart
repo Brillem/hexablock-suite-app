@@ -1,14 +1,11 @@
 import '../ports/i_game_session.dart';
 
-/// Keeps the single game in progress in memory.
 final class InMemoryActiveGameSession implements IActiveGameSession {
-  IGameSession? _current;
+  GameSessionId? _current;
 
   @override
-  IGameSession? getActive() => _current;
+  bool isActive(GameSessionId id) => identical(_current, id);
 
   @override
-  void replace(IGameSession session) {
-    _current = session;
-  }
+  void replace(GameSessionId id) => _current = id;
 }

@@ -16,6 +16,20 @@ void main() {
       await api.dispose();
     });
 
+    test('should_read_all_four_journals_written_by_the_team_version', () async {
+      api.givenAFreshInstall();
+      await api.givenJournalsWrittenByTheTeamVersion();
+      await api.whenTheAppRestarts();
+      for (final expected in [
+        SavedGameMother.lines(),
+        SavedGameMother.merge(),
+        SavedGameMother.fit(),
+        SavedGameMother.sort(),
+      ]) {
+        await api.thenTheSavedGameEquals(expected);
+      }
+    });
+
     test('should_find_no_saved_game_on_a_fresh_install', () async {
       // Arrange
       api.givenAFreshInstall();

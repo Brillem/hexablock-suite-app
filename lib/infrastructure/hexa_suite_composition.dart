@@ -1,35 +1,39 @@
-import '../adapters/mappers/event_mapper.dart';
 import '../adapters/saved_games/in_memory_saved_game_store.dart';
 import '../adapters/tutorials/in_memory_tutorial_store.dart';
+import '../application/aspects/journaled_command_handlers.dart';
+import '../application/dtos/snapshot_dtos.dart';
+import '../application/ports/i_level_repository.dart';
+import '../application/ports/i_saved_game_store.dart';
+import '../application/ports/i_tutorial_progress_store.dart';
+import '../application/session/game_journal.dart';
+import '../application/session/resumable_elapsed_time.dart';
+import '../application/use_cases/describe_level_use_case.dart';
+import '../application/use_cases/saved_games/set_game_paused_use_case.dart';
+import '../application/use_cases/saved_games/checkpoint_game_use_case.dart';
+import '../application/use_cases/saved_games/has_saved_game_use_case.dart';
+import '../application/use_cases/saved_games/resume_game_use_case.dart';
+import '../application/use_cases/tutorials/mark_tutorial_seen_use_case.dart';
+import '../application/use_cases/tutorials/should_show_tutorial_use_case.dart';
 import '../adapters/levels/i_level_file_source.dart';
 import '../adapters/levels/json_level_repository.dart';
+import '../adapters/mappers/event_mapper.dart';
 import '../adapters/mappers/fit_mappers.dart';
 import '../adapters/mappers/lines_mappers.dart';
 import '../adapters/mappers/merge_mappers.dart';
 import '../adapters/mappers/sort_mappers.dart';
 import '../application/aspects/authorized_command_handler.dart';
-import '../application/aspects/journaled_command_handlers.dart';
 import '../application/dtos/auth_dtos.dart';
 import '../application/dtos/command_dtos.dart';
 import '../application/dtos/leaderboard_dtos.dart';
-import '../application/dtos/level_dtos.dart';
-import '../application/dtos/saved_game_dtos.dart';
-import '../application/dtos/snapshot_dtos.dart';
 import '../application/ports/i_auth_repository.dart';
 import '../application/ports/i_command_authorization.dart';
 import '../application/ports/i_command_handler.dart';
+import '../application/ports/i_game_actions.dart';
 import '../application/ports/i_leaderboard_repository.dart';
-import '../application/ports/i_level_repository.dart';
 import '../application/ports/i_progress_repository.dart';
-import '../application/ports/i_saved_game_store.dart';
-import '../application/ports/i_tutorial_progress_store.dart';
-import '../application/session/game_journal.dart';
-import '../application/session/game_module.dart';
 import '../application/session/game_module_registry.dart';
+import '../application/session/game_module.dart';
 import '../application/session/in_memory_active_game_session.dart';
-import '../application/session/resumable_elapsed_time.dart';
-import '../application/use_cases/describe_level_use_case.dart';
-import '../application/use_cases/apply_move_use_case.dart';
 import '../application/use_cases/auth/login_use_case.dart';
 import '../application/use_cases/auth/logout_use_case.dart';
 import '../application/use_cases/auth/register_use_case.dart';
@@ -38,32 +42,26 @@ import '../application/use_cases/get_leaderboard_use_case.dart';
 import '../application/use_cases/list_levels_use_case.dart';
 import '../application/use_cases/load_progress_use_case.dart';
 import '../application/use_cases/save_progress_use_case.dart';
-import '../application/use_cases/saved_games/set_game_paused_use_case.dart';
-import '../application/use_cases/saved_games/checkpoint_game_use_case.dart';
-import '../application/use_cases/saved_games/has_saved_game_use_case.dart';
-import '../application/use_cases/saved_games/resume_game_use_case.dart';
 import '../application/use_cases/start_level_use_case.dart';
 import '../application/use_cases/start_run_use_case.dart';
 import '../application/use_cases/sync_levels_use_case.dart';
 import '../application/use_cases/sync_progress_use_case.dart';
-import '../application/use_cases/redo_move_use_case.dart';
-import '../application/use_cases/undo_move_use_case.dart';
-import '../application/use_cases/tutorials/mark_tutorial_seen_use_case.dart';
-import '../application/use_cases/tutorials/should_show_tutorial_use_case.dart';
 import '../domain/core/either.dart';
-import '../domain/core/game_error.dart';
 import '../domain/game/hexa_modes.dart';
+import '../domain/game/level_id.dart';
 import '../domain/geometry/hex_geometry.dart';
 import '../domain/geometry/i_geometry.dart';
+import '../domain/moves/fit_move.dart';
+import '../domain/moves/place_piece.dart';
+import '../domain/moves/slide_tile.dart';
 import '../domain/variants/fit/fit_factory.dart';
 import '../domain/variants/fit/i_elapsed_time.dart';
 import '../domain/variants/lines/lines_factory.dart';
 import '../domain/variants/merge/merge_factory.dart';
 import '../domain/variants/sort/sort_factory.dart';
+import 'game_session_binding.dart';
 
-/// Composition root: wires every variant, use case and adapter once.
-///
-/// Adding a variant means registering one more module here.
+/// Composition root: registers each mode with its typed strategies.
 final class HexaSuiteComposition {
   factory HexaSuiteComposition({
     required ILevelFileSource levelFiles,
@@ -72,6 +70,7 @@ final class HexaSuiteComposition {
     IAuthRepository? auth,
     ITutorialProgressStore? tutorials,
     ISavedGameStore? savedGames,
+
     SyncProgressUseCase? syncProgress,
     SyncLevelsUseCase? syncLevels,
     ILeaderboardRepository? leaderboardRepository,
@@ -80,13 +79,13 @@ final class HexaSuiteComposition {
     ICommandAuthorization<UndoMoveCommand>? undoAuthorization,
     IGeometry geometry = const HexGeometry(),
   }) {
-    final session = InMemoryActiveGameSession();
-    final levels = levelRepository ?? JsonLevelRepository(levelFiles);
-    final authRepository = auth ?? const _GuestAuthRepository();
+    final active = InMemoryActiveGameSession();
+    final undoAccess = undoAuthorization ?? _AllowUndo();
     final tutorialStore = tutorials ?? InMemoryTutorialStore();
     final savedGameStore = savedGames ?? InMemorySavedGameStore();
     final clock = ResumableElapsedTime(elapsedTime);
     final journal = GameJournal(savedGameStore, clock);
+    final authRepository = auth ?? const _GuestAuthRepository();
     ICommandHandler<
       GetLeaderboardCommand,
       Either<LeaderboardFailure, LeaderboardPageDto>
@@ -104,92 +103,87 @@ final class HexaSuiteComposition {
     final sort = SortFactory(geometry);
     final fit = FitFactory(geometry, elapsedTime: clock);
 
-    final registry = GameModuleRegistry({
-      HexaModes.hexaLine: (
-        GameStartKind.run,
-        RegisteredGameModule<LinesOptionsDto>(
-          GameModule(
-            factory: lines,
-            mapper: LinesMappers.start,
-            moves: LinesMappers.moves,
-            activeSession: session,
-            events: const HexEventMapper(),
-            saveProgress: SaveProgressUseCase(
-              lines.createProgressModel(),
-              progress,
-            ),
-          ).start,
-        ),
-      ),
-      HexaModes.hexaMerge: (
-        GameStartKind.run,
-        RegisteredGameModule<MergeOptionsDto>(
-          GameModule(
-            factory: merge,
-            mapper: MergeMappers.start,
-            moves: MergeMappers.moves(geometry),
-            activeSession: session,
-            events: const HexEventMapper(),
-            saveProgress: SaveProgressUseCase(
-              merge.createProgressModel(),
-              progress,
-            ),
-          ).start,
-        ),
-      ),
-      HexaModes.hexaSort: (
-        GameStartKind.level,
-        RegisteredGameModule<LevelDto<SortLevelDetailsDto>>(
-          GameModule(
-            factory: sort,
-            mapper: SortMappers.start,
-            moves: SortMappers.moves,
-            activeSession: session,
-            events: const HexEventMapper(),
-            saveProgress: SaveProgressUseCase(
-              sort.createProgressModel(),
-              progress,
-            ),
-          ).start,
-        ),
-      ),
-      HexaModes.hexaFit: (
-        GameStartKind.level,
-        RegisteredGameModule<LevelDto<FitLevelDetailsDto>>(
-          GameModule(
-            factory: fit,
-            mapper: FitMappers.start,
-            moves: FitMappers.moves,
-            activeSession: session,
-            events: const HexEventMapper(),
-            saveProgress: SaveProgressUseCase(
-              fit.createProgressModel(),
-              progress,
-            ),
-          ).start,
-        ),
-      ),
-    });
+    final linesActions = GameSessionBinding(
+      active,
+      const SingleMoveHandlerFactory(PlacePieceMapper()),
+      undoAccess,
+      journal: journal,
+    );
+    final mergeActions = GameSessionBinding(
+      active,
+      SingleMoveHandlerFactory(SlideTileMapper(geometry)),
+      undoAccess,
+      journal: journal,
+    );
+    final sortActions = GameSessionBinding(
+      active,
+      const SingleMoveHandlerFactory(PlacePieceMapper()),
+      undoAccess,
+      journal: journal,
+    );
+    final fitActions = GameSessionBinding(
+      active,
+      const FitMoveHandlerFactory(),
+      undoAccess,
+      journal: journal,
+    );
 
+    final linesModule = GameModule(
+      kind: GameStartKind.run,
+      factory: lines,
+      mapper: const LinesStartGameMapper(),
+      binder: linesActions,
+      activeSession: active,
+      events: const HexEventMapper(),
+      saveProgress: SaveProgressUseCase(lines.createProgressModel(), progress),
+    );
+    final mergeModule = GameModule(
+      kind: GameStartKind.run,
+      factory: merge,
+      mapper: const MergeStartGameMapper(),
+      binder: mergeActions,
+      activeSession: active,
+      events: const HexEventMapper(),
+      saveProgress: SaveProgressUseCase(merge.createProgressModel(), progress),
+    );
+    final sortModule = GameModule(
+      kind: GameStartKind.level,
+      factory: sort,
+      mapper: const SortStartGameMapper(),
+      binder: sortActions,
+      activeSession: active,
+      events: const HexEventMapper(),
+      saveProgress: SaveProgressUseCase(sort.createProgressModel(), progress),
+    );
+    final fitModule = GameModule(
+      kind: GameStartKind.level,
+      factory: fit,
+      mapper: const FitStartGameMapper(),
+      binder: fitActions,
+      activeSession: active,
+      events: const HexEventMapper(),
+      saveProgress: SaveProgressUseCase(fit.createProgressModel(), progress),
+    );
+
+    final registry = GameModuleRegistry({
+      HexaModes.hexaLine: linesModule,
+      HexaModes.hexaMerge: mergeModule,
+      HexaModes.hexaFit: fitModule,
+      HexaModes.hexaSort: sortModule,
+    });
+    final levels = levelRepository ?? JsonLevelRepository(levelFiles);
     final startRun = StartRunUseCase(registry);
     final startLevel = StartLevelUseCase(levels, registry);
-    final applyMove = ApplyMoveUseCase(session);
-    final undoMove = UndoMoveUseCase(session);
-    final redoMove = RedoMoveUseCase(session);
-
     return HexaSuiteComposition._(
       startRun: JournaledStartRun(startRun, journal),
       startLevel: JournaledStartLevel(startLevel, journal),
-      applyMove: JournaledApplyMove(applyMove, journal),
-      undoMove: JournaledHistoryStep(
-        AuthorizedCommandHandler(undoMove, undoAuthorization ?? _AllowUndo()),
-        journal,
-        const UndoneStep(),
-      ),
-      redoMove: JournaledHistoryStep(redoMove, journal, const RedoneStep()),
-      loadProgress: LoadProgressUseCase(progress),
-      listLevels: ListLevelsUseCase(levels, progress),
       describeLevel: DescribeLevelUseCase(levels),
+      linesActions: linesActions,
+      mergeActions: mergeActions,
+      sortActions: sortActions,
+      fitActions: fitActions,
+      loadProgress: LoadProgressUseCase(progress),
+      listLevels: ListLevelsUseCase(JsonLevelCatalog(levelFiles), progress),
       register: RegisterUseCase(authRepository),
       login: LoginUseCase(authRepository),
       logout: LogoutUseCase(authRepository),
@@ -205,9 +199,15 @@ final class HexaSuiteComposition {
         clock: clock,
         startRun: startRun,
         startLevel: startLevel,
-        applyMove: applyMove,
-        undoMove: undoMove,
-        redoMove: redoMove,
+        replayStep: (mode, initialSnapshot, step) => replayBoundStep(
+          mode,
+          initialSnapshot,
+          step,
+          linesActions,
+          mergeActions,
+          sortActions,
+          fitActions,
+        ),
       ),
       hasSavedGame: HasSavedGameUseCase(savedGameStore),
       checkpointGame: CheckpointGameUseCase(journal),
@@ -218,18 +218,19 @@ final class HexaSuiteComposition {
   HexaSuiteComposition._({
     required this.startRun,
     required this.startLevel,
-    required this.applyMove,
-    required this.undoMove,
-    required this.redoMove,
+    required this.linesActions,
+    required this.mergeActions,
+    required this.sortActions,
+    required this.fitActions,
     required this.loadProgress,
     required this.listLevels,
-    required this.describeLevel,
     required this.register,
     required this.login,
     required this.logout,
     required this.restoreSession,
     required this.syncProgress,
     required this.syncLevels,
+    required this.describeLevel,
     required this.getLeaderboard,
     required this.shouldShowTutorial,
     required this.markTutorialSeen,
@@ -239,34 +240,9 @@ final class HexaSuiteComposition {
     required this.setGamePaused,
   });
 
-  final ICommandHandler<StartRunCommand<Object>, StartGameDto> startRun;
+  final ICommandHandler<StartRunCommand, StartGameDto> startRun;
   final ICommandHandler<StartLevelCommand, StartGameDto> startLevel;
-  final ICommandHandler<
-    ApplyMoveCommand<Object>,
-    Either<GameError, MoveResultDto>
-  >
-  applyMove;
-  final ICommandHandler<UndoMoveCommand, Either<GameError, GameSnapshotDto>>
-  undoMove;
-  final ICommandHandler<RedoMoveCommand, Either<GameError, GameSnapshotDto>>
-  redoMove;
-  final LoadProgressUseCase loadProgress;
-
-  /// Lists the levels of Fit and Sort with lock and progress state.
-  final ListLevelsUseCase listLevels;
   final DescribeLevelUseCase describeLevel;
-
-  final RegisterUseCase register;
-  final LoginUseCase login;
-  final LogoutUseCase logout;
-  final RestoreSessionUseCase restoreSession;
-  final SyncProgressUseCase? syncProgress;
-  final SyncLevelsUseCase? syncLevels;
-  final ICommandHandler<
-    GetLeaderboardCommand,
-    Either<LeaderboardFailure, LeaderboardPageDto>
-  >?
-  getLeaderboard;
 
   /// Whether a tutorial was never seen and should open.
   final ShouldShowTutorialUseCase shouldShowTutorial;
@@ -283,6 +259,51 @@ final class HexaSuiteComposition {
   /// Saves the game in progress with the current clock (call it on app pause).
   final CheckpointGameUseCase checkpointGame;
   final SetGamePausedUseCase setGamePaused;
+  final GameSessionBinding<PlacePiece, MoveHandler<PlacePieceDto>> linesActions;
+  final GameSessionBinding<SlideTile, MoveHandler<SlideTileDto>> mergeActions;
+  final GameSessionBinding<PlacePiece, MoveHandler<PlacePieceDto>> sortActions;
+  final GameSessionBinding<FitMove, FitMoveHandlers> fitActions;
+  final LoadProgressUseCase loadProgress;
+  final ListLevelsUseCase listLevels;
+
+  final RegisterUseCase register;
+  final LoginUseCase login;
+  final LogoutUseCase logout;
+  final RestoreSessionUseCase restoreSession;
+  final SyncProgressUseCase? syncProgress;
+  final SyncLevelsUseCase? syncLevels;
+  final ICommandHandler<
+    GetLeaderboardCommand,
+    Either<LeaderboardFailure, LeaderboardPageDto>
+  >?
+  getLeaderboard;
+
+  IGameLauncher<MoveHandler<PlacePieceDto>> linesGame(
+    LinesOptionsDto options,
+  ) => GameLauncher(startRun, options, linesActions);
+
+  IGameLauncher<MoveHandler<SlideTileDto>> mergeGame(MergeOptionsDto options) =>
+      GameLauncher(startRun, options, mergeActions);
+
+  IGameLauncher<MoveHandler<PlacePieceDto>> sortGame(LevelID id) =>
+      GameLauncher(
+        startLevel,
+        StartLevelCommand(levelId: _levelFor(id, HexaModes.hexaSort)),
+        sortActions,
+      );
+
+  IGameLauncher<FitMoveHandlers> fitGame(LevelID id) => GameLauncher(
+    startLevel,
+    StartLevelCommand(levelId: _levelFor(id, HexaModes.hexaFit)),
+    fitActions,
+  );
+
+  LevelID _levelFor(LevelID id, HexaModes mode) {
+    if (id.getMode() != mode) {
+      throw ArgumentError.value(id, 'id', 'Expected ${mode.name}');
+    }
+    return id;
+  }
 }
 
 final class _AllowUndo implements ICommandAuthorization<UndoMoveCommand> {

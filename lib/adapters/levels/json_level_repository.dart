@@ -12,30 +12,50 @@ import '../mappers/snapshot_mapping.dart';
 import 'i_level_file_source.dart';
 import 'level_json.dart';
 
-/// Builds typed level DTOs from JSON files in the backend contract format.
+abstract interface class ILevelDecoder {
+  LevelDto decode(
+    LevelID levelId,
+    List<String> positions,
+    Map<String, Object?> json,
+  );
+}
+
+/// Builds a typed level definition from a backend JSON file.
 final class JsonLevelRepository implements ILevelRepository {
   JsonLevelRepository(this._source);
 
   final ILevelFileSource _source;
+  static const _decoders = <HexaModes, ILevelDecoder>{
+    HexaModes.hexaFit: FitLevelDecoder(),
+    HexaModes.hexaSort: SortLevelDecoder(),
+  };
 
   @override
-  Future<LevelDto<Object>> load(LevelID levelId) async =>
-      parseLevelJson(levelId, await _source.read(levelId));
-
-  /// Parses raw level JSON in the backend contract format into a typed [LevelDto].
-  static LevelDto<Object> parseLevelJson(LevelID levelId, String rawJson) {
-    final json = jsonDecode(rawJson) as Map<String, Object?>;
+  Future<LevelDto> load(LevelID levelId) async {
+    final decoder = _decoders[levelId.getMode()];
+    if (decoder == null) {
+      throw ArgumentError.value(
+        levelId,
+        'levelId',
+        'Expected a level-based mode',
+      );
+    }
+    final json =
+        jsonDecode(await _source.read(levelId)) as Map<String, Object?>;
     final gameId = LevelJson.gameIdOf(levelId.getMode());
     if (json['gameId'] != gameId || json['levelId'] != levelId.id) {
       throw FormatException('The file does not define level $levelId');
     }
     final positions = _positions(json['board']! as Map<String, Object?>);
-    return switch (levelId.getMode()) {
-      HexaModes.hexaFit => _fit(levelId, positions, json),
-      HexaModes.hexaSort => _sort(levelId, positions, json),
-      _ => throw ArgumentError.value(levelId, 'levelId', 'Not a level mode'),
-    };
+    return decoder.decode(levelId, positions, json);
   }
+}
+
+/// Reads the ordered level identifiers from the shared backend index.
+final class JsonLevelCatalog implements ILevelCatalog {
+  JsonLevelCatalog(this._source);
+
+  final ILevelFileSource _source;
 
   /// The level IDs of [mode] in play order.
   @override
@@ -44,8 +64,13 @@ final class JsonLevelRepository implements ILevelRepository {
     final ids = (index[LevelJson.gameIdOf(mode)] as List<Object?>? ?? const []);
     return [for (final id in ids) LevelID(mode, id! as int)];
   }
+}
 
-  static LevelDto<FitLevelDetailsDto> _fit(
+final class FitLevelDecoder implements ILevelDecoder {
+  const FitLevelDecoder();
+
+  @override
+  FitLevelDto decode(
     LevelID levelId,
     List<String> positions,
     Map<String, Object?> json,
@@ -56,80 +81,74 @@ final class JsonLevelRepository implements ILevelRepository {
       for (final raw in fit['pieces']! as List<Object?>)
         _piece(raw! as Map<String, Object?>),
     ];
-    return LevelDto<FitLevelDetailsDto>(
+    return FitLevelDto(
       levelId: levelId,
       initialBoard: _board(positions, const {}),
-      details: FitLevelDetailsDto(
-        pieces: pieces,
-        maxMoves: (scoring['maxMoves']! as List<Object?>).cast<int>(),
-        maxTimeSeconds: (scoring['maxTimeSeconds']! as List<Object?>)
-            .cast<int>(),
-      ),
+      pieces: pieces,
+      maxMoves: (scoring['maxMoves']! as List<Object?>).cast<int>(),
+      maxTimeSeconds: (scoring['maxTimeSeconds']! as List<Object?>).cast<int>(),
     );
   }
+}
 
-  static LevelDto<SortLevelDetailsDto> _sort(
+final class SortLevelDecoder implements ILevelDecoder {
+  const SortLevelDecoder();
+
+  @override
+  SortLevelDto decode(
     LevelID levelId,
     List<String> positions,
     Map<String, Object?> json,
   ) {
     final sort = json['sort']! as Map<String, Object?>;
-    final stacks = <String, CellValueDto<Object>>{};
+    final stacks = <String, CellValueDto>{};
     for (final raw in sort['initialStacks'] as List<Object?>? ?? const []) {
       final stack = raw! as Map<String, Object?>;
-      stacks[LevelJson.cellKey(stack['cell'])] = CellValueDto<Object>(
-        kind: CellValueKind.stack,
-        details: StackCellDetailsDto(
-          colors: (stack['colors']! as List<Object?>).cast<String>(),
-        ),
+      stacks[LevelJson.cellKey(stack['cell'])] = StackCellDetailsDto(
+        colors: (stack['colors']! as List<Object?>).cast<String>(),
       );
     }
-    return LevelDto<SortLevelDetailsDto>(
+    return SortLevelDto(
       levelId: levelId,
       initialBoard: _board(positions, stacks),
-      details: SortLevelDetailsDto(
-        goalsTarget: sort['goalsTarget']! as int,
-        seed: sort['seed']! as int,
-        colors: (sort['colors']! as List<Object?>).cast<String>(),
-      ),
+      goalsTarget: sort['goalsTarget']! as int,
+      seed: sort['seed']! as int,
+      colors: (sort['colors']! as List<Object?>).cast<String>(),
     );
   }
+}
 
-  static PieceDto _piece(Map<String, Object?> json) {
-    final id = json['id']! as int;
-    return PieceDto(
-      id: id,
-      anchor: '0,0',
-      components: [
-        for (final cell in json['cells']! as List<Object?>)
-          LevelJson.cellKey(cell),
-      ],
-      value: SnapshotMapping.number(id),
-    );
-  }
-
-  static List<String> _positions(Map<String, Object?> board) =>
-      switch (board['shape']) {
-        'custom' => [
-          for (final cell in board['cells']! as List<Object?>)
-            LevelJson.cellKey(cell),
-        ],
-        'radius' => [
-          for (final cell in const HexGeometry().getCellsInRadius(
-            HexKeys.parse(LevelJson.cellKey(board['center'])),
-            board['radius']! as int,
-          ))
-            HexKeys.encode(cell),
-        ],
-        _ => throw FormatException('Unknown board shape ${board['shape']}'),
-      };
-
-  static BoardDto _board(
-    List<String> positions,
-    Map<String, CellValueDto<Object>> filled,
-  ) => BoardDto(
-    geometryKey: HexKeys.geometryKey,
-    positions: positions,
-    filledCells: filled,
+PieceDto _piece(Map<String, Object?> json) {
+  final id = json['id']! as int;
+  return PieceDto(
+    id: id,
+    anchor: '0,0',
+    components: [
+      for (final cell in json['cells']! as List<Object?>)
+        LevelJson.cellKey(cell),
+    ],
+    value: SnapshotMapping.number(id),
   );
 }
+
+List<String> _positions(Map<String, Object?> board) => switch (board['shape']) {
+  'custom' => [
+    for (final cell in board['cells']! as List<Object?>)
+      LevelJson.cellKey(cell),
+  ],
+  'radius' => [
+    for (final cell in const HexGeometry().getCellsInRadius(
+      HexKeys.parse(LevelJson.cellKey(board['center'])),
+      board['radius']! as int,
+    ))
+      HexKeys.encode(cell),
+  ],
+  _ => throw FormatException('Unknown board shape ${board['shape']}'),
+};
+
+BoardDto _board(List<String> positions, Map<String, CellValueDto> filled) =>
+    BoardDto(
+      geometryKey: HexKeys.geometryKey,
+      positions: positions,
+      filledCells: filled,
+    );

@@ -5,13 +5,13 @@ final class BoardDto {
   BoardDto({
     required this.geometryKey,
     required Iterable<String> positions,
-    required Map<String, CellValueDto<Object>> filledCells,
+    required Map<String, CellValueDto> filledCells,
   }) : positions = List.unmodifiable(positions),
        filledCells = Map.unmodifiable(filledCells);
 
   final String geometryKey;
   final List<String> positions;
-  final Map<String, CellValueDto<Object>> filledCells;
+  final Map<String, CellValueDto> filledCells;
 }
 
 /// A piece offered to the player.
@@ -26,5 +26,5 @@ final class PieceDto {
   final int id;
   final String anchor;
   final List<String> components;
-  final CellValueDto<Object> value;
+  final CellValueDto value;
 }

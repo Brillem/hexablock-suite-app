@@ -16,6 +16,7 @@ import 'sort_level.dart';
 import 'sort_piece_factory.dart';
 import 'sort_resolution.dart';
 import 'sort_score_policy.dart';
+import 'stack_cell_value_copier.dart';
 
 /// Hexa Sort family: level-shaped board of stacks, seeded trays, no undo.
 final class SortFactory
@@ -31,7 +32,7 @@ final class SortFactory
   IBoard<Stack> createBoard(SortLevel config) {
     final builder = BoardBuilder<Stack>(
       geometry: geometry,
-      copyCellValue: (stack) => stack.clone(),
+      cellValueCopier: const StackCellValueCopier(),
     ).withShape(config.boardShape);
     for (final entry in config.initialValues.entries) {
       builder.setInitialValue(entry.key, entry.value);
@@ -49,15 +50,16 @@ final class SortFactory
       );
 
   @override
-  GameRules<Stack, SortContext, PlacePiece> createRules(SortLevel config) =>
-      GameRules(
-        movement: const DragMovement<Stack, SortContext>(),
-        resolutionModel: SortResolution(
-          geometry: geometry,
-          pieceSource: _sourceFor(config),
-        ),
-        scorePolicy: const SortScorePolicy(),
-      );
+  GameRules<Stack, SortContext, SortResult, PlacePiece> createRules(
+    SortLevel config,
+  ) => GameRules(
+    movement: const DragMovement<Stack, SortContext, SortResult>(),
+    resolutionModel: SortResolution(
+      geometry: geometry,
+      pieceSource: _sourceFor(config),
+    ),
+    scorePolicy: const SortScorePolicy(),
+  );
 
   @override
   PieceSource<Stack> createPieceSource(SortLevel config) =>

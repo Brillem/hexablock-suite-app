@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import '../../application/dtos/auth_dtos.dart';
-import '../../application/ports/i_api_client.dart';
+import '../network/i_api_client.dart';
 
 /// Maps backend authentication JSON responses, JWT payloads, and [ApiException]s
 /// to application DTOs and typed [AuthFailure]s.

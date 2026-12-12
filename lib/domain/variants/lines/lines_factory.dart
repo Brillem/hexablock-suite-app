@@ -1,4 +1,5 @@
 import '../../board/board_builder.dart';
+import '../../board/cell_value_copier.dart';
 import '../../board/i_board.dart';
 import '../../board/radius_board_shape.dart';
 import '../../cells/color.dart';
@@ -40,7 +41,7 @@ final class LinesFactory
   @override
   IBoard<Color> createBoard(LinesConfig config) => BoardBuilder<Color>(
     geometry: geometry,
-    copyCellValue: (color) => color,
+    cellValueCopier: const ImmutableCellValueCopier<Color>(),
   ).withShape(const RadiusBoardShape(HexCoord(0, 0), boardRadius)).build();
 
   @override
@@ -48,15 +49,16 @@ final class LinesFactory
       LinesContext(board: board, tray: _sourceFor(config).getNextPieces());
 
   @override
-  GameRules<Color, LinesContext, PlacePiece> createRules(LinesConfig config) =>
-      GameRules(
-        movement: const DragMovement<Color, LinesContext>(),
-        resolutionModel: LinesResolution(
-          geometry: geometry,
-          pieceSource: _sourceFor(config),
-        ),
-        scorePolicy: const LinesScorePolicy(),
-      );
+  GameRules<Color, LinesContext, ScoreResult, PlacePiece> createRules(
+    LinesConfig config,
+  ) => GameRules(
+    movement: const DragMovement<Color, LinesContext, ScoreResult>(),
+    resolutionModel: LinesResolution(
+      geometry: geometry,
+      pieceSource: _sourceFor(config),
+    ),
+    scorePolicy: const LinesScorePolicy(),
+  );
 
   @override
   PieceSource<Color> createPieceSource(LinesConfig config) =>

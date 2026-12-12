@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hexablock_suite/application/ports/i_api_client.dart';
+import 'package:hexablock_suite/adapters/network/i_api_client.dart';
 
 import '../../_support/apis/http_api_client_test_api.dart';
 import '../../_support/mothers/api_payload_mother.dart';

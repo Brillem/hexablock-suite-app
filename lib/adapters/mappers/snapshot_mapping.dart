@@ -9,9 +9,9 @@ import 'hex_keys.dart';
 abstract final class SnapshotMapping {
   static BoardDto board<T>(
     IBoard<T> board,
-    CellValueDto<Object> Function(T value) cell,
+    CellValueDto Function(T value) cell,
   ) {
-    final filled = <String, CellValueDto<Object>>{};
+    final filled = <String, CellValueDto>{};
     for (final position in board.getPositions()) {
       final value = board.getValue(position);
       if (value != null) filled[HexKeys.encode(position)] = cell(value);
@@ -25,7 +25,7 @@ abstract final class SnapshotMapping {
 
   static PieceDto piece<T>(
     Piece<T> piece,
-    CellValueDto<Object> Function(T value) cell,
+    CellValueDto Function(T value) cell,
   ) => PieceDto(
     id: piece.id,
     anchor: HexKeys.encode(piece.anchor),
@@ -33,13 +33,8 @@ abstract final class SnapshotMapping {
     value: cell(piece.getValue()),
   );
 
-  static CellValueDto<Object> color(Color color) => CellValueDto<Object>(
-    kind: CellValueKind.color,
-    details: ColorCellDetailsDto(name: color.name),
-  );
+  static CellValueDto color(Color color) =>
+      ColorCellDetailsDto(name: color.name);
 
-  static CellValueDto<Object> number(int value) => CellValueDto<Object>(
-    kind: CellValueKind.number,
-    details: NumericCellDetailsDto(value: value),
-  );
+  static CellValueDto number(int value) => NumericCellDetailsDto(value: value);
 }

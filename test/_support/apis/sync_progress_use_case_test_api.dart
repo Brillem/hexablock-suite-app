@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hexablock_suite/application/dtos/sync_progress_dtos.dart';
-import 'package:hexablock_suite/application/ports/i_api_client.dart';
+import 'package:hexablock_suite/adapters/network/i_api_client.dart';
 import 'package:hexablock_suite/application/use_cases/sync_progress_use_case.dart';
 import 'package:hexablock_suite/domain/progress/progress_entry.dart';
 

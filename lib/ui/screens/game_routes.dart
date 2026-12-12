@@ -1,8 +1,9 @@
 import 'dart:math' as math;
 
+import '../../application/dtos/command_dtos.dart';
+
 import 'package:flutter/material.dart';
 
-import '../../application/dtos/command_dtos.dart';
 import '../../application/dtos/snapshot_dtos.dart';
 import '../../domain/game/hexa_modes.dart';
 import '../../domain/game/level_id.dart';
@@ -28,13 +29,10 @@ abstract final class GameRoutes {
         resumes: HexaModes.hexaLine,
         record: (suite) => ScoreRecord(suite, HexaModes.hexaLine),
         start: (suite) => suite.startRun.execute(
-          StartRunCommand<Object>(
-            mode: HexaModes.hexaLine,
-            options: LinesOptionsDto(seed: math.Random().nextInt(1 << 31)),
-          ),
+          LinesOptionsDto(seed: math.Random().nextInt(1 << 31)),
         ),
         stats: (snapshot) {
-          final streak = switch (snapshot.variant.details) {
+          final streak = switch (snapshot.variant) {
             LinesStateDetailsDto(:final streak) => streak,
             _ => 0,
           };
@@ -101,7 +99,7 @@ abstract final class GameRoutes {
         start: (suite) =>
             suite.startLevel.execute(StartLevelCommand(levelId: levelId)),
         stats: (snapshot) {
-          final (done, target) = switch (snapshot.variant.details) {
+          final (done, target) = switch (snapshot.variant) {
             SortStateDetailsDto(:final goalsDone, :final goalsTarget) => (
               goalsDone,
               goalsTarget,

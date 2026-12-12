@@ -22,7 +22,7 @@ final class PlayingState<
   @override
   Either<GameError, TurnStepResult<TContext>> applyMovement(
     TMove move,
-    GameRules<TCellValue, TContext, TMove> rules,
+    GameRules<TCellValue, TContext, TResult, TMove> rules,
     TContext context,
   ) => rules.applyMovement(context, move);
 

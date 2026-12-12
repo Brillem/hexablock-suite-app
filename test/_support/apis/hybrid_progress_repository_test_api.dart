@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hexablock_suite/adapters/progress/hybrid_progress_repository.dart';
-import 'package:hexablock_suite/application/ports/i_api_client.dart';
+import 'package:hexablock_suite/adapters/network/i_api_client.dart';
 import 'package:hexablock_suite/domain/game/hexa_modes.dart';
 import 'package:hexablock_suite/domain/progress/progress_entry.dart';
 

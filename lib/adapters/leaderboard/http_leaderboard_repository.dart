@@ -1,5 +1,5 @@
 import '../../application/dtos/leaderboard_dtos.dart';
-import '../../application/ports/i_api_client.dart';
+import '../network/i_api_client.dart';
 import '../../application/ports/i_leaderboard_repository.dart';
 import '../../domain/core/either.dart';
 import '../../domain/game/hexa_modes.dart';

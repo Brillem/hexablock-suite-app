@@ -13,7 +13,7 @@ import 'save_progress_use_case.dart';
 final class ListLevelsUseCase {
   ListLevelsUseCase(this._levels, this._progress);
 
-  final ILevelRepository _levels;
+  final ILevelCatalog _levels;
   final IProgressRepository _progress;
 
   Future<List<LevelEntryDto>> execute(

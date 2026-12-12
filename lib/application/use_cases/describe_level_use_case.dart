@@ -9,5 +9,5 @@ final class DescribeLevelUseCase {
 
   final ILevelRepository _levels;
 
-  Future<LevelDto<Object>> execute(LevelID levelId) => _levels.load(levelId);
+  Future<LevelDto> execute(LevelID levelId) => _levels.load(levelId);
 }

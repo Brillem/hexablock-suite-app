@@ -9,6 +9,7 @@ import '../../application/dtos/snapshot_dtos.dart';
 import '../../domain/game/game_outcome.dart';
 import '../../domain/game/hexa_modes.dart';
 import '../../domain/game/level_id.dart';
+import '../../infrastructure/game_session_binding.dart';
 import '../../l10n/app_localizations.dart';
 import '../board/cell_visual.dart';
 import '../board/hex_board.dart';
@@ -37,7 +38,7 @@ class FitScreen extends StatefulWidget {
 
 class _FitScreenState extends State<FitScreen> {
   final _cellScale = ValueNotifier<double>(0);
-  GameController? _controller;
+  GameController<FitMoveHandlers>? _controller;
   GameRecord? _record;
   int? _selectedId;
   int _rotation = 0;
@@ -75,6 +76,7 @@ class _FitScreenState extends State<FitScreen> {
         (suite) => suite.startLevel.execute(
           StartLevelCommand(levelId: widget.levelId),
         ),
+        actions: () => suite.fitActions.current,
         resumes: HexaModes.hexaFit,
         level: widget.levelId,
       )..addListener(_syncClock);
@@ -127,7 +129,7 @@ class _FitScreenState extends State<FitScreen> {
   String _pieces(GameSnapshotDto snapshot) {
     final placed = {
       for (final cell in snapshot.board.filledCells.values)
-        if (cell.details case NumericCellDetailsDto(:final value)) value,
+        if (cell case NumericCellDetailsDto(:final value)) value,
     }.length;
     return '$placed/${placed + snapshot.visiblePieces.length}';
   }
@@ -160,23 +162,29 @@ class _FitScreenState extends State<FitScreen> {
   ];
 
   Future<void> _tap(GameSnapshotDto snapshot, String key) async {
-    final placed = snapshot.board.filledCells[key]?.details;
-    final Object move;
+    final placed = snapshot.board.filledCells[key];
+    final controller = _controller!;
     if (placed is NumericCellDetailsDto) {
-      move = RemoveFitPieceDto(pieceId: placed.value);
-    } else {
-      final piece = _selected(snapshot);
-      if (piece == null) return;
-      move = PlaceFitPieceDto(
+      final error = await controller.move(
+        controller.moves.remove,
+        RemoveFitPieceDto(pieceId: placed.value),
+      );
+      if (mounted) showMoveError(context, error);
+      return;
+    }
+    final piece = _selected(snapshot);
+    if (piece == null) return;
+    final error = await controller.move(
+      controller.moves.place,
+      PlaceFitPieceDto(
         pieceId: piece.id,
         anchor: key,
         rotationSteps: _rotation,
-      );
-    }
-    final error = await _controller!.move(move);
+      ),
+    );
     if (!mounted) return;
     showMoveError(context, error);
-    if (error == null && move is PlaceFitPieceDto) {
+    if (error == null) {
       setState(() {
         _selectedId = null;
         _rotation = 0;
@@ -185,7 +193,7 @@ class _FitScreenState extends State<FitScreen> {
   }
 
   int? _pieceAt(GameSnapshotDto snapshot, String cell) {
-    final details = snapshot.board.filledCells[cell]?.details;
+    final details = snapshot.board.filledCells[cell];
     return details is NumericCellDetailsDto ? details.value : null;
   }
 
@@ -222,10 +230,12 @@ class _FitScreenState extends State<FitScreen> {
   /// A drop where the piece cannot lie is rejected before anything moves.
   Future<void> _reposition(BoardGrab grab, String target) async {
     if (target == grab.origin) return;
-    final snapshot = _controller!.snapshot;
+    final controller = _controller!;
+    final snapshot = controller.snapshot;
     final error = snapshot == null || !_fitsAt(snapshot, grab, target)
         ? AppLocalizations.of(context).invalidMove
-        : await _controller!.move(
+        : await controller.move(
+            controller.moves.move,
             MoveFitPieceDto(
               pieceId: grab.id as int,
               offset: HexLayout.subtract(target, grab.origin),

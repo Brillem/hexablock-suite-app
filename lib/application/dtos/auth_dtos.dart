@@ -6,13 +6,13 @@ final class AuthCredentialsDto {
   final String password;
 
   @override
-  bool operator ==(Object other) =>
+  bool operator ==(other) =>
       other is AuthCredentialsDto &&
       other.username == username &&
       other.password == password;
 
   @override
-  int get hashCode => Object.hash(username, password);
+  int get hashCode => (username, password).hashCode;
 }
 
 /// Active authenticated session returned by auth use cases.
@@ -30,7 +30,7 @@ final class AuthSessionDto {
   final String? userId;
 
   @override
-  bool operator ==(Object other) =>
+  bool operator ==(other) =>
       other is AuthSessionDto &&
       other.token == token &&
       other.username == username &&
@@ -38,7 +38,7 @@ final class AuthSessionDto {
       other.userId == userId;
 
   @override
-  int get hashCode => Object.hash(token, username, role, userId);
+  int get hashCode => (token, username, role, userId).hashCode;
 }
 
 /// Typed classification for authentication failures across application and UI layers.
@@ -83,11 +83,11 @@ final class AuthFailure {
   final String message;
 
   @override
-  bool operator ==(Object other) =>
+  bool operator ==(other) =>
       other is AuthFailure && other.code == code && other.message == message;
 
   @override
-  int get hashCode => Object.hash(code, message);
+  int get hashCode => (code, message).hashCode;
 
   @override
   String toString() => 'AuthFailure(code: $code, message: $message)';

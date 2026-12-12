@@ -1,5 +1,6 @@
 import '../geometry/coordinate.dart';
 import '../geometry/i_geometry.dart';
+import 'cell_value_copier.dart';
 import 'game_board.dart';
 import 'i_board.dart';
 import 'i_board_shape_spec.dart';
@@ -7,10 +8,10 @@ import 'i_board_value_source.dart';
 import 'i_builder.dart';
 
 final class BoardBuilder<TCellValue> implements IBuilder<TCellValue> {
-  BoardBuilder({required this._geometry, required this._copyCellValue});
+  BoardBuilder({required this._geometry, required this._cellValueCopier});
 
   final IGeometry _geometry;
-  final TCellValue Function(TCellValue value) _copyCellValue;
+  final CellValueCopier<TCellValue> _cellValueCopier;
   final _positions = <Coordinate>{};
   final _initialValues = <Coordinate, TCellValue>{};
   final _explicitCells = <Coordinate>{};
@@ -62,9 +63,9 @@ final class BoardBuilder<TCellValue> implements IBuilder<TCellValue> {
     final cells = <Coordinate, TCellValue?>{};
     for (final coord in _positions) {
       final value = _initialValues[coord];
-      cells[coord] = value == null ? null : _copyCellValue(value);
+      cells[coord] = value == null ? null : _cellValueCopier.copy(value);
     }
-    return GameBoard<TCellValue>(cells, copyCellValue: _copyCellValue);
+    return GameBoard<TCellValue>(cells, cellValueCopier: _cellValueCopier);
   }
 
   void _requirePosition(Coordinate coord) {

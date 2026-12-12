@@ -80,7 +80,7 @@ final class GameJournal {
   static Future<void> _bestEffort(Future<void> Function() write) async {
     try {
       await write();
-    } on Object {
+    } catch (_) {
       // The game goes on; this save is lost and the previous one may remain.
     }
   }

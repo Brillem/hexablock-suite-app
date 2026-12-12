@@ -20,7 +20,7 @@ final class GetLeaderboardCommand {
   final int offset;
 
   @override
-  bool operator ==(Object other) =>
+  bool operator ==(other) =>
       other is GetLeaderboardCommand &&
       other.mode == mode &&
       other.levelId == levelId &&
@@ -28,7 +28,7 @@ final class GetLeaderboardCommand {
       other.offset == offset;
 
   @override
-  int get hashCode => Object.hash(mode, levelId, limit, offset);
+  int get hashCode => (mode, levelId, limit, offset).hashCode;
 }
 
 /// One ranked player entry returned by `GET /leaderboard/{gameId}`.
@@ -50,7 +50,7 @@ final class LeaderboardItemDto {
   final int? bestMoves;
 
   @override
-  bool operator ==(Object other) =>
+  bool operator ==(other) =>
       other is LeaderboardItemDto &&
       other.rank == rank &&
       other.username == username &&
@@ -61,7 +61,7 @@ final class LeaderboardItemDto {
 
   @override
   int get hashCode =>
-      Object.hash(rank, username, achievedAt, bestScore, stars, bestMoves);
+      (rank, username, achievedAt, bestScore, stars, bestMoves).hashCode;
 }
 
 /// One paginated response returned by `GET /leaderboard/{gameId}`.
@@ -132,13 +132,13 @@ final class LeaderboardFailure {
   final String message;
 
   @override
-  bool operator ==(Object other) =>
+  bool operator ==(other) =>
       other is LeaderboardFailure &&
       other.code == code &&
       other.message == message;
 
   @override
-  int get hashCode => Object.hash(code, message);
+  int get hashCode => (code, message).hashCode;
 
   @override
   String toString() => 'LeaderboardFailure(code: $code, message: $message)';

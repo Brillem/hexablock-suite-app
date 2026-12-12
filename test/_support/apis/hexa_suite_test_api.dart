@@ -9,6 +9,8 @@ import 'package:hexablock_suite/application/dtos/saved_game_dtos.dart';
 import 'package:hexablock_suite/application/dtos/snapshot_dtos.dart';
 import 'package:hexablock_suite/application/ports/i_command_authorization.dart';
 import 'package:hexablock_suite/application/ports/i_saved_game_store.dart';
+
+import 'package:hexablock_suite/application/ports/i_game_actions.dart';
 import 'package:hexablock_suite/domain/core/either.dart';
 import 'package:hexablock_suite/domain/core/game_error.dart';
 import 'package:hexablock_suite/domain/game/game_outcome.dart';
@@ -58,6 +60,7 @@ final class HexaSuiteTestApi {
   );
 
   StartGameDto? _started;
+  MoveHandler<PlaceFitPieceDto>? _previousFitPlace;
   Object? _startFailure;
   Either<GameError, GameSnapshotDto>? _lastMove;
   List<GameEventDto> _lastEvents = const [];
@@ -71,7 +74,7 @@ final class HexaSuiteTestApi {
   ResumedGameDto? _resumed;
   bool _resumeAttempted = false;
   bool? _hasSavedGame;
-  LevelDto<Object>? _describedLevel;
+  LevelDto? _describedLevel;
 
   // --- GIVEN ---
 
@@ -94,6 +97,23 @@ final class HexaSuiteTestApi {
 
   Future<HexaSuiteTestApi> givenTheFitTwoDominoLevelInProgress() =>
       whenLevelStarts(HexaModes.hexaFit, LevelFileMother.fitTwoDominoLevelId);
+
+  Future<HexaSuiteTestApi> givenTheFitDominoWithItsPlaceHandler() async {
+    await givenTheFitDominoLevelInProgress();
+    _previousFitPlace = _suite.fitActions.moves.place;
+    return this;
+  }
+
+  Future<HexaSuiteTestApi> givenTheFitLevelWasRestarted() async {
+    await givenTheFitTwoDominoLevelInProgress();
+    _previousFitPlace = _suite.fitActions.moves.place;
+    return givenTheFitTwoDominoLevelInProgress();
+  }
+
+  Future<HexaSuiteTestApi> whenThePreviousFitHandlerPlacesAPiece() => _move(
+    _previousFitPlace!,
+    const PlaceFitPieceDto(pieceId: 1, anchor: '0,0', rotationSteps: 0),
+  );
 
   int get firstTrayPieceSize =>
       _currentSnapshot.visiblePieces.first.components.length;
@@ -230,14 +250,33 @@ final class HexaSuiteTestApi {
   }
 
   Future<HexaSuiteTestApi> whenFreePlayStarts(HexaModes mode) =>
-      _start(StartRunCommand<Object>(mode: mode, options: _optionsFor(mode)));
+      _start(_optionsFor(mode));
 
-  Future<HexaSuiteTestApi> whenFreePlayStartsWithOptionsOf(
-    HexaModes mode,
-    HexaModes optionsMode,
-  ) => _start(
-    StartRunCommand<Object>(mode: mode, options: _optionsFor(optionsMode)),
-  );
+  Future<void> whenALevelIsOpenedInTheOtherLauncher(HexaModes mode) async {
+    try {
+      if (mode == HexaModes.hexaSort) {
+        await _suite
+            .fitGame(
+              const LevelID(
+                HexaModes.hexaSort,
+                LevelFileMother.sortStarterLevelId,
+              ),
+            )
+            .start();
+      } else {
+        await _suite
+            .sortGame(
+              const LevelID(
+                HexaModes.hexaFit,
+                LevelFileMother.fitDominoLevelId,
+              ),
+            )
+            .start();
+      }
+    } catch (error) {
+      _startFailure = error;
+    }
+  }
 
   Future<HexaSuiteTestApi> whenLevelStarts(HexaModes mode, int id) async {
     _forgetThePreviousGame();
@@ -253,15 +292,21 @@ final class HexaSuiteTestApi {
 
   Future<HexaSuiteTestApi> whenTheFirstTrayPieceIsPlacedAt(String cell) async {
     final piece = _currentSnapshot.visiblePieces.first;
-    return _move(PlacePieceDto(pieceId: piece.id, anchor: cell));
+    final handler = _started!.mode == HexaModes.hexaSort
+        ? _suite.sortActions.moves
+        : _suite.linesActions.moves;
+    return _move(handler, PlacePieceDto(pieceId: piece.id, anchor: cell));
   }
 
-  Future<HexaSuiteTestApi> whenAMoveIsSentWithoutAGame() =>
-      _move(const PlacePieceDto(pieceId: 1, anchor: '0,0'));
+  Future<HexaSuiteTestApi> whenAMoveIsSentWithoutAGame() => _move(
+    _suite.mergeActions.moves,
+    const SlideTileDto(origin: '0,0', direction: '1,0'),
+  );
 
   Future<HexaSuiteTestApi> whenTheDominoIsPlacedAfterSeconds(int seconds) {
     _clock.seconds = seconds;
     return _move(
+      _suite.fitActions.moves.place,
       const PlaceFitPieceDto(pieceId: 1, anchor: '0,0', rotationSteps: 0),
     );
   }
@@ -278,7 +323,10 @@ final class HexaSuiteTestApi {
       '0,-1',
       '1,-1',
     ]) {
-      await _move(SlideTileDto(origin: origin, direction: direction));
+      await _move(
+        _suite.mergeActions.moves,
+        SlideTileDto(origin: origin, direction: direction),
+      );
       if (_lastMove!.isRight) return this;
     }
     fail('No slide changed the board from $origin');
@@ -286,7 +334,7 @@ final class HexaSuiteTestApi {
 
   Future<HexaSuiteTestApi> whenThePlayerUndoes() async {
     try {
-      _lastMove = await _suite.undoMove.execute(const UndoMoveCommand());
+      _lastMove = await _boundActions.undo.execute(const UndoMoveCommand());
     } catch (error) {
       _undoFailure = error;
     }
@@ -294,18 +342,22 @@ final class HexaSuiteTestApi {
   }
 
   Future<HexaSuiteTestApi> whenTheFirstDominoIsPlacedAtTheStart() => _move(
+    _suite.fitActions.moves.place,
     const PlaceFitPieceDto(pieceId: 1, anchor: '0,0', rotationSteps: 0),
   );
 
   Future<HexaSuiteTestApi> whenTheSecondDominoIsPlacedAtTheEnd() => _move(
+    _suite.fitActions.moves.place,
     const PlaceFitPieceDto(pieceId: 2, anchor: '2,0', rotationSteps: 0),
   );
 
-  Future<HexaSuiteTestApi> whenThePlacedDominoIsMovedBy(String offset) =>
-      _move(MoveFitPieceDto(pieceId: 1, offset: offset));
+  Future<HexaSuiteTestApi> whenThePlacedDominoIsMovedBy(String offset) => _move(
+    _suite.fitActions.moves.move,
+    MoveFitPieceDto(pieceId: 1, offset: offset),
+  );
 
   Future<HexaSuiteTestApi> whenThePlayerRedoes() async {
-    _lastMove = await _suite.redoMove.execute(const RedoMoveCommand());
+    _lastMove = await _boundActions.redo.execute(const RedoMoveCommand());
     return this;
   }
 
@@ -346,7 +398,7 @@ final class HexaSuiteTestApi {
   void thenThereIsASavedGame() => expect(_hasSavedGame, isTrue);
 
   void thenTheDescribedLevelHasPieces(int pieces) {
-    final details = _describedLevel!.details as FitLevelDetailsDto;
+    final details = _describedLevel! as FitLevelDto;
     expect(details.pieces, hasLength(pieces));
   }
 
@@ -362,12 +414,12 @@ final class HexaSuiteTestApi {
   }
 
   void thenSortStacksHoldAtMost(int chips) {
-    final details = _started!.snapshot.variant.details as SortStateDetailsDto;
+    final details = _started!.snapshot.variant as SortStateDetailsDto;
     expect(details.stackCapacity, chips);
   }
 
   void thenATileSpawnsEvery(int moves) {
-    final details = _started!.snapshot.variant.details as MergeStateDetailsDto;
+    final details = _started!.snapshot.variant as MergeStateDetailsDto;
     expect(details.spawnEvery, moves);
   }
 
@@ -385,6 +437,16 @@ final class HexaSuiteTestApi {
     expect(_startFailure, isNotNull);
   }
 
+  Future<void>
+  thenTheWrongInputIsRejectedAndTheOriginalFitHandlerStillWorks() async {
+    expect(_startFailure, isA<ArgumentError>());
+    await whenThePreviousFitHandlerPlacesAPiece();
+    expect(
+      _lastMove!.fold((_) => null, (snapshot) => snapshot.outcome),
+      GameOutcome.victory,
+    );
+  }
+
   void thenTheLevelStartsAs(HexaModes mode, int id) {
     expect(_started!.mode, mode);
     expect(_started!.levelId, LevelID(mode, id));
@@ -392,14 +454,14 @@ final class HexaSuiteTestApi {
 
   void thenCellHoldsAStackOf(String cell, List<String> colors) {
     final value = _started!.snapshot.board.filledCells[cell]!;
-    expect(value.kind, CellValueKind.stack);
-    expect((value.details as StackCellDetailsDto).colors, colors);
+    expect(value, isA<StackCellDetailsDto>());
+    expect((value as StackCellDetailsDto).colors, colors);
   }
 
   void thenAfterTheMoveCellHoldsAStackOf(String cell, List<String> colors) {
     final value = _snapshot(_lastMove!).board.filledCells[cell];
-    expect(value?.kind, CellValueKind.stack, reason: 'cell $cell is empty');
-    expect((value!.details as StackCellDetailsDto).colors, colors);
+    expect(value, isA<StackCellDetailsDto>(), reason: 'cell $cell is empty');
+    expect((value as StackCellDetailsDto).colors, colors);
   }
 
   /// Checks the move reported, in order, one transfer then one completion.
@@ -445,7 +507,7 @@ final class HexaSuiteTestApi {
     final slide = slides.single;
     final before = _snapshotBeforeMove!.board.filledCells[_slideOrigin]!;
     expect(slide.from, _slideOrigin);
-    expect(slide.value, (before.details as NumericCellDetailsDto).value);
+    expect(slide.value, (before as NumericCellDetailsDto).value);
     expect(slide.to, isNot(_slideOrigin));
     expect(_snapshot(_lastMove!).board.filledCells[slide.to], isNotNull);
   }
@@ -462,8 +524,7 @@ final class HexaSuiteTestApi {
     final snapshot = _snapshot(_lastMove!);
     final covered = {
       for (final entry in snapshot.board.filledCells.entries)
-        if ((entry.value.details as NumericCellDetailsDto).value == pieceId)
-          entry.key,
+        if ((entry.value as NumericCellDetailsDto).value == pieceId) entry.key,
     };
     expect(covered, cells);
     expect(snapshot.board.filledCells, hasLength(cells.length));
@@ -544,7 +605,7 @@ final class HexaSuiteTestApi {
       _snapshotBeforeMove ??
       _started!.snapshot;
 
-  Future<HexaSuiteTestApi> _start(StartRunCommand<Object> command) async {
+  Future<HexaSuiteTestApi> _start(StartRunCommand command) async {
     _forgetThePreviousGame();
     try {
       _started = await _suite.startRun.execute(command);
@@ -554,11 +615,16 @@ final class HexaSuiteTestApi {
     return this;
   }
 
-  Future<HexaSuiteTestApi> _move(Object details) async {
+  BoundGameActions<Object?> get _boundActions => switch (_started!.mode) {
+    HexaModes.hexaFit => _suite.fitActions.current!,
+    HexaModes.hexaSort => _suite.sortActions.current!,
+    HexaModes.hexaLine => _suite.linesActions.current!,
+    HexaModes.hexaMerge => _suite.mergeActions.current!,
+  };
+
+  Future<HexaSuiteTestApi> _move<T>(MoveHandler<T> handler, T details) async {
     _snapshotBeforeMove = _currentSnapshotOrNull;
-    final result = await _suite.applyMove.execute(
-      ApplyMoveCommand<Object>(details: details),
-    );
+    final result = await handler.execute(ApplyMoveCommand<T>(details: details));
     _lastMove = result.map((turn) => turn.snapshot);
     _lastEvents = result.fold((_) => const [], (turn) => turn.events);
     return this;
@@ -583,11 +649,10 @@ final class HexaSuiteTestApi {
 
   /// Everything the player sees of a snapshot, as one comparable string.
   static String _fingerprint(GameSnapshotDto snapshot) {
-    String cell(CellValueDto<Object> value) => switch (value.details) {
+    String cell(CellValueDto value) => switch (value) {
       final NumericCellDetailsDto d => '${d.value}',
       final ColorCellDetailsDto d => d.name,
       final StackCellDetailsDto d => d.colors.join('/'),
-      final other => '$other',
     };
     final cells = snapshot.board.filledCells.entries.toList()
       ..sort((a, b) => a.key.compareTo(b.key));
@@ -604,7 +669,7 @@ final class HexaSuiteTestApi {
     ].join('|');
   }
 
-  static Object _optionsFor(HexaModes mode) => switch (mode) {
+  static StartRunCommand _optionsFor(HexaModes mode) => switch (mode) {
     HexaModes.hexaMerge => const MergeOptionsDto(seed: 11, targetValue: 2048),
     _ => const LinesOptionsDto(seed: 42),
   };

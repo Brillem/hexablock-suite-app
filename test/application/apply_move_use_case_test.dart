@@ -29,6 +29,17 @@ void main() {
       api.thenTheMergeBoardHoldsTilesAfterMoves(3, 2);
     });
 
+    test('should_reject_the_previous_handler_when_fit_restarts', () async {
+      // Given
+      final api = await HexaSuiteTestApi().givenTheFitLevelWasRestarted();
+
+      // When
+      await api.whenThePreviousFitHandlerPlacesAPiece();
+
+      // Then
+      api.thenTheMoveIsRejectedWith('No game in progress');
+    });
+
     test('should_reject_the_move_when_no_game_is_in_progress', () async {
       // Given / When
       final api = await HexaSuiteTestApi().whenAMoveIsSentWithoutAGame();

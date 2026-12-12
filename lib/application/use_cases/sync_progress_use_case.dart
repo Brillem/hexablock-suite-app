@@ -1,5 +1,5 @@
 import '../dtos/sync_progress_dtos.dart';
-import '../ports/i_api_client.dart';
+import '../ports/remote_gateway_exception.dart';
 import '../ports/i_local_progress_store.dart';
 import '../ports/i_progress_remote_gateway.dart';
 import '../ports/i_token_storage.dart';
@@ -78,7 +78,7 @@ final class SyncProgressUseCase {
         pushedCount: pushedCount,
         pulledCount: pulledCount,
       );
-    } on ApiException catch (exception) {
+    } on RemoteGatewayException catch (exception) {
       return SyncProgressResultDto(
         pushedCount: pushedCount,
         pulledCount: pulledCount,

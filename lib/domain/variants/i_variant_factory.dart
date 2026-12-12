@@ -17,7 +17,7 @@ abstract interface class IVariantFactory<
 
   TContext createInitialState(IBoard<TCellValue> board, TConfig config);
 
-  GameRules<TCellValue, TContext, TMove> createRules(TConfig config);
+  GameRules<TCellValue, TContext, TResult, TMove> createRules(TConfig config);
 
   PieceSource<TCellValue>? createPieceSource(TConfig config);
 

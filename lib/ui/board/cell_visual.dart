@@ -68,22 +68,19 @@ abstract final class CellPalette {
   }
 
   /// The visual of a cell value. [numbersArePieces] colors numbers as Fit IDs.
-  static CellVisual of(
-    CellValueDto<Object> value, {
-    bool numbersArePieces = false,
-  }) => switch (value.details) {
-    NumericCellDetailsDto(:final value) when numbersArePieces => CellVisual(
-      fill: piece(value),
-    ),
-    NumericCellDetailsDto(:final value) => CellVisual(
-      fill: merge(value),
-      label: '$value',
-    ),
-    ColorCellDetailsDto(:final name) => CellVisual(fill: named(name)),
-    StackCellDetailsDto(:final colors) => CellVisual(
-      fill: colors.isEmpty ? Colors.grey : named(colors.last),
-      stack: [for (final c in colors) named(c)],
-    ),
-    _ => const CellVisual(fill: Colors.grey),
-  };
+  static CellVisual of(CellValueDto value, {bool numbersArePieces = false}) =>
+      switch (value) {
+        NumericCellDetailsDto(:final value) when numbersArePieces => CellVisual(
+          fill: piece(value),
+        ),
+        NumericCellDetailsDto(:final value) => CellVisual(
+          fill: merge(value),
+          label: '$value',
+        ),
+        ColorCellDetailsDto(:final name) => CellVisual(fill: named(name)),
+        StackCellDetailsDto(:final colors) => CellVisual(
+          fill: colors.isEmpty ? Colors.grey : named(colors.last),
+          stack: [for (final c in colors) named(c)],
+        ),
+      };
 }

@@ -1,3 +1,4 @@
+import 'command_dtos.dart';
 import '../../domain/game/hexa_modes.dart';
 import '../../domain/game/level_id.dart';
 import 'snapshot_dtos.dart';
@@ -11,7 +12,7 @@ sealed class SavedGameStart {
 final class SavedRunStart extends SavedGameStart {
   const SavedRunStart({required this.options});
 
-  final Object options;
+  final StartRunCommand options;
 }
 
 /// A designed level (Fit and Sort).
@@ -30,7 +31,7 @@ sealed class SavedGameStep {
 final class AppliedMoveStep extends SavedGameStep {
   const AppliedMoveStep({required this.details});
 
-  final Object details;
+  final MoveDetailsDto details;
 }
 
 final class UndoneStep extends SavedGameStep {
@@ -59,9 +60,14 @@ final class SavedGameDto {
 
 /// A game restored from its save, ready to continue.
 final class ResumedGameDto {
-  const ResumedGameDto({required this.game, required this.elapsedSeconds});
+  const ResumedGameDto({
+    required this.game,
+    required this.initialSnapshot,
+    required this.elapsedSeconds,
+  });
 
   final StartGameDto game;
+  final GameSnapshotDto initialSnapshot;
 
   /// The seconds the attempt clock continues from (used by Fit).
   final int elapsedSeconds;

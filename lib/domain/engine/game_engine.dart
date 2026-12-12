@@ -30,7 +30,7 @@ final class GameEngine<
     _state = _resolutionTransitions[GameOutcome.playing]!;
   }
 
-  final GameRules<TCellValue, TContext, TMove> _rules;
+  final GameRules<TCellValue, TContext, TResult, TMove> _rules;
   final History<TContext>? _history;
   TContext _currentContext;
   late StateEngine<TCellValue, TContext, TResult, TMove> _state;

@@ -7,6 +7,8 @@ abstract final class LevelGameIds {
     HexaModes.hexaSort: 'sort',
   };
 
+  static Iterable<String> get values => _gameIds.values;
+
   static String of(HexaModes mode) =>
       _gameIds[mode] ??
       (throw ArgumentError.value(mode, 'mode', 'Not a level-based mode'));

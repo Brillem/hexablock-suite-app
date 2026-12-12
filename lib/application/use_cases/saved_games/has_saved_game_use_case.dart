@@ -12,7 +12,7 @@ final class HasSavedGameUseCase {
   Future<bool> execute(HexaModes mode) async {
     try {
       return await _store.load(mode) != null;
-    } on Object {
+    } catch (_) {
       return false;
     }
   }

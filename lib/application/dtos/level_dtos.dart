@@ -1,21 +1,26 @@
+import '../../domain/game/hexa_modes.dart';
 import '../../domain/game/level_id.dart';
 import 'board_dtos.dart';
+import 'command_dtos.dart';
 
 /// A level definition with its variant details.
-final class LevelDto<TLevelDetails> {
-  const LevelDto({
-    required this.levelId,
-    required this.initialBoard,
-    required this.details,
-  });
-
+sealed class LevelDto implements StartGameInput {
+  LevelDto({required this.levelId, required this.initialBoard}) {
+    if (levelId.mode != mode) {
+      throw ArgumentError.value(levelId, 'levelId', 'Expected ${mode.name}');
+    }
+  }
   final LevelID levelId;
   final BoardDto initialBoard;
-  final TLevelDetails details;
 }
 
-final class FitLevelDetailsDto {
-  FitLevelDetailsDto({
+final class FitLevelDto extends LevelDto {
+  @override
+  HexaModes get mode => HexaModes.hexaFit;
+
+  FitLevelDto({
+    required super.levelId,
+    required super.initialBoard,
     required Iterable<PieceDto> pieces,
     required Iterable<int> maxMoves,
     required Iterable<int> maxTimeSeconds,
@@ -28,8 +33,13 @@ final class FitLevelDetailsDto {
   final List<int> maxTimeSeconds;
 }
 
-final class SortLevelDetailsDto {
-  SortLevelDetailsDto({
+final class SortLevelDto extends LevelDto {
+  @override
+  HexaModes get mode => HexaModes.hexaSort;
+
+  SortLevelDto({
+    required super.levelId,
+    required super.initialBoard,
     required this.goalsTarget,
     required this.seed,
     required Iterable<String> colors,

@@ -22,11 +22,11 @@ final class LevelID {
   HexaModes getMode() => mode;
 
   @override
-  bool operator ==(Object other) =>
+  bool operator ==(other) =>
       other is LevelID && other.mode == mode && other.id == id;
 
   @override
-  int get hashCode => Object.hash(mode, id);
+  int get hashCode => (mode, id).hashCode;
 
   @override
   String toString() => key;

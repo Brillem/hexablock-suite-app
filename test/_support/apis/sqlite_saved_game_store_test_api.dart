@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -64,6 +65,21 @@ final class SqliteSavedGameStoreTestApi {
   }
 
   // --- WHEN ---
+
+  Future<void> givenJournalsWrittenByTheTeamVersion() async {
+    final payloads = jsonDecode(
+      await File('test/adapters/saved_games/journals_760cb49.json')
+          .readAsString(),
+    ) as List;
+    final db = await _localDatabase.database;
+    for (final payload in payloads.cast<Map<String, Object?>>()) {
+      await db.insert(LocalDatabase.savedGamesTable, {
+        'mode': payload['mode'],
+        'payload_json': jsonEncode(payload),
+        'updated_at': '2026-12-10T12:00:00Z',
+      });
+    }
+  }
 
   Future<SqliteSavedGameStoreTestApi> whenAGameIsSaved(
     SavedGameDto game,

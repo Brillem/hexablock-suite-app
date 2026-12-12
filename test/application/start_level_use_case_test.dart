@@ -47,6 +47,24 @@ void main() {
       },
     );
 
+    for (final mode in [HexaModes.hexaSort, HexaModes.hexaFit]) {
+      test(
+        'should_preserve_the_active_game_when_${mode.name}_opens_in_the_other_launcher',
+        () async {
+          // Given
+          final api = await HexaSuiteTestApi()
+              .givenTheFitDominoWithItsPlaceHandler();
+
+          // When
+          await api.whenALevelIsOpenedInTheOtherLauncher(mode);
+
+          // Then
+          await api
+              .thenTheWrongInputIsRejectedAndTheOriginalFitHandlerStillWorks();
+        },
+      );
+    }
+
     test('should_reject_the_start_when_the_mode_is_free_play', () async {
       // Given / When
       final api = await HexaSuiteTestApi().whenLevelStarts(

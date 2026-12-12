@@ -6,6 +6,7 @@ import '../../application/dtos/saved_game_dtos.dart';
 import '../../application/dtos/snapshot_dtos.dart';
 import '../../domain/core/either.dart';
 import '../../domain/core/game_error.dart';
+import '../../application/ports/i_game_actions.dart';
 import '../../domain/game/hexa_modes.dart';
 import '../../domain/game/level_id.dart';
 import '../../infrastructure/hexa_suite_composition.dart';
@@ -15,9 +16,17 @@ import '../../infrastructure/hexa_suite_composition.dart';
 /// With [resumes], the first start continues the game left in progress in
 /// that mode (for a level mode, only when it is the same [level]); restarts
 /// always begin a new game.
-class GameController extends ChangeNotifier {
-  GameController(this._suite, this._start, {this.resumes, this.level});
-
+class GameController<TActions> extends ChangeNotifier {
+  GameController(
+    this._suite,
+    this._start, {
+    required BoundGameActions<TActions>? Function() actions,
+    this.resumes,
+    this.level,
+  }) : _currentActions = actions;
+  final BoundGameActions<TActions>? Function() _currentActions;
+  BoundGameActions<TActions>? _actions;
+  TActions get moves => _actions!.moves;
   final HexaSuiteComposition _suite;
   final Future<StartGameDto> Function(HexaSuiteComposition suite) _start;
 
@@ -47,6 +56,7 @@ class GameController extends ChangeNotifier {
 
   /// Starts the game, continuing a saved one unless [fresh].
   Future<void> start({bool fresh = false}) async {
+    _actions = null;
     _snapshot = null;
     _lastEvents = const [];
     _loadError = null;
@@ -55,7 +65,19 @@ class GameController extends ChangeNotifier {
     try {
       final resumed = fresh ? null : await _resume();
       _resumedSeconds = resumed?.elapsedSeconds;
-      _snapshot = (resumed?.game ?? await _start(_suite)).snapshot;
+      final game = resumed?.game ?? await _start(_suite);
+      final actions = _currentActions();
+      if (actions == null ||
+          !identical(
+            actions.initialSnapshot,
+            resumed?.initialSnapshot ?? game.snapshot,
+          )) {
+        throw StateError(
+          'The game was replaced before its controls were attached',
+        );
+      }
+      _actions = actions;
+      _snapshot = game.snapshot;
     } catch (error) {
       _loadError = error;
     }
@@ -72,10 +94,8 @@ class GameController extends ChangeNotifier {
   }
 
   /// Applies a move. Returns the error message of a rejected move.
-  Future<String?> move(Object details) => _run(() async {
-    final result = await _suite.applyMove.execute(
-      ApplyMoveCommand<Object>(details: details),
-    );
+  Future<String?> move<T>(MoveHandler<T> handler, T details) => _run(() async {
+    final result = await handler.execute(ApplyMoveCommand<T>(details: details));
     return result.map((turn) {
       _lastEvents = turn.events;
       return turn.snapshot;
@@ -91,11 +111,11 @@ class GameController extends ChangeNotifier {
 
   /// Undoes the last move. Returns the error message of a rejection.
   Future<String?> undo() =>
-      _run(() => _suite.undoMove.execute(const UndoMoveCommand()));
+      _run(() => _actions!.undo.execute(const UndoMoveCommand()));
 
   /// Redoes the move undone last. Returns the error message of a rejection.
   Future<String?> redo() =>
-      _run(() => _suite.redoMove.execute(const RedoMoveCommand()));
+      _run(() => _actions!.redo.execute(const RedoMoveCommand()));
 
   Future<String?> _run(
     Future<Either<GameError, GameSnapshotDto>> Function() action,

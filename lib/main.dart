@@ -3,8 +3,7 @@ import 'package:flutter/material.dart';
 import 'adapters/auth/http_auth_repository.dart';
 import 'adapters/leaderboard/http_leaderboard_repository.dart';
 import 'adapters/levels/http_level_remote_gateway.dart';
-import 'adapters/levels/json_level_repository.dart';
-import 'adapters/levels/offline_first_level_repository.dart';
+import 'adapters/levels/offline_first_level_file_source.dart';
 import 'adapters/levels/sqlite_level_cache.dart';
 import 'adapters/progress/http_progress_remote_gateway.dart';
 import 'adapters/progress/hybrid_progress_repository.dart';
@@ -57,8 +56,8 @@ void main() {
   const assetLevelSource = AssetLevelFileSource();
   final localLevelCache = SqliteLevelCache(localDatabase: localDatabase);
   final remoteLevelGateway = HttpLevelRemoteGateway(apiClient: apiClient);
-  final levelRepository = OfflineFirstLevelRepository(
-    fallback: JsonLevelRepository(assetLevelSource),
+  final levelFiles = OfflineFirstLevelFileSource(
+    fallback: assetLevelSource,
     cache: localLevelCache,
   );
   final syncLevels = SyncLevelsUseCase(
@@ -71,8 +70,7 @@ void main() {
       AuthenticatedCommandAuthorization<GetLeaderboardCommand>(authRepository);
 
   final suite = HexaSuiteComposition(
-    levelFiles: assetLevelSource,
-    levelRepository: levelRepository,
+    levelFiles: levelFiles,
     progress: progressRepository,
     auth: authRepository,
     tutorials: SqliteTutorialStore(localDatabase: localDatabase),

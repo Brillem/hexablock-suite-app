@@ -1,4 +1,5 @@
 import '../../board/board_builder.dart';
+import '../../board/cell_value_copier.dart';
 import '../../board/i_board.dart';
 import '../../board/radius_board_shape.dart';
 import '../../engine/history.dart';
@@ -43,7 +44,7 @@ final class MergeFactory
   @override
   IBoard<int> createBoard(MergeConfig config) => BoardBuilder<int>(
     geometry: geometry,
-    copyCellValue: (value) => value,
+    cellValueCopier: const ImmutableCellValueCopier<int>(),
   ).withShape(const RadiusBoardShape(HexCoord(0, 0), boardRadius)).build();
 
   @override
@@ -56,12 +57,13 @@ final class MergeFactory
   }
 
   @override
-  GameRules<int, MergeContext, SlideTile> createRules(MergeConfig config) =>
-      GameRules(
-        movement: MergeSlideMovement(geometry),
-        resolutionModel: _resolutionFor(config),
-        scorePolicy: const MergeScorePolicy(),
-      );
+  GameRules<int, MergeContext, ScoreResult, SlideTile> createRules(
+    MergeConfig config,
+  ) => GameRules(
+    movement: MergeSlideMovement(geometry),
+    resolutionModel: _resolutionFor(config),
+    scorePolicy: const MergeScorePolicy(),
+  );
 
   @override
   PieceSource<int> createPieceSource(MergeConfig config) =>

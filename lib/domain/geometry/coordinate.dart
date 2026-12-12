@@ -8,11 +8,11 @@ abstract class Coordinate {
   bool equalPosition(Coordinate coord) => this == coord;
 
   @override
-  bool operator ==(Object other) =>
+  bool operator ==(other) =>
       other is Coordinate &&
       runtimeType == other.runtimeType &&
       _key == other._key;
 
   @override
-  int get hashCode => Object.hash(runtimeType, _key);
+  int get hashCode => (runtimeType, _key).hashCode;
 }

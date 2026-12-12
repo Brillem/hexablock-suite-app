@@ -1,3 +1,5 @@
+import '../../application/ports/i_game_actions.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../application/dtos/board_dtos.dart';
@@ -117,7 +119,7 @@ class _TrayGameScreenState extends State<TrayGameScreen>
   final _animating = ValueNotifier<bool>(false);
   late final _flight = AnimationController(vsync: this, duration: chipFlight)
     ..addListener(_onFlight);
-  GameController? _controller;
+  GameController<MoveHandler<PlacePieceDto>>? _controller;
   int? _selectedId;
   String? _hover;
   final _boardKey = GlobalKey();
@@ -143,6 +145,9 @@ class _TrayGameScreenState extends State<TrayGameScreen>
         GameController(
             suite,
             widget.start,
+            actions: () => widget.inLevel
+                ? suite.sortActions.current
+                : suite.linesActions.current,
             resumes: widget.resumes,
             level: widget.level,
           )
@@ -180,15 +185,14 @@ class _TrayGameScreenState extends State<TrayGameScreen>
 
   /// The most chips a board stack holds (Sort), or 0 (Lines). See
   /// [HexBoard.stackRoom].
-  static int _stackRoom(GameSnapshotDto snapshot) =>
-      switch (snapshot.variant.details) {
-        SortStateDetailsDto(:final stackCapacity) => stackCapacity,
-        _ => 0,
-      };
+  static int _stackRoom(GameSnapshotDto snapshot) => switch (snapshot.variant) {
+    SortStateDetailsDto(:final stackCapacity) => stackCapacity,
+    _ => 0,
+  };
 
   static Map<String, List<String>> _stacksOf(GameSnapshotDto snapshot) => {
     for (final entry in snapshot.board.filledCells.entries)
-      if (entry.value.details case StackCellDetailsDto(:final colors))
+      if (entry.value case StackCellDetailsDto(:final colors))
         entry.key: [...colors],
   };
 
@@ -203,7 +207,7 @@ class _TrayGameScreenState extends State<TrayGameScreen>
     if (!events.any((e) => e is StackTransferredDto)) return;
     final playback = ++_playback;
     final stacks = _stacksOf(before);
-    if (piece.value.details case StackCellDetailsDto(:final colors)) {
+    if (piece.value case StackCellDetailsDto(:final colors)) {
       for (final component in piece.components) {
         stacks[HexLayout.add(anchor, component)] = [...colors];
       }
@@ -267,7 +271,9 @@ class _TrayGameScreenState extends State<TrayGameScreen>
     if (_animating.value) return;
     final piece = _selected(snapshot);
     if (piece == null) return;
-    final error = await _controller!.move(
+    final controller = _controller!;
+    final error = await controller.move(
+      controller.moves,
       PlacePieceDto(pieceId: piece.id, anchor: anchor),
     );
     if (!mounted) return;
@@ -301,7 +307,7 @@ class _TrayGameScreenState extends State<TrayGameScreen>
     if (lines == 0 && stacks == 0) return;
     final l10n = AppLocalizations.of(context);
     final points = '+${(after?.score ?? scoreBefore) - scoreBefore}';
-    final streak = switch (after?.variant.details) {
+    final streak = switch (after?.variant) {
       LinesStateDetailsDto(:final streak) => streak,
       _ => 1,
     };
@@ -471,9 +477,8 @@ class _TrayGameScreenState extends State<TrayGameScreen>
   }
 
   /// A Sort stack's colors, bottom to top; empty for any other cell.
-  static List<String> _colors(CellValueDto<Object> value) =>
-      switch (value.details) {
-        StackCellDetailsDto(:final colors) => colors,
-        _ => const [],
-      };
+  static List<String> _colors(CellValueDto value) => switch (value) {
+    StackCellDetailsDto(:final colors) => colors,
+    _ => const [],
+  };
 }

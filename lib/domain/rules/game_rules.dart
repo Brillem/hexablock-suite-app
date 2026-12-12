@@ -13,7 +13,8 @@ import 'movement.dart';
 /// The rules keep no state: every call receives the context to work on.
 final class GameRules<
   TCellValue,
-  TContext extends GameContext<TCellValue, Object?, TContext>,
+  TContext extends GameContext<TCellValue, TResult, TContext>,
+  TResult,
   TMove
 > {
   GameRules({

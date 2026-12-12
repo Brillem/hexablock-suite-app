@@ -5,8 +5,7 @@ final class GameError {
   final String message;
 
   @override
-  bool operator ==(Object other) =>
-      other is GameError && other.message == message;
+  bool operator ==(other) => other is GameError && other.message == message;
 
   @override
   int get hashCode => message.hashCode;

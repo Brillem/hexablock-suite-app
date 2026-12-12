@@ -51,10 +51,9 @@ class _LevelPanelState extends State<LevelPanel> {
     }
     // Read without starting the level, so a saved game stays resumable.
     final level = await suite.describeLevel.execute(levelId);
-    final size = switch (level.details) {
-      SortLevelDetailsDto(:final goalsTarget) => goalsTarget,
-      FitLevelDetailsDto(:final pieces) => pieces.length,
-      _ => 0,
+    final size = switch (level) {
+      SortLevelDto(:final goalsTarget) => goalsTarget,
+      FitLevelDto(:final pieces) => pieces.length,
     };
     return (size: size, fewestMoves: fewestMoves);
   }

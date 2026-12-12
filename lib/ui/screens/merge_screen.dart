@@ -6,6 +6,7 @@ import '../../application/dtos/cell_dtos.dart';
 import '../../application/dtos/command_dtos.dart';
 import '../../application/dtos/event_dtos.dart';
 import '../../application/dtos/snapshot_dtos.dart';
+import '../../application/ports/i_game_actions.dart';
 import '../../domain/game/hexa_modes.dart';
 import '../../l10n/app_localizations.dart';
 import '../board/cell_visual.dart';
@@ -41,12 +42,12 @@ class _MergeScreenState extends State<MergeScreen>
 
   late final _motion = AnimationController(vsync: this)
     ..addListener(() => setState(() {}));
-  GameController? _controller;
+  GameController<MoveHandler<SlideTileDto>>? _controller;
   final _boardKey = GlobalKey();
   GameRecord? _record;
 
   /// The board shown while a tile slides; null shows the snapshot.
-  Map<String, CellValueDto<Object>>? _shown;
+  Map<String, CellValueDto>? _shown;
   TileSlidDto? _slide;
   bool _merged = false;
 
@@ -71,14 +72,12 @@ class _MergeScreenState extends State<MergeScreen>
     _controller ??= GameController(
       suite,
       (suite) => suite.startRun.execute(
-        StartRunCommand<Object>(
-          mode: HexaModes.hexaMerge,
-          options: MergeOptionsDto(
-            seed: math.Random().nextInt(1 << 31),
-            targetValue: widget.targetValue,
-          ),
+        MergeOptionsDto(
+          seed: math.Random().nextInt(1 << 31),
+          targetValue: widget.targetValue,
         ),
       ),
+      actions: () => suite.mergeActions.current,
       resumes: HexaModes.hexaMerge,
     )..start();
   }
@@ -102,7 +101,9 @@ class _MergeScreenState extends State<MergeScreen>
     _moving = true;
     final String? error;
     try {
-      error = await _controller!.move(
+      final controller = _controller!;
+      error = await controller.move(
+        controller.moves,
         SlideTileDto(origin: origin, direction: direction),
       );
     } finally {
@@ -184,7 +185,7 @@ class _MergeScreenState extends State<MergeScreen>
   static int _bestTile(GameSnapshotDto snapshot) {
     var best = 0;
     for (final cell in snapshot.board.filledCells.values) {
-      if (cell.details case NumericCellDetailsDto(:final value)) {
+      if (cell case NumericCellDetailsDto(:final value)) {
         if (value > best) best = value;
       }
     }
@@ -194,7 +195,7 @@ class _MergeScreenState extends State<MergeScreen>
   /// Moves left until the next tile spawns: one spawns after every
   /// [MergeStateDetailsDto.spawnEvery] moves.
   static int _movesToSpawn(GameSnapshotDto snapshot) {
-    final every = switch (snapshot.variant.details) {
+    final every = switch (snapshot.variant) {
       MergeStateDetailsDto(:final spawnEvery) => spawnEvery,
       _ => 1,
     };
@@ -224,9 +225,7 @@ class _MergeScreenState extends State<MergeScreen>
             positions: snapshot.board.positions,
             values: {
               for (final entry in snapshot.board.filledCells.entries)
-                if (entry.value.details case NumericCellDetailsDto(
-                  :final value,
-                ))
+                if (entry.value case NumericCellDetailsDto(:final value))
                   entry.key: value,
             },
           );

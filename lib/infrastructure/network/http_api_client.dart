@@ -4,7 +4,7 @@ import 'dart:io';
 
 import 'package:http/http.dart' as http;
 
-import '../../application/ports/i_api_client.dart';
+import '../../adapters/network/i_api_client.dart';
 import '../../application/ports/i_token_storage.dart';
 import 'api_config.dart';
 

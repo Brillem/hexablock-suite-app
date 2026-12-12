@@ -2,6 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hexablock_suite/adapters/repositories/in_memory_progress_repository.dart';
 import 'package:hexablock_suite/adapters/saved_games/in_memory_saved_game_store.dart';
 import 'package:hexablock_suite/application/dtos/command_dtos.dart';
+import 'package:hexablock_suite/application/ports/i_game_actions.dart';
+import 'package:hexablock_suite/infrastructure/game_session_binding.dart';
 import 'package:hexablock_suite/domain/game/hexa_modes.dart';
 import 'package:hexablock_suite/domain/game/level_id.dart';
 import 'package:hexablock_suite/infrastructure/hexa_suite_composition.dart';
@@ -36,20 +38,18 @@ void main() {
     );
   });
 
-  GameController merge(int seed) => GameController(
+  GameController<MoveHandler<SlideTileDto>> merge(int seed) => GameController(
     suite,
-    (suite) => suite.startRun.execute(
-      StartRunCommand<Object>(
-        mode: HexaModes.hexaMerge,
-        options: MergeOptionsDto(seed: seed, targetValue: 2048),
-      ),
-    ),
+    (suite) =>
+        suite.startRun.execute(MergeOptionsDto(seed: seed, targetValue: 2048)),
+    actions: () => suite.mergeActions.current,
     resumes: HexaModes.hexaMerge,
   );
 
-  GameController fit(LevelID level) => GameController(
+  GameController<FitMoveHandlers> fit(LevelID level) => GameController(
     suite,
     (suite) => suite.startLevel.execute(StartLevelCommand(levelId: level)),
+    actions: () => suite.fitActions.current,
     resumes: HexaModes.hexaFit,
     level: level,
   );
@@ -57,32 +57,50 @@ void main() {
   const directions = ['1,0', '-1,0', '0,1', '0,-1', '1,-1', '-1,1'];
 
   /// Makes the first accepted move, so the game gets saved.
-  Future<void> moveOnce(GameController controller) async {
-    final snapshot = controller.snapshot!;
-    final candidates = <Object>[
-      for (final origin in snapshot.board.filledCells.keys)
-        for (final direction in directions)
-          SlideTileDto(origin: origin, direction: direction),
-      for (final piece in snapshot.visiblePieces)
-        for (final anchor in snapshot.board.positions)
-          for (var rotation = 0; rotation < 6; rotation++)
-            PlaceFitPieceDto(
-              pieceId: piece.id,
-              anchor: anchor,
-              rotationSteps: rotation,
-            ),
-    ];
-    for (final details in candidates) {
-      if (await controller.move(details) == null) return;
+  Future<void> slideOnce(
+    GameController<MoveHandler<SlideTileDto>> controller,
+  ) async {
+    for (final origin in controller.snapshot!.board.filledCells.keys) {
+      for (final direction in directions) {
+        if (await controller.move(
+              controller.moves,
+              SlideTileDto(origin: origin, direction: direction),
+            ) ==
+            null) {
+          return;
+        }
+      }
     }
-    fail('No move was accepted');
+    fail("No slide was accepted");
+  }
+
+  Future<void> placeOnce(GameController<FitMoveHandlers> controller) async {
+    final snapshot = controller.snapshot!;
+    for (final piece in snapshot.visiblePieces) {
+      for (final anchor in snapshot.board.positions) {
+        for (var rotation = 0; rotation < 6; rotation++) {
+          if (await controller.move(
+                controller.moves.place,
+                PlaceFitPieceDto(
+                  pieceId: piece.id,
+                  anchor: anchor,
+                  rotationSteps: rotation,
+                ),
+              ) ==
+              null) {
+            return;
+          }
+        }
+      }
+    }
+    fail("No placement was accepted");
   }
 
   test('should_continue_the_saved_game_of_its_mode_when_it_starts', () async {
     // Arrange
     final first = merge(1);
     await first.start();
-    await moveOnce(first);
+    await slideOnce(first);
 
     // Act
     final second = merge(2);
@@ -99,7 +117,7 @@ void main() {
     // Arrange
     final first = merge(1);
     await first.start();
-    await moveOnce(first);
+    await slideOnce(first);
     final second = merge(2);
     await second.start();
 
@@ -117,7 +135,7 @@ void main() {
     // Arrange
     final first = fit(twoDomino);
     await first.start();
-    await moveOnce(first);
+    await placeOnce(first);
     clock.seconds = 42;
     await first.checkpoint();
 
@@ -133,7 +151,7 @@ void main() {
     // Arrange
     final first = fit(twoDomino);
     await first.start();
-    await moveOnce(first);
+    await placeOnce(first);
 
     // Act
     final other = fit(domino);

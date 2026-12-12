@@ -1,3 +1,4 @@
+import '../board/i_board.dart';
 import '../core/either.dart';
 import '../core/game_error.dart';
 import '../events/piece_placed.dart';
@@ -11,7 +12,8 @@ import 'movement.dart';
 /// Places a tray piece on empty cells (Lines and Sort).
 final class DragMovement<
   TCellValue,
-  TContext extends TrayGameContext<TCellValue, Object?, TContext>
+  TContext extends TrayGameContext<TCellValue, TResult, TContext>,
+  TResult
 >
     implements Movement<TCellValue, TContext, PlacePiece> {
   const DragMovement();
@@ -19,7 +21,7 @@ final class DragMovement<
   @override
   bool isValid(TContext context, PlacePiece move) {
     final piece = context.findTrayPiece(move.pieceId);
-    return piece != null && fits(context, piece, move.anchor);
+    return piece != null && fits(context.board, piece, move.anchor);
   }
 
   @override
@@ -31,7 +33,7 @@ final class DragMovement<
     if (piece == null) {
       return const Left(GameError('The piece is not in the tray'));
     }
-    if (!fits(context, piece, move.anchor)) {
+    if (!fits(context.board, piece, move.anchor)) {
       return const Left(GameError('The piece does not fit there'));
     }
     final cells = cellsAt(piece, move.anchor);
@@ -54,15 +56,11 @@ final class DragMovement<
   ];
 
   /// Whether every cell of the piece is on the board and empty.
-  static bool fits<T>(
-    TrayGameContext<T, Object?, dynamic> context,
-    Piece<T> piece,
-    Coordinate anchor,
-  ) {
-    final positions = context.board.getPositions().toSet();
-    return cellsAt(piece, anchor).every(
-      (cell) =>
-          positions.contains(cell) && context.board.getValue(cell) == null,
-    );
+  static bool fits<T>(IBoard<T> board, Piece<T> piece, Coordinate anchor) {
+    final positions = board.getPositions().toSet();
+    return cellsAt(
+      piece,
+      anchor,
+    ).every((cell) => positions.contains(cell) && board.getValue(cell) == null);
   }
 }

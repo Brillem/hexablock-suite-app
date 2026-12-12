@@ -1,0 +1,105 @@
+[
+  {
+    "mode": "hexaLine",
+    "start": {
+      "type": "run",
+      "options": {
+        "type": "lines",
+        "seed": 42
+      }
+    },
+    "steps": [
+      {
+        "type": "move",
+        "details": {
+          "type": "placePiece",
+          "pieceId": 1,
+          "anchor": "0,0"
+        }
+      }
+    ],
+    "elapsedSeconds": 0
+  },
+  {
+    "mode": "hexaMerge",
+    "start": {
+      "type": "run",
+      "options": {
+        "type": "merge",
+        "seed": 11,
+        "targetValue": 2048
+      }
+    },
+    "steps": [
+      {
+        "type": "move",
+        "details": {
+          "type": "slideTile",
+          "origin": "0,0",
+          "direction": "1,0"
+        }
+      },
+      {
+        "type": "undo"
+      },
+      {
+        "type": "redo"
+      }
+    ],
+    "elapsedSeconds": 0
+  },
+  {
+    "mode": "hexaFit",
+    "start": {
+      "type": "level",
+      "mode": "hexaFit",
+      "levelId": 2
+    },
+    "steps": [
+      {
+        "type": "move",
+        "details": {
+          "type": "placeFitPiece",
+          "pieceId": 1,
+          "anchor": "0,0",
+          "rotationSteps": 2
+        }
+      },
+      {
+        "type": "move",
+        "details": {
+          "type": "moveFitPiece",
+          "pieceId": 1,
+          "offset": "1,0"
+        }
+      },
+      {
+        "type": "move",
+        "details": {
+          "type": "removeFitPiece",
+          "pieceId": 1
+        }
+      }
+    ],
+    "elapsedSeconds": 37
+  },
+  {
+    "mode": "hexaSort",
+    "start": {
+      "type": "level",
+      "mode": "hexaSort",
+      "levelId": 1
+    },
+    "steps": [
+      {
+        "type": "move",
+        "details": {
+          "type": "placePiece",
+          "pieceId": 1,
+          "anchor": "-2,2"
+        }
+      }
+    ],
+    "elapsedSeconds": 0
+  }
+]

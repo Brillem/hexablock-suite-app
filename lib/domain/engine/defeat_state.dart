@@ -22,7 +22,7 @@ final class DefeatState<
   @override
   Either<GameError, TurnStepResult<TContext>> applyMovement(
     TMove move,
-    GameRules<TCellValue, TContext, TMove> rules,
+    GameRules<TCellValue, TContext, TResult, TMove> rules,
     TContext context,
   ) => const Left(GameError('The game does not accept moves now'));
 

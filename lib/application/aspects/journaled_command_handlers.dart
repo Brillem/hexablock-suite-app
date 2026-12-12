@@ -8,15 +8,15 @@ import 'authorized_command_handler.dart';
 
 /// Starts recording a free play game once it has started.
 final class JournaledStartRun
-    extends AspectDecorator<StartRunCommand<Object>, StartGameDto> {
+    extends AspectDecorator<StartRunCommand, StartGameDto> {
   JournaledStartRun(super.next, this._journal);
 
   final GameJournal _journal;
 
   @override
-  Future<StartGameDto> execute(StartRunCommand<Object> command) async {
+  Future<StartGameDto> execute(StartRunCommand command) async {
     final started = await next.execute(command);
-    await _journal.begin(command.mode, SavedRunStart(options: command.options));
+    await _journal.begin(command.mode, SavedRunStart(options: command));
     return started;
   }
 }
@@ -40,19 +40,16 @@ final class JournaledStartLevel
 }
 
 /// Records each accepted move.
-final class JournaledApplyMove
+final class JournaledApplyMove<T extends MoveDetailsDto>
     extends
-        AspectDecorator<
-          ApplyMoveCommand<Object>,
-          Either<GameError, MoveResultDto>
-        > {
+        AspectDecorator<ApplyMoveCommand<T>, Either<GameError, MoveResultDto>> {
   JournaledApplyMove(super.next, this._journal);
 
   final GameJournal _journal;
 
   @override
   Future<Either<GameError, MoveResultDto>> execute(
-    ApplyMoveCommand<Object> command,
+    ApplyMoveCommand<T> command,
   ) async {
     final result = await next.execute(command);
     final turn = result.fold((_) => null, (turn) => turn);

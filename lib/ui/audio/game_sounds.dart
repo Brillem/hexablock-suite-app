@@ -15,7 +15,7 @@ class GameSounds {
   List<GameEventDto>? _handledEvents;
 
   /// Call from the controller listener.
-  void onChange(GameController controller) {
+  void onChange(GameController<Object?> controller) {
     final snapshot = controller.snapshot;
     final events = controller.lastEvents;
     if (events.isNotEmpty && !identical(events, _handledEvents)) {

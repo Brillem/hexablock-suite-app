@@ -40,7 +40,7 @@ final class LinesResolution implements IResolutionModel<Color, LinesContext> {
     final positions = context.board.getPositions();
     for (final piece in context.tray) {
       for (final anchor in positions) {
-        if (DragMovement.fits(context, piece, anchor)) {
+        if (DragMovement.fits(context.board, piece, anchor)) {
           return GameOutcome.playing;
         }
       }

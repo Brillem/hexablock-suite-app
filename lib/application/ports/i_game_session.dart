@@ -2,18 +2,26 @@ import '../../domain/core/either.dart';
 import '../../domain/core/game_error.dart';
 import '../dtos/snapshot_dtos.dart';
 
-/// The game in progress, seen through DTOs only.
-abstract interface class IGameSession {
-  Either<GameError, MoveResultDto> apply(Object details);
+/// Identifies one live game in this application instance.
+final class GameSessionId {}
+
+abstract interface class IGameSession<TMove> {
+  GameSessionId get id;
+
+  Either<GameError, MoveResultDto> apply(TMove move);
 
   Either<GameError, GameSnapshotDto> undo();
 
   Either<GameError, GameSnapshotDto> redo();
 }
 
-/// Holds the single game in progress.
 abstract interface class IActiveGameSession {
-  IGameSession? getActive();
+  bool isActive(GameSessionId id);
 
-  void replace(IGameSession session);
+  void replace(GameSessionId id);
+}
+
+/// Receives a new session and its initial view after a successful start.
+abstract interface class IGameSessionBinder<TMove> {
+  void bind(IGameSession<TMove> session, GameSnapshotDto initialSnapshot);
 }

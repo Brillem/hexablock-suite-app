@@ -1,7 +1,7 @@
 import '../../domain/game/hexa_modes.dart';
 import '../dtos/level_sync_dtos.dart';
 import '../levels/level_game_ids.dart';
-import '../ports/i_api_client.dart';
+import '../ports/remote_gateway_exception.dart';
 import '../ports/i_level_remote_gateway.dart';
 import '../ports/i_local_level_cache.dart';
 
@@ -28,7 +28,7 @@ final class SyncLevelsUseCase {
         await _cache.upsertLevels(fetched);
       }
       return SyncLevelsResultDto(gameId: gameId, updatedCount: fetched.length);
-    } on ApiException catch (exception) {
+    } on RemoteGatewayException catch (exception) {
       return SyncLevelsResultDto(
         gameId: gameId,
         skippedBecauseOffline: true,

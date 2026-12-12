@@ -1,5 +1,5 @@
 import '../../application/dtos/sync_progress_dtos.dart';
-import '../../application/ports/i_api_client.dart';
+import '../network/i_api_client.dart';
 import '../../application/ports/i_progress_remote_gateway.dart';
 import '../../domain/progress/progress_entry.dart';
 import 'progress_api_mapper.dart';

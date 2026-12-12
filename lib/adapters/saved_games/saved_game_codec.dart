@@ -69,14 +69,15 @@ final class SavedGameCodec {
     _ => throw ArgumentError.value(options, 'options', 'Cannot be saved'),
   };
 
-  Object _decodeOptions(Map<String, Object?> raw) => switch (raw['type']) {
-    'lines' => LinesOptionsDto(seed: _int(raw, 'seed')),
-    'merge' => MergeOptionsDto(
-      seed: _int(raw, 'seed'),
-      targetValue: _int(raw, 'targetValue'),
-    ),
-    final other => throw FormatException('Unknown saved options: $other'),
-  };
+  StartRunCommand _decodeOptions(Map<String, Object?> raw) =>
+      switch (raw['type']) {
+        'lines' => LinesOptionsDto(seed: _int(raw, 'seed')),
+        'merge' => MergeOptionsDto(
+          seed: _int(raw, 'seed'),
+          targetValue: _int(raw, 'targetValue'),
+        ),
+        final other => throw FormatException('Unknown saved options: $other'),
+      };
 
   Map<String, Object?> _encodeStep(SavedGameStep step) => switch (step) {
     AppliedMoveStep(:final details) => <String, Object?>{
@@ -126,7 +127,7 @@ final class SavedGameCodec {
     _ => throw ArgumentError.value(details, 'details', 'Cannot be saved'),
   };
 
-  Object _decodeMove(Map<String, Object?> raw) => switch (raw['type']) {
+  MoveDetailsDto _decodeMove(Map<String, Object?> raw) => switch (raw['type']) {
     'placePiece' => PlacePieceDto(
       pieceId: _int(raw, 'pieceId'),
       anchor: _string(raw, 'anchor'),

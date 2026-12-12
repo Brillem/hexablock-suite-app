@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hexablock_suite/application/ports/i_api_client.dart';
+import 'package:hexablock_suite/adapters/network/i_api_client.dart';
 import 'package:hexablock_suite/infrastructure/network/api_config.dart';
 import 'package:hexablock_suite/infrastructure/network/http_api_client.dart';
 

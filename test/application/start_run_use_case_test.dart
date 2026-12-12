@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hexablock_suite/domain/game/hexa_modes.dart';
 
 import '../_support/apis/hexa_suite_test_api.dart';
+import '../_support/apis/run_registry_test_api.dart';
 
 void main() {
   group('StartRunUseCase', () {
@@ -30,27 +31,30 @@ void main() {
         ..thenTheGameIsPlayingWithScore(0);
     });
 
-    test('should_reject_the_start_when_the_mode_is_played_by_levels', () async {
-      // Given / When
-      final api = await HexaSuiteTestApi().whenFreePlayStarts(
-        HexaModes.hexaFit,
-      );
+    test('should_reject_merge_when_its_module_is_missing', () async {
+      // Given
+      final api = RunRegistryTestApi();
+      await api.givenAnActiveLinesRun();
+
+      // When
+      await api.whenMergeStarts();
 
       // Then
-      api.thenTheStartIsRejected();
+      api.thenLinesRemainsActiveAfter<StateError>();
     });
 
     test(
-      'should_reject_the_start_when_the_options_belong_to_another_mode',
+      'should_preserve_lines_when_its_module_is_registered_as_merge',
       () async {
-        // Given / When
-        final api = await HexaSuiteTestApi().whenFreePlayStartsWithOptionsOf(
-          HexaModes.hexaLine,
-          HexaModes.hexaMerge,
-        );
+        // Given
+        final api = RunRegistryTestApi(registerLinesAsMerge: true);
+        await api.givenAnActiveLinesRun();
+
+        // When
+        await api.whenMergeStarts();
 
         // Then
-        api.thenTheStartIsRejected();
+        api.thenLinesRemainsActiveAfter<ArgumentError>();
       },
     );
 

@@ -1,4 +1,5 @@
 import '../../board/board_builder.dart';
+import '../../board/cell_value_copier.dart';
 import '../../board/i_board.dart';
 import '../../engine/history.dart';
 import '../../geometry/i_geometry.dart';
@@ -31,7 +32,7 @@ final class FitFactory
   IBoard<int> createBoard(FitLevel level) {
     final builder = BoardBuilder<int>(
       geometry: geometry,
-      copyCellValue: (value) => value,
+      cellValueCopier: const ImmutableCellValueCopier<int>(),
     ).withShape(level.boardShape);
     for (final entry in level.initialValues.entries) {
       builder.setInitialValue(entry.key, entry.value);
@@ -48,7 +49,7 @@ final class FitFactory
       );
 
   @override
-  GameRules<int, FitContext, FitMove> createRules(FitLevel level) {
+  GameRules<int, FitContext, FitResult, FitMove> createRules(FitLevel level) {
     elapsedTime.start();
     return GameRules(
       movement: DragAndReplaceMovement(

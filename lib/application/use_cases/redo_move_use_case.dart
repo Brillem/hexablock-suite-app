@@ -5,20 +5,21 @@ import '../dtos/snapshot_dtos.dart';
 import '../ports/i_command_handler.dart';
 import '../ports/i_game_session.dart';
 
-/// Restores the turn undone last in the game in progress.
-final class RedoMoveUseCase
+final class RedoMoveUseCase<TMove>
     implements
         ICommandHandler<RedoMoveCommand, Either<GameError, GameSnapshotDto>> {
-  RedoMoveUseCase(this._activeSession);
+  RedoMoveUseCase(this._activeSession, this._session);
 
   final IActiveGameSession _activeSession;
+  final IGameSession<TMove> _session;
 
   @override
   Future<Either<GameError, GameSnapshotDto>> execute(
     RedoMoveCommand command,
   ) async {
-    final session = _activeSession.getActive();
-    if (session == null) return const Left(GameError('No game in progress'));
-    return session.redo();
+    if (!_activeSession.isActive(_session.id)) {
+      return const Left(GameError('No game in progress'));
+    }
+    return _session.redo();
   }
 }

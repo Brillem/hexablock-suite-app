@@ -22,58 +22,55 @@ final class ResumeGameUseCase {
     required this._clock,
     required this._startRun,
     required this._startLevel,
-    required this._applyMove,
-    required this._undoMove,
-    required this._redoMove,
+    required this.replayStep,
   });
 
   final ISavedGameStore _store;
   final GameJournal _journal;
   final ResumableElapsedTime _clock;
-  final ICommandHandler<StartRunCommand<Object>, StartGameDto> _startRun;
+  final ICommandHandler<StartRunCommand, StartGameDto> _startRun;
   final ICommandHandler<StartLevelCommand, StartGameDto> _startLevel;
-  final ICommandHandler<
-    ApplyMoveCommand<Object>,
-    Either<GameError, MoveResultDto>
-  >
-  _applyMove;
-  final ICommandHandler<UndoMoveCommand, Either<GameError, GameSnapshotDto>>
-  _undoMove;
-  final ICommandHandler<RedoMoveCommand, Either<GameError, GameSnapshotDto>>
-  _redoMove;
+  final Future<Either<GameError, GameSnapshotDto>> Function(
+    HexaModes,
+    GameSnapshotDto,
+    SavedGameStep,
+  )
+  replayStep;
 
   Future<ResumedGameDto?> execute(HexaModes mode) async {
     final SavedGameDto? saved;
     try {
       saved = await _store.load(mode);
-    } on Object {
+    } catch (_) {
       return null;
     }
     if (saved == null) return null;
     try {
+      if (saved.mode != mode) throw StateError("Wrong saved mode");
       final resumed = await _replay(saved);
       _journal.continueWith(saved);
-      return ResumedGameDto(
-        game: resumed,
-        elapsedSeconds: saved.elapsedSeconds,
-      );
-    } on Object {
+      return resumed;
+    } catch (_) {
       // The active game is now half-replayed: record nothing of it.
       _journal.stop();
       try {
         await _store.clear(mode);
-      } on Object {
+      } catch (_) {
         // Nothing more to do: the save stays unreadable and is retried later.
       }
       return null;
     }
   }
 
-  Future<StartGameDto> _replay(SavedGameDto saved) async {
+  Future<ResumedGameDto> _replay(SavedGameDto saved) async {
+    if (switch (saved.start) {
+      SavedRunStart(:final options) => options.mode != saved.mode,
+      SavedLevelStart(:final levelId) => levelId.mode != saved.mode,
+    }) {
+      throw StateError("Saved start has inconsistent mode");
+    }
     final started = await switch (saved.start) {
-      SavedRunStart(:final options) => _startRun.execute(
-        StartRunCommand<Object>(mode: saved.mode, options: options),
-      ),
+      SavedRunStart(:final options) => _startRun.execute(options),
       SavedLevelStart(:final levelId) => _startLevel.execute(
         StartLevelCommand(levelId: levelId),
       ),
@@ -82,22 +79,20 @@ final class ResumeGameUseCase {
     _clock.continueFrom(saved.elapsedSeconds);
     var snapshot = started.snapshot;
     for (final step in saved.steps) {
-      final result = switch (step) {
-        AppliedMoveStep(:final details) => (await _applyMove.execute(
-          ApplyMoveCommand<Object>(details: details),
-        )).map((turn) => turn.snapshot),
-        UndoneStep() => await _undoMove.execute(const UndoMoveCommand()),
-        RedoneStep() => await _redoMove.execute(const RedoMoveCommand()),
-      };
+      final result = await replayStep(saved.mode, started.snapshot, step);
       snapshot = result.fold(
         (error) => throw StateError('Saved step no longer applies: $error'),
         (next) => next,
       );
     }
-    return StartGameDto(
-      mode: started.mode,
-      levelId: started.levelId,
-      snapshot: snapshot,
+    return ResumedGameDto(
+      initialSnapshot: started.snapshot,
+      elapsedSeconds: saved.elapsedSeconds,
+      game: StartGameDto(
+        mode: started.mode,
+        levelId: started.levelId,
+        snapshot: snapshot,
+      ),
     );
   }
 }

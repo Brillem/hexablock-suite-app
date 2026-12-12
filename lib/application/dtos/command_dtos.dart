@@ -1,28 +1,20 @@
 import '../../domain/game/hexa_modes.dart';
 import '../../domain/game/level_id.dart';
 
-/// How a mode starts: free play or a designed level.
 enum GameStartKind { run, level }
 
-final class StartRunCommand<TDetails> {
-  const StartRunCommand({required this.mode, required this.options});
+abstract interface class StartGameInput {
+  HexaModes get mode;
+}
 
-  final HexaModes mode;
-  final TDetails options;
+sealed class StartRunCommand implements StartGameInput {
+  const StartRunCommand();
 }
 
 final class StartLevelCommand {
   const StartLevelCommand({required this.levelId});
 
   final LevelID levelId;
-}
-
-/// The data a registered game module receives to start.
-final class StartGameInput<TDetails> {
-  const StartGameInput({required this.mode, required this.details});
-
-  final HexaModes mode;
-  final TDetails details;
 }
 
 final class ApplyMoveCommand<TMoveDetails> {
@@ -39,13 +31,19 @@ final class RedoMoveCommand {
   const RedoMoveCommand();
 }
 
-final class LinesOptionsDto {
+final class LinesOptionsDto extends StartRunCommand {
+  @override
+  HexaModes get mode => HexaModes.hexaLine;
+
   const LinesOptionsDto({required this.seed});
 
   final int seed;
 }
 
-final class MergeOptionsDto {
+final class MergeOptionsDto extends StartRunCommand {
+  @override
+  HexaModes get mode => HexaModes.hexaMerge;
+
   const MergeOptionsDto({required this.seed, required this.targetValue});
 
   final int seed;
@@ -53,7 +51,11 @@ final class MergeOptionsDto {
 }
 
 /// Lines and Sort: place a tray piece with its pivot on [anchor].
-final class PlacePieceDto {
+sealed class MoveDetailsDto {
+  const MoveDetailsDto();
+}
+
+final class PlacePieceDto extends MoveDetailsDto {
   const PlacePieceDto({required this.pieceId, required this.anchor});
 
   final int pieceId;
@@ -61,7 +63,7 @@ final class PlacePieceDto {
 }
 
 /// Merge: slide the tile at [origin] toward [direction] (a cell key offset).
-final class SlideTileDto {
+final class SlideTileDto extends MoveDetailsDto {
   const SlideTileDto({required this.origin, required this.direction});
 
   final String origin;
@@ -69,7 +71,7 @@ final class SlideTileDto {
 }
 
 /// Fit: place a piece, rotated [rotationSteps] times, at [anchor].
-final class PlaceFitPieceDto {
+final class PlaceFitPieceDto extends MoveDetailsDto {
   const PlaceFitPieceDto({
     required this.pieceId,
     required this.anchor,
@@ -82,14 +84,14 @@ final class PlaceFitPieceDto {
 }
 
 /// Fit: take a placed piece off the board.
-final class RemoveFitPieceDto {
+final class RemoveFitPieceDto extends MoveDetailsDto {
   const RemoveFitPieceDto({required this.pieceId});
 
   final int pieceId;
 }
 
 /// Fit: shift a placed piece by [offset] (a cell key delta), as one move.
-final class MoveFitPieceDto {
+final class MoveFitPieceDto extends MoveDetailsDto {
   const MoveFitPieceDto({required this.pieceId, required this.offset});
 
   final int pieceId;

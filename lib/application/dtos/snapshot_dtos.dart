@@ -5,19 +5,17 @@ import 'board_dtos.dart';
 import 'event_dtos.dart';
 
 /// Variant-specific values, with exactly one details DTO.
-final class VariantStateDto<TVariantDetails> {
-  const VariantStateDto({required this.details});
-
-  final TVariantDetails details;
+sealed class VariantStateDto {
+  const VariantStateDto();
 }
 
-final class LinesStateDetailsDto {
+final class LinesStateDetailsDto extends VariantStateDto {
   const LinesStateDetailsDto({required this.streak});
 
   final int streak;
 }
 
-final class MergeStateDetailsDto {
+final class MergeStateDetailsDto extends VariantStateDto {
   const MergeStateDetailsDto({
     required this.targetValue,
     required this.spawnEvery,
@@ -29,13 +27,13 @@ final class MergeStateDetailsDto {
   final int spawnEvery;
 }
 
-final class FitStateDetailsDto {
+final class FitStateDetailsDto extends VariantStateDto {
   const FitStateDetailsDto({required this.elapsedTime});
 
   final int elapsedTime;
 }
 
-final class SortStateDetailsDto {
+final class SortStateDetailsDto extends VariantStateDto {
   const SortStateDetailsDto({
     required this.goalsDone,
     required this.goalsTarget,
@@ -66,7 +64,7 @@ final class GameSnapshotDto {
   final int score;
   final int moves;
   final List<PieceDto> visiblePieces;
-  final VariantStateDto<Object> variant;
+  final VariantStateDto variant;
 
   /// Whether the game continues, was won or was lost.
   final GameOutcome outcome;
