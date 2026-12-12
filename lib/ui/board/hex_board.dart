@@ -392,10 +392,14 @@ final class _BoardTransform {
     }
     var bounds = HexLayout.bounds(positions);
     if (reserveSide) {
-      // A board with stack room plans for a full stack on every cell, so
-      // its scale and origin never change as stacks grow.
+      // A board with stack room plans for at least a full run on every cell so
+      // its scale stays steady up to [stackRoom], while expanding if a mixed
+      // stack grows taller than [stackRoom] so top-row towers never overflow.
       final planned = stackRoom > 1
-          ? {for (final key in positions) key: stackRoom}
+          ? {
+              for (final key in positions)
+                key: math.max(stackRoom, stacks[key] ?? 0),
+            }
           : stacks;
       for (final MapEntry(:key, value: count) in planned.entries) {
         if (!positions.contains(key)) continue;

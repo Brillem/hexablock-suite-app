@@ -18,10 +18,31 @@ abstract final class TileVisualMother {
   static CellVisual sortStack() =>
       const CellVisual(fill: gold, stack: [red, blue, gold]);
 
-  /// A full Sort stack: ten chips, the most a cell can hold.
+  /// A full Sort stack: ten chips, matching the default stack room.
   static CellVisual fullSortStack() => const CellVisual(
     fill: gold,
     stack: [red, red, red, blue, blue, blue, gold, gold, gold, gold],
+  );
+
+  /// A mixed Sort stack taller than ten total chips (five red under nine blue).
+  static CellVisual tallMixedSortStack() => const CellVisual(
+    fill: blue,
+    stack: [
+      red,
+      red,
+      red,
+      red,
+      red,
+      blue,
+      blue,
+      blue,
+      blue,
+      blue,
+      blue,
+      blue,
+      blue,
+      blue,
+    ],
   );
 
   /// The relative cells of a three-cell Fit piece.
