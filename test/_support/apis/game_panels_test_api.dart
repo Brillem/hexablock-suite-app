@@ -4,6 +4,7 @@ import 'package:hexablock_suite/l10n/app_localizations.dart';
 import 'package:hexablock_suite/ui/game/game_dialogs.dart';
 import 'package:hexablock_suite/ui/game/game_end_panels.dart';
 import 'package:hexablock_suite/ui/game/game_hud.dart';
+import 'package:hexablock_suite/ui/game/goal_reached_panel.dart';
 import 'package:hexablock_suite/ui/theme/retro_theme.dart';
 
 /// Testing API for the game dialogs: pause, restart, win and defeat.
@@ -89,6 +90,16 @@ final class GamePanelsTestApi {
         backLabel: 'HOME',
         onPlayAgain: () => _taps.add('playAgain'),
         onBack: () => _taps.add('back'),
+      ),
+    );
+    return this;
+  }
+
+  Future<GamePanelsTestApi> givenGoalReachedPanel({int value = 256}) async {
+    await _pump(
+      GoalReachedPanel(
+        value: value,
+        onKeepPlaying: () => _taps.add('keepPlaying'),
       ),
     );
     return this;

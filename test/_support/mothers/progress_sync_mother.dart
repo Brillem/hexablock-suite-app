@@ -14,7 +14,8 @@ final class ProgressSyncMother {
 
   static ScoreEntry linesScore(int points) => ScoreEntry(points: points);
 
-  static ScoreEntry mergeScore(int points) => ScoreEntry(points: points);
+  static ScoreEntry mergeScore(int points, {int? bestTile}) =>
+      ScoreEntry(points: points, bestTile: bestTile);
 
   static LevelRated fitLevelStars({required int levelId, required int stars}) =>
       LevelRated(levelId: LevelID(HexaModes.hexaFit, levelId), stars: stars);
@@ -30,10 +31,11 @@ final class ProgressSyncMother {
   static RemoteGameProgressDto remoteScoreRecord({
     String gameId = 'lines',
     required int bestScore,
+    int? bestTile,
     DateTime? achievedAt,
   }) => RemoteGameProgressDto(
     gameId: gameId,
-    entries: <ProgressEntry>[ScoreEntry(points: bestScore)],
+    entries: <ProgressEntry>[ScoreEntry(points: bestScore, bestTile: bestTile)],
     updatedAt: achievedAt ?? sampleTimestamp,
   );
 
@@ -120,6 +122,15 @@ final class ProgressSyncMother {
     'gameId': gameId,
     'bestScore': bestScore,
     'achievedAt': bestScore == null ? null : '2026-10-23T15:00:00.000Z',
+  };
+
+  /// Matches the `MergeRecord` returned for `gameId` `merge`.
+  static Map<String, Object?> backendMergeRecordJson({
+    required int? bestScore,
+    required int? bestTile,
+  }) => <String, Object?>{
+    ...backendScoreRecordJson(gameId: 'merge', bestScore: bestScore),
+    'bestTile': bestTile,
   };
 
   /// Matches `POST /progress/fit/entries` response.

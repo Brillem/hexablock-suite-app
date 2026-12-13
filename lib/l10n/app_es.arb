@@ -4,7 +4,7 @@
   "homeTitle": "HexaBlock",
   "homeSubtitle": "SUITE - cuatro puzzles, una cuadrícula hexagonal",
   "variantLinesDescription": "Coloca piezas y completa líneas. ¿Cuánto puedes resistir?",
-  "variantMergeDescription": "Desliza una ficha a la vez y fusiónalas hasta llegar a 2048.",
+  "variantMergeDescription": "Desliza una ficha a la vez y fusiónalas hasta llegar a 256, y sigue más allá.",
   "variantFitDescription": "Gira las piezas hasta llenar la figura exactamente.",
   "variantSortDescription": "Apila colores iguales para cumplir los objetivos.",
   "languageTooltip": "Idioma",
@@ -97,6 +97,7 @@
   "tooltipPause": "Pausa",
   "modeLevel": "{mode} · NIVEL {level}",
   "statCombo": "Combo",
+  "statGoal": "Meta",
   "statBestTile": "Mejor ficha",
   "bannerLine": "¡LÍNEA!",
   "bannerLines": "¡{count} LÍNEAS!",
@@ -129,7 +130,7 @@
   "homeMarqueeTitle": "HEXA",
   "homeMarqueeSubtitle": "BLOCK SUITE",
   "homeTaglineLines": "Limpia líneas. Resiste.",
-  "homeTaglineMerge": "Desliza. Fusiona. 2048.",
+  "homeTaglineMerge": "Desliza. Fusiona. 256.",
   "homeTaglineFit": "Llena la figura.",
   "homeTaglineSort": "Apila los colores.",
   "homeStatBest": "RÉCORD",
@@ -158,5 +159,9 @@
   "authOfflineHint": "Juega sin conexión cuando quieras. Inicia sesión para sincronizar tu progreso y entrar al ranking.",
   "leaderboardLockedTitle": "MEJORES JUGADORES",
   "leaderboardLockedBody": "Inicia sesión para ver el ranking global y tu posición.",
-  "leaderboardYouLabel": "TÚ · {username}"
+  "leaderboardYouLabel": "TÚ · {username}",
+  "homeStatBestTile": "MEJOR FICHA",
+  "goalReachedTitle": "¡META LOGRADA!",
+  "goalReachedMessage": "Sigue fusionando: la partida continúa hasta que ninguna ficha se pueda mover.",
+  "goalKeepPlaying": "SEGUIR JUGANDO"
 }

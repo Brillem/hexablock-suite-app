@@ -3,9 +3,12 @@ import '../game/level_id.dart';
 
 /// Final result of an endless run (Lines and Merge).
 final class ScoreResult {
-  const ScoreResult({required this.finalScore});
+  const ScoreResult({required this.finalScore, this.bestTile});
 
   final int finalScore;
+
+  /// Merge only: the highest tile on the board when the run ended.
+  final int? bestTile;
 }
 
 /// Final result of a Sort level attempt.

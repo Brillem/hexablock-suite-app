@@ -60,6 +60,11 @@ final class HomeLevelsTestApi {
   Future<void> givenLinesScore(int points) =>
       _save(HexaModes.hexaLine, ScoreEntry(points: points));
 
+  Future<void> givenMergeRun(int points, {int? bestTile}) => _save(
+    HexaModes.hexaMerge,
+    ScoreEntry(points: points, bestTile: bestTile),
+  );
+
   Future<void> givenFitLevelRated(int level, int stars) => _save(
     HexaModes.hexaFit,
     LevelRated(levelId: LevelID(HexaModes.hexaFit, level), stars: stars),

@@ -1,6 +1,7 @@
 import '../../application/dtos/event_dtos.dart';
 import '../../application/ports/i_mappers.dart';
 import '../../domain/events/game_event.dart';
+import '../../domain/events/goal_reached.dart';
 import '../../domain/events/line_cleared.dart';
 import '../../domain/events/piece_placed.dart';
 import '../../domain/events/stack_completed.dart';
@@ -40,6 +41,7 @@ final class HexEventMapper implements IEventMapper {
         color: color.name,
         amount: amount,
       ),
+    GoalReached(:final value) => GoalReachedDto(value: value),
     TileSlid(:final from, :final to, :final value) => TileSlidDto(
       from: HexKeys.encode(from),
       to: HexKeys.encode(to),

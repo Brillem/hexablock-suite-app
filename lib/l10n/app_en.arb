@@ -4,7 +4,7 @@
   "homeTitle": "HexaBlock",
   "homeSubtitle": "SUITE - four puzzles, one hex grid",
   "variantLinesDescription": "Drop pieces and clear full lines. How long can you last?",
-  "variantMergeDescription": "Slide one tile at a time and merge your way to 2048.",
+  "variantMergeDescription": "Slide one tile at a time and merge your way to 256, then keep going.",
   "variantFitDescription": "Rotate the pieces until they fill the figure exactly.",
   "variantSortDescription": "Stack matching colors to clear the goals.",
   "languageTooltip": "Language",
@@ -190,6 +190,7 @@
     }
   },
   "statCombo": "Combo",
+  "statGoal": "Goal",
   "statBestTile": "Best tile",
   "bannerLine": "LINE!",
   "bannerLines": "{count} LINES!",
@@ -260,7 +261,7 @@
   "homeMarqueeTitle": "HEXA",
   "homeMarqueeSubtitle": "BLOCK SUITE",
   "homeTaglineLines": "Clear lines. Survive.",
-  "homeTaglineMerge": "Slide. Merge. 2048.",
+  "homeTaglineMerge": "Slide. Merge. 256.",
   "homeTaglineFit": "Fill the figure.",
   "homeTaglineSort": "Stack the colors.",
   "homeStatBest": "BEST",
@@ -334,5 +335,9 @@
         "type": "String"
       }
     }
-  }
+  },
+  "homeStatBestTile": "BEST TILE",
+  "goalReachedTitle": "GOAL REACHED!",
+  "goalReachedMessage": "Keep merging: the run goes on until no tile can move.",
+  "goalKeepPlaying": "KEEP PLAYING"
 }

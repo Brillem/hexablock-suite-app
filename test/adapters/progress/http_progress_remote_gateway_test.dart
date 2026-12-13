@@ -168,5 +168,100 @@ void main() {
         },
       );
     });
+
+    test(
+      'should_send_and_decode_the_best_tile_when_pushing_a_merge_score',
+      () async {
+        // Arrange
+        final api = await HttpProgressRemoteGatewayTestApi()
+            .givenAuthenticatedBackend(
+              token: ProgressSyncMother.sampleToken,
+              statusCode: 200,
+              payload: ProgressSyncMother.backendMergeRecordJson(
+                bestScore: 1840,
+                bestTile: 256,
+              ),
+            );
+
+        // Act
+        await api.whenEntriesArePushed(
+          gameId: 'merge',
+          entries: <ProgressEntry>[
+            ProgressSyncMother.mergeScore(1840, bestTile: 256),
+          ],
+        );
+
+        // Assert
+        api
+          ..thenOutboundRequestMatched(
+            method: 'POST',
+            expectedPath: '/progress/merge/entries',
+            expectedBearerToken: ProgressSyncMother.sampleToken,
+            expectedJsonBody: <String, Object?>{
+              'entries': <Object?>[
+                <String, Object?>{
+                  'type': 'score',
+                  'points': 1840,
+                  'bestTile': 256,
+                },
+              ],
+            },
+          )
+          ..thenSingleMergeRecordEquals(
+            expectedPoints: 1840,
+            expectedBestTile: 256,
+          );
+      },
+    );
+
+    test('should_omit_the_best_tile_when_pushing_a_lines_score', () async {
+      // Arrange
+      final api = await HttpProgressRemoteGatewayTestApi()
+          .givenAuthenticatedBackend(
+            token: ProgressSyncMother.sampleToken,
+            statusCode: 200,
+            payload: ProgressSyncMother.backendScoreRecordJson(bestScore: 90),
+          );
+
+      // Act
+      await api.whenEntriesArePushed(
+        gameId: 'lines',
+        entries: <ProgressEntry>[ProgressSyncMother.linesScore(90)],
+      );
+
+      // Assert
+      api.thenOutboundRequestMatched(
+        method: 'POST',
+        expectedPath: '/progress/lines/entries',
+        expectedBearerToken: ProgressSyncMother.sampleToken,
+        expectedJsonBody: <String, Object?>{
+          'entries': <Object?>[
+            <String, Object?>{'type': 'score', 'points': 90},
+          ],
+        },
+      );
+    });
+
+    test('should_decode_no_best_tile_when_an_older_backend_omits_it', () async {
+      // Arrange
+      final api = await HttpProgressRemoteGatewayTestApi()
+          .givenAuthenticatedBackend(
+            token: ProgressSyncMother.sampleToken,
+            statusCode: 200,
+            payload: ProgressSyncMother.backendScoreRecordJson(
+              gameId: 'merge',
+              bestScore: 500,
+            ),
+          );
+
+      // Act
+      await api.whenGameProgressIsFetched('merge');
+
+      // Assert
+      api.thenSingleMergeRecordEquals(
+        expectedPoints: 500,
+        expectedBestTile: null,
+      );
+    });
   });
 }

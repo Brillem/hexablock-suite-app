@@ -24,7 +24,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get variantMergeDescription =>
-      'Slide one tile at a time and merge your way to 2048.';
+      'Slide one tile at a time and merge your way to 256, then keep going.';
 
   @override
   String get variantFitDescription =>
@@ -344,6 +344,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get statCombo => 'Combo';
 
   @override
+  String get statGoal => 'Goal';
+
+  @override
   String get statBestTile => 'Best tile';
 
   @override
@@ -456,7 +459,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeTaglineLines => 'Clear lines. Survive.';
 
   @override
-  String get homeTaglineMerge => 'Slide. Merge. 2048.';
+  String get homeTaglineMerge => 'Slide. Merge. 256.';
 
   @override
   String get homeTaglineFit => 'Fill the figure.';
@@ -558,4 +561,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String leaderboardYouLabel(String username) {
     return 'YOU · $username';
   }
+
+  @override
+  String get homeStatBestTile => 'BEST TILE';
+
+  @override
+  String get goalReachedTitle => 'GOAL REACHED!';
+
+  @override
+  String get goalReachedMessage =>
+      'Keep merging: the run goes on until no tile can move.';
+
+  @override
+  String get goalKeepPlaying => 'KEEP PLAYING';
 }

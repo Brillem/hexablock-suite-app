@@ -141,6 +141,11 @@ class _StatRow extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final number = NumberFormat.decimalPattern(l10n.localeName);
     final (label, value, star) = switch (summary) {
+      ScoreSummary(:final bestTile?) => (
+        l10n.homeStatBestTile,
+        number.format(bestTile),
+        false,
+      ),
       ScoreSummary(:final best) => (
         l10n.homeStatBest,
         best == null ? '-' : number.format(best),

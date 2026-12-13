@@ -30,6 +30,14 @@ void main() {
         ..thenTheGameIsPlayingWithScore(0);
     });
 
+    test('should_start_merge_with_the_256_goal_not_yet_reached_when_no_goal_is_chosen', () async {
+      // Given / When
+      final api = await HexaSuiteTestApi().whenMergeStartsWithoutAGoal();
+
+      // Then
+      api.thenTheMergeGoalIs(256, reached: false);
+    });
+
     test('should_reject_the_start_when_the_mode_is_played_by_levels', () async {
       // Given / When
       final api = await HexaSuiteTestApi().whenFreePlayStarts(

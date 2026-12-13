@@ -213,5 +213,24 @@ void main() {
       expect(formatScore(1480), '1,480');
       expect(formatScore(1234567), '1,234,567');
     });
+
+    testWidgets(
+      'should_announce_the_goal_and_keep_playing_when_merge_reaches_it',
+      (tester) async {
+        // Given
+        final api = GamePanelsTestApi(tester);
+        addTearDown(api.dispose);
+        await api.givenGoalReachedPanel(value: 256);
+
+        // When
+        await api.whenTapped('goal-keep-playing');
+
+        // Then
+        api
+          ..thenShowsText('GOAL REACHED!')
+          ..thenShowsText('256')
+          ..thenTapsWere(['keepPlaying']);
+      },
+    );
   });
 }

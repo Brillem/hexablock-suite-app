@@ -21,9 +21,14 @@ final class MergeStateDetailsDto {
   const MergeStateDetailsDto({
     required this.targetValue,
     required this.spawnEvery,
+    this.goalReached = false,
   });
 
+  /// The goal tile; reaching it does not end the run.
   final int targetValue;
+
+  /// Whether this run has reached [targetValue]; play goes on after it.
+  final bool goalReached;
 
   /// A new tile spawns after every [spawnEvery] moves.
   final int spawnEvery;
