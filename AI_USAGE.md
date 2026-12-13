@@ -379,6 +379,21 @@ AI-assisted.
   - `flutter analyze` reported 0 errors, 0 warnings and 0 linter infos on all touched files (only `deprecated_member_use` infos for `package:flutter/material.dart` in Flutter 3.47+).
   - `flutter test --no-pub --coverage` passed all 255 tests.
 
+### 30. Let the SQLite adapters reach the database through a port
+
+- **Date / commits:** 2026-12-13, branch `fix/sqlite-adapter-port`, PR #49 against `main`. Commits: `fix(storage): let sqlite adapters reach the database through a port` and `docs(ai): record the sqlite adapter port in AI_USAGE.md`.
+- **Task, tool and model:** Claude Code (desktop app), Claude Opus 5.5. While updating the Clean Architecture diagram, a delegated agent scanned the imports of `lib/` and found the only outward dependency between layers. The coordinator then fixed it.
+- **Prompt (faithful English paraphrase):** "Tell me whether the new violation we found can be fixed." The user then approved the fix in a separate PR.
+- **Findings:** `SqliteProgressRepository`, `SqliteSavedGameStore`, `SqliteTutorialStore` and `SqliteLevelCache` imported `infrastructure/storage/local_database.dart`, so adapters depended on the frameworks layer. They used only the open `database` and the table names.
+- **Team decisions and result:**
+  - `lib/adapters/storage/sqlite_database.dart` declares the port `ISqliteDatabase` and `SqliteTables`.
+  - The four adapters depend on the port. `LocalDatabase` stays in infrastructure and implements it, so opening the file and the migrations remain driver details.
+  - `LocalDatabase` keeps its table constants as aliases of `SqliteTables`, so no table, column or stored value changes.
+  - The alternative of moving `LocalDatabase` into adapters was rejected because it would put the file opening in the wrong layer.
+- **Testing approach:** `test/architecture/dependency_rule_test.dart` reads every import in `domain`, `application` and `adapters` and fails when one points to an outer layer. Its RED run listed exactly the four imports.
+- **Evidenced AI errors and corrections:** None recorded.
+- **Verification and limitations:** `flutter analyze` reported no issues and `flutter test` passed 258 tests. The rule test does not cover `ui`, which may import the composition root.
+
 ## Critical evaluation
 
 - **Approximate share of AI-assisted code:** _TODO_
