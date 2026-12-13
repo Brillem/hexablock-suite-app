@@ -115,6 +115,17 @@ final class HttpProgressRemoteGatewayTestApi {
     }
   }
 
+  void thenSingleMergeRecordEquals({
+    required int expectedPoints,
+    required int? expectedBestTile,
+  }) {
+    final record = _singleRecord!;
+    expect(record.gameId, 'merge');
+    final score = record.entries.single as ScoreEntry;
+    expect(score.points, expectedPoints);
+    expect(score.bestTile, expectedBestTile);
+  }
+
   void thenSingleFitRecordEquals({
     required int expectedLevelId,
     required int expectedStars,

@@ -1,5 +1,6 @@
 import '../../domain/game/hexa_modes.dart';
 import '../../domain/game/level_id.dart';
+import '../../domain/variants/merge/merge_config.dart';
 
 /// How a mode starts: free play or a designed level.
 enum GameStartKind { run, level }
@@ -46,9 +47,14 @@ final class LinesOptionsDto {
 }
 
 final class MergeOptionsDto {
-  const MergeOptionsDto({required this.seed, required this.targetValue});
+  const MergeOptionsDto({
+    required this.seed,
+    this.targetValue = MergeConfig.defaultTargetValue,
+  });
 
   final int seed;
+
+  /// The goal tile; reaching it is announced once and the run goes on.
   final int targetValue;
 }
 

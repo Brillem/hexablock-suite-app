@@ -20,6 +20,14 @@ final class TilesMergedDto extends GameEventDto {
   final String at;
 }
 
+/// The Merge run reached its goal tile of [value] for the first time; the
+/// run goes on.
+final class GoalReachedDto extends GameEventDto {
+  const GoalReachedDto({required this.value});
+
+  final int value;
+}
+
 /// A Lines line left the board.
 final class LineClearedDto extends GameEventDto {
   LineClearedDto({required Iterable<String> cells})

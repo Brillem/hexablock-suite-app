@@ -37,9 +37,10 @@ final class ProgressApiMapper {
 
   /// Encodes a single [ProgressEntry] matching `ProgressEntryDto`.
   Map<String, Object?> toEntryJson(ProgressEntry entry) => switch (entry) {
-    ScoreEntry(:final points) => <String, Object?>{
+    ScoreEntry(:final points, :final bestTile) => <String, Object?>{
       'type': 'score',
       'points': points,
+      'bestTile': ?bestTile,
     },
     LevelRated(:final levelId, :final stars) => <String, Object?>{
       'type': 'levelRated',
@@ -88,9 +89,19 @@ final class ProgressApiMapper {
       if (bestScore is! num) {
         throw const FormatException('Score record has invalid bestScore.');
       }
+      // Only `MergeRecord` has `bestTile`; older backends omit it.
+      final bestTile = body['bestTile'];
+      if (bestTile != null && bestTile is! num) {
+        throw const FormatException('Merge record has invalid bestTile.');
+      }
       return RemoteGameProgressDto(
         gameId: gameId,
-        entries: <ProgressEntry>[ScoreEntry(points: bestScore.toInt())],
+        entries: <ProgressEntry>[
+          ScoreEntry(
+            points: bestScore.toInt(),
+            bestTile: (bestTile as num?)?.toInt(),
+          ),
+        ],
         updatedAt: achievedAt,
       );
     }

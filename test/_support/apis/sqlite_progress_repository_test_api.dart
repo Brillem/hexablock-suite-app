@@ -116,6 +116,12 @@ final class SqliteProgressRepositoryTestApi {
     expect(score.points, expectedPoints);
   }
 
+  Future<void> thenBestTileForGameEquals(String gameId, int? expected) async {
+    final entries = await _sut.readAllForGame(gameId);
+    final score = entries.whereType<ScoreEntry>().single;
+    expect(score.bestTile, expected);
+  }
+
   Future<void> thenFitStarsForLevelEqual({
     required int levelId,
     required int expectedStars,

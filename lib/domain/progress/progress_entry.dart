@@ -7,9 +7,12 @@ sealed class ProgressEntry {
 
 /// Final score of a Lines or Merge run.
 final class ScoreEntry extends ProgressEntry {
-  const ScoreEntry({required this.points});
+  const ScoreEntry({required this.points, this.bestTile});
 
   final int points;
+
+  /// Merge only: the highest tile reached in the run.
+  final int? bestTile;
 }
 
 /// A Sort level completed with a number of moves.

@@ -1,10 +1,11 @@
 import 'dart:convert';
+import 'dart:math' as math;
 
 import '../../domain/game/hexa_modes.dart';
 import '../../domain/game/level_id.dart';
 import '../../domain/progress/progress_entry.dart';
 
-/// Polymorphic codec and deterministic non-regressive comparison helpers for
+/// Polymorphic codec and deterministic non-regressive merge helpers for
 /// storing domain [ProgressEntry] variants in the local SQLite `local_progress` table.
 final class ProgressStorageCodec {
   const ProgressStorageCodec();
@@ -20,9 +21,10 @@ final class ProgressStorageCodec {
 
   /// Serializes [entry] to JSON suitable for `local_progress.payload_json`.
   String encode(ProgressEntry entry) => jsonEncode(switch (entry) {
-    ScoreEntry(:final points) => <String, Object?>{
+    ScoreEntry(:final points, :final bestTile) => <String, Object?>{
       'type': 'score',
       'points': points,
+      'bestTile': ?bestTile,
     },
     LevelRated(:final levelId, :final stars) => <String, Object?>{
       'type': 'levelRated',
@@ -48,7 +50,11 @@ final class ProgressStorageCodec {
     }
 
     return switch (raw['type']) {
-      'score' => ScoreEntry(points: _requireInt(raw, 'points')),
+      // Payloads stored before best tiles existed have no 'bestTile'.
+      'score' => ScoreEntry(
+        points: _requireInt(raw, 'points'),
+        bestTile: _optionalInt(raw, 'bestTile'),
+      ),
       'levelRated' => LevelRated(
         levelId: LevelID(
           _decodeMode(raw['mode'], fallback: HexaModes.hexaFit),
@@ -69,24 +75,32 @@ final class ProgressStorageCodec {
     };
   }
 
-  /// Compares [existing] against [incoming] for the same `(game_id, entry_key)`.
+  /// The best record of [existing] and [incoming] for the same
+  /// `(game_id, entry_key)`, never worse than either.
   ///
-  /// Returns:
-  /// - `-1` when [incoming] is strictly better than [existing]
-  /// - `0` when both represent the same best value
-  /// - `1` when [existing] is strictly better than [incoming]
-  int compareExistingToIncoming(
-    ProgressEntry existing,
-    ProgressEntry incoming,
-  ) => switch ((existing, incoming)) {
-    (ScoreEntry(points: final a), ScoreEntry(points: final b)) =>
-      a > b ? 1 : (a < b ? -1 : 0),
-    (LevelRated(stars: final a), LevelRated(stars: final b)) =>
-      a > b ? 1 : (a < b ? -1 : 0),
-    (LevelCompleted(moves: final a), LevelCompleted(moves: final b)) =>
-      a < b ? 1 : (a > b ? -1 : 0),
-    _ => -1,
-  };
+  /// A score keeps the higher score and, on its own, the higher best tile,
+  /// so a run that improves only one of them still counts. Stars keep the
+  /// most and moves the fewest. Entries of different types keep [incoming].
+  ProgressEntry bestOf(ProgressEntry existing, ProgressEntry incoming) =>
+      switch ((existing, incoming)) {
+        (final ScoreEntry a, final ScoreEntry b) => ScoreEntry(
+          points: math.max(a.points, b.points),
+          bestTile: _higher(a.bestTile, b.bestTile),
+        ),
+        (final LevelRated a, final LevelRated b) => b.stars > a.stars ? b : a,
+        (final LevelCompleted a, final LevelCompleted b) =>
+          b.moves < a.moves ? b : a,
+        _ => incoming,
+      };
+
+  /// Whether [a] and [b] store the same values.
+  bool sameRecord(ProgressEntry a, ProgressEntry b) => encode(a) == encode(b);
+
+  static int? _higher(int? a, int? b) =>
+      a == null ? b : (b == null ? a : math.max(a, b));
+
+  static int? _optionalInt(Map<String, Object?> map, String key) =>
+      map[key] == null ? null : _requireInt(map, key);
 
   static int _requireInt(Map<String, Object?> map, String key) {
     final value = map[key];

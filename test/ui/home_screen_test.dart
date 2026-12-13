@@ -50,6 +50,44 @@ void main() {
         ..thenTextIsVisible('2 / 6');
     });
 
+    testWidgets(
+      'should_show_the_stored_best_tile_on_the_merge_card_when_played',
+      (tester) async {
+        // Arrange
+        final api = HomeLevelsTestApi(tester);
+        addTearDown(api.dispose);
+        await api.givenMergeRun(3000, bestTile: 256);
+        await api.givenMergeRun(500, bestTile: 512);
+
+        // Act
+        await api.givenHome();
+
+        // Assert
+        api
+          ..thenCardShows(HexaModes.hexaMerge, 'BEST TILE')
+          ..thenCardShows(HexaModes.hexaMerge, '512')
+          ..thenCardDoesNotShow(HexaModes.hexaMerge, 'NEW');
+      },
+    );
+
+    testWidgets(
+      'should_show_the_best_merge_score_when_no_best_tile_was_stored',
+      (tester) async {
+        // Arrange
+        final api = HomeLevelsTestApi(tester);
+        addTearDown(api.dispose);
+        await api.givenMergeRun(1500);
+
+        // Act
+        await api.givenHome();
+
+        // Assert
+        api
+          ..thenCardShows(HexaModes.hexaMerge, 'BEST')
+          ..thenCardShows(HexaModes.hexaMerge, '1,500');
+      },
+    );
+
     testWidgets('should_show_the_username_in_the_header_when_signed_in', (
       tester,
     ) async {
