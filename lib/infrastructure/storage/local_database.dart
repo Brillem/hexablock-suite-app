@@ -1,6 +1,8 @@
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart' as sqflite;
 
+import '../../adapters/storage/sqlite_database.dart';
+
 /// Encapsulates opening, versioned DDL initialization, and closing of the local SQLite database.
 ///
 /// Schema changes are additive: every table is created with
@@ -10,7 +12,7 @@ import 'package:sqflite/sqflite.dart' as sqflite;
 /// Both `local_progress` and `cached_levels` are keyed by an open `game_id TEXT`
 /// column (without restricting `game_id` to a fixed enumeration) so new game
 /// variants can persist progress and levels without altering the database schema.
-final class LocalDatabase {
+final class LocalDatabase implements ISqliteDatabase {
   LocalDatabase({
     sqflite.DatabaseFactory? databaseFactory,
     this._databasePath,
@@ -20,13 +22,13 @@ final class LocalDatabase {
   static const int schemaVersion = 2;
   static const String defaultDatabaseFileName = 'hexablock_suite.db';
 
-  static const String localProgressTable = 'local_progress';
-  static const String cachedLevelsTable = 'cached_levels';
-  static const String tutorialProgressTable = 'tutorial_progress';
-  static const String savedGamesTable = 'saved_games';
+  static const String localProgressTable = SqliteTables.localProgress;
+  static const String cachedLevelsTable = SqliteTables.cachedLevels;
+  static const String tutorialProgressTable = SqliteTables.tutorialProgress;
+  static const String savedGamesTable = SqliteTables.savedGames;
 
-  static const String syncStatusPending = 'pending';
-  static const String syncStatusSynced = 'synced';
+  static const String syncStatusPending = SqliteTables.syncStatusPending;
+  static const String syncStatusSynced = SqliteTables.syncStatusSynced;
 
   final sqflite.DatabaseFactory _databaseFactory;
   final String? _databasePath;
@@ -39,6 +41,7 @@ final class LocalDatabase {
   bool get isOpen => _database?.isOpen ?? false;
 
   /// Lazily opens and returns the versioned SQLite [sqflite.Database] instance.
+  @override
   Future<sqflite.Database> get database async {
     final existing = _database;
     if (existing != null && existing.isOpen) {

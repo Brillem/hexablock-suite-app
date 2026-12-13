@@ -2,20 +2,20 @@ import 'package:sqflite/sqflite.dart' as sqflite;
 
 import '../../application/dtos/level_sync_dtos.dart';
 import '../../application/ports/i_local_level_cache.dart';
-import '../../infrastructure/storage/local_database.dart';
+import '../storage/sqlite_database.dart';
 
 /// SQLite-backed implementation of [ILocalLevelCache] operating over the
-/// Open/Closed `cached_levels` table managed by [LocalDatabase].
+/// Open/Closed `cached_levels` table reached through [ISqliteDatabase].
 final class SqliteLevelCache implements ILocalLevelCache {
   const SqliteLevelCache({required this._localDatabase});
 
-  final LocalDatabase _localDatabase;
+  final ISqliteDatabase _localDatabase;
 
   @override
   Future<List<CachedLevelRecord>> readLevels(String gameId) async {
     final db = await _localDatabase.database;
     final rows = await db.query(
-      LocalDatabase.cachedLevelsTable,
+      SqliteTables.cachedLevels,
       where: 'game_id = ?',
       whereArgs: <Object>[gameId],
       orderBy: 'level_order ASC, level_id ASC',
@@ -27,7 +27,7 @@ final class SqliteLevelCache implements ILocalLevelCache {
   Future<CachedLevelRecord?> readLevel(String gameId, String levelId) async {
     final db = await _localDatabase.database;
     final rows = await db.query(
-      LocalDatabase.cachedLevelsTable,
+      SqliteTables.cachedLevels,
       where: 'game_id = ? AND level_id = ?',
       whereArgs: <Object>[gameId, levelId],
       limit: 1,
@@ -40,7 +40,7 @@ final class SqliteLevelCache implements ILocalLevelCache {
   Future<DateTime?> getLatestUpdatedAt(String gameId) async {
     final db = await _localDatabase.database;
     final rows = await db.rawQuery(
-      'SELECT MAX(updated_at) AS latest FROM ${LocalDatabase.cachedLevelsTable} WHERE game_id = ?',
+      'SELECT MAX(updated_at) AS latest FROM ${SqliteTables.cachedLevels} WHERE game_id = ?',
       <Object>[gameId],
     );
     if (rows.isEmpty) return null;
@@ -56,7 +56,7 @@ final class SqliteLevelCache implements ILocalLevelCache {
     final db = await _localDatabase.database;
     await db.transaction((txn) async {
       for (final level in levels) {
-        await txn.insert(LocalDatabase.cachedLevelsTable, <String, Object?>{
+        await txn.insert(SqliteTables.cachedLevels, <String, Object?>{
           'game_id': level.gameId,
           'level_id': level.levelId,
           'level_order': level.order,
