@@ -379,6 +379,31 @@ AI-assisted.
   - `flutter analyze` reported 0 errors, 0 warnings and 0 linter infos on all touched files (only `deprecated_member_use` infos for `package:flutter/material.dart` in Flutter 3.47+).
   - `flutter test --no-pub --coverage` passed all 255 tests.
 
+### 31. Align the diagrams with main and complete the README
+
+- **Date / commits:** 2026-12-13, branch `docs/diagrams-and-readme`, PR #50 against `main`. Commits: `docs(architecture): align diagrams with main and complete the README` and `docs(ai): record the diagrams and README work in AI_USAGE.md`.
+- **Task, tool and model:** Claude Code (desktop app), Claude Opus 5.5. The coordinator reviewed a teammate's branch, ran four delegated writers in parallel (class diagram, layer diagram, extensibility diagram and guide, README), took the screenshots on the iOS simulator, exported every diagram with draw.io Desktop and reviewed the images. A fifth agent rerouted the class diagram edges.
+- **Prompt (faithful English paraphrase):** "Tell me whether anything in Oscar's branch is worth keeping; the diagram, for example, since we must update it." Then: "Do the class diagram, also start the extensibility one and whatever else is missing, in parallel, and make the README look good." Then: "Install draw.io to export the images and check that every arrow and class shows correctly."
+- **Findings on the teammate's branch (`feat/game-strategy-integration`):**
+  - The typed-session refactor moved the type check instead of removing it, added about 400 net lines and one new UI → infrastructure import. The team did not take it.
+  - Its UML audit fixed real mismatches between the diagram and the code, so the class diagram started from that version.
+- **Team decisions and result:**
+  - **Class diagram:** the classes of the rejected refactor and 13 false `ICommandHandler` realizations were removed. The diagram now matches `main`, including `LevelGameIds`, `GameController`, `FitMappers` and the Sort cap from #48. Teammates' review notes were kept.
+  - **Layer diagram:** updated with storage, HTTP, auth, saved games, tutorials and the AOP decorators. It flags the adapters → `LocalDatabase` import, which #49 removes.
+  - **Extensibility:** a new diagram with the generic engine at the center and the extension points highlighted, plus `docs/EXTENSIBILITY.md`, a step-by-step guide for a fifth variant that lists the registration points honestly.
+  - **README:** rewritten to section 6.1 of the assignment, with the three diagrams and screenshots of the four variants.
+- **Evidenced AI errors and corrections:**
+  1. **Wrong handoff list.** The coordinator told the class diagram writer that `IGameModule`, `GameStartKind`, `AuthenticatedCommandAuthorization` and `SetGamePausedUseCase` were not on `main`. The writer checked `lib/`, found them and kept them.
+  2. **Invisible edges.** The teammate's version drew 356 edges in fixed white for draw.io's dark mode, so they vanished in light mode and in exports. The export review caught it; the edges now use draw.io's default color.
+  3. **Covered text.** In the extensibility diagram, template-parameter boxes covered the `IVariantFactory` stereotype, part of `GameModule`'s text and two subtitles. The rendered image showed it; the boxes were raised and the subtitles shortened.
+  4. **Edges through boxes.** Rerouted edges without waypoints crossed 166 times over unrelated boxes. A checker on draw.io's SVG export measured it, and the rerouting brought it to 0.
+  5. **Bad first export.** The first class diagram PNG was cut off and showed the wrong tab: draw.io truncates very large PNGs and its `-p` option counts pages from 1. The diagrams were exported through PDF with the right page.
+- **Verification and limitations:**
+  - Every `.drawio` file parses, with no dangling edges, and every class in the class diagram exists in `lib/`.
+  - Every relative link and image in `README.md` and `docs/EXTENSIBILITY.md` resolves.
+  - The images were reviewed visually. Some rerouted edges take long detours around the mapper area and could be tidied by hand in draw.io.
+  - `docs/diagrams/clean-architecture.svg` is no longer referenced and was left in place.
+
 ## Critical evaluation
 
 - **Approximate share of AI-assisted code:** _TODO_
