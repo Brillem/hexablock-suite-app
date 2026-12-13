@@ -30,12 +30,15 @@ final class DependencyRuleTestApi {
 
   void thenNoImportPointsOutward() => expect(_violations, isEmpty);
 
-  /// The `lib/`-relative path an import line points to, or null when the line
-  /// is not an import of this package.
+  /// The `lib/`-relative path an `import`, `export` or `part` directive points
+  /// to, with single or double quotes, or null when the line is not a directive
+  /// of this package. Directives split across lines before the URI are missed.
   static String? _importedLibPath(String filePath, String line) {
-    final match = RegExp(r'''^import\s+'([^']+)'\s*''').firstMatch(line);
+    final match = RegExp(
+      r'''^\s*(?:import|export|part(?:\s+of)?)\s+(['"])(.+?)\1''',
+    ).firstMatch(line);
     if (match == null) return null;
-    final uri = match.group(1)!;
+    final uri = match.group(2)!;
     if (uri.startsWith('package:hexablock_suite/')) {
       return uri.substring('package:hexablock_suite/'.length);
     }
