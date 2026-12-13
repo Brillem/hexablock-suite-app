@@ -429,6 +429,15 @@ AI-assisted.
 - **Result:** Merged `main` into the PR branch, retained its new task 30 entry before the branch's task 31 entry, and added this task 32 entry. The non-conflicting SQLite adapter changes from `main` were retained.
 - **Verification:** `git diff --cached --check` passed, and no conflict markers or unmerged paths remain. `flutter test test/architecture/dependency_rule_test.dart` could not run because Flutter is not installed (`flutter: command not found`); `flutter analyze` was not run.
 
+### 33. Lower the Hexa Merge goal to 256, keep playing after it and store the best tile
+
+- **Date / branch:** 2026-12-13, `claude/merge-endless-0d30a5` (local commits, not pushed). Backend counterpart: `feat/merge-best-tile` in `hexablock-suite-backend`.
+- **Task, tool and model:** Lower the Merge goal tile to 256, let the run continue after the goal until the board locks, and persist the best tile locally and through the progress sync contract. Claude Code (Claude Opus 5.5).
+- **Prompt (faithful English paraphrase):** "Lower the Merge goal tile to 256. Reaching it must not end the run: tell the player once and let them keep playing until the board locks. Model it with the existing engine states and without variant conditionals in the engine. Persist the best tile in SQLite and through the backend progress contract, show it where Merge's best is shown, write a failing test first for each rule, and do not push."
+- **Result:** `MergeConfig.defaultTargetValue` is 256. `MergeResolution` emits a new `GoalReached` event once per run and keeps the outcome `playing`; once no slide is left, the run is a victory if `MergeContext.goalReached` is set and a defeat otherwise, so the generic `GameEngine` and its states are unchanged. `ScoreResult` and `ScoreEntry` carry an optional `bestTile` (null for Lines). `ProgressStorageCodec.bestOf` keeps the higher score and the higher best tile independently; `ProgressApiMapper` sends and reads `bestTile`, and older local payloads and backend records without it still load. The Merge screen shows a goal notice with KEEP PLAYING and the run's best tile in the end panel; the Home card shows the stored best tile.
+- **Verification:** RED observed before each implementation step (domain goal rules, SQLite best-tile merge, API mapping, goal event mapping, default goal, goal panel and Home card). `flutter analyze` reported no issues and `flutter test` passed 278 tests. On the iOS simulator, a temporary uncommitted build with an 8 goal showed the notice after the merge and the run continued; the 256 default is covered by tests, not by playing to 256 on the simulator.
+- **Limitations:** Undoing the move that reached the goal also undoes the notice, so redoing that merge shows it again. Old saved games keep the goal they were started with. The official UML (`docs/Solución HexaSuite.drawio`) still describes the previous Merge victory rule and needs a team-approved update.
+
 ## Critical evaluation
 
 - **Approximate share of AI-assisted code:** _TODO_
