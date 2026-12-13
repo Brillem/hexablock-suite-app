@@ -11,6 +11,7 @@
 ![Integration tests](https://img.shields.io/badge/tests-integration-success)
 ![Widget tests](https://img.shields.io/badge/tests-widget-success)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/Brillem/hexablock-suite-app?label=Android%20APK)](https://github.com/Brillem/hexablock-suite-app/releases/latest)
 
 [Description](#description) ·
 [Demo](#demo) ·
@@ -273,6 +274,32 @@ The app plays fully offline. To enable login, sync and leaderboards, run the
 ```bash
 flutter run --dart-define=API_BASE_URL=http://<host>:3000
 ```
+
+### Download the Android build
+
+Each [GitHub Release](https://github.com/Brillem/hexablock-suite-app/releases/latest) attaches
+`hexablock-suite-vX.Y.Z.apk`, built against the deployed backend, with its SHA-256 checksum. Install it on an
+Android device that allows apps from unknown sources.
+
+### Publishing a release
+
+[`.github/workflows/release.yml`](.github/workflows/release.yml) runs when a `v*` tag is pushed. It analyzes
+and tests the app, builds the release APK with `--dart-define=API_BASE_URL` set to the repository variable
+`API_BASE_URL` (the backend's `https` URL), and publishes the APK as a GitHub Release with generated notes.
+
+1. Set the repository variable once: **Settings → Secrets and variables → Actions → Variables →
+   `API_BASE_URL`**.
+2. Make `version:` in [`pubspec.yaml`](pubspec.yaml) match the release, for example `1.0.0+1`.
+3. Tag the merged `main` and push the tag:
+
+```bash
+git tag v1.0.0 origin/main
+git push origin v1.0.0
+```
+
+The workflow stops before building if the tag does not match the `pubspec.yaml` version or if
+`API_BASE_URL` is not an `https` URL. The APK is signed with Flutter's debug key, which is enough for
+sideloading but not for the Play Store.
 
 Application ID: `com.hexablocksuite.hexablock_suite`. Level files live in [`assets/levels`](assets/levels).
 
