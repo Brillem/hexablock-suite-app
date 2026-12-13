@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import 'background_music.dart';
 import 'sfx.dart';
 
 /// Owns the app-wide [SfxService] and exposes it to the tree.
@@ -20,17 +21,34 @@ class SfxScope extends StatefulWidget {
   State<SfxScope> createState() => _SfxScopeState();
 }
 
-class _SfxScopeState extends State<SfxScope> {
+class _SfxScopeState extends State<SfxScope> with WidgetsBindingObserver {
   final SfxService _service = SfxService();
+  late final BackgroundMusic _music = BackgroundMusic(
+    AssetLoopingTrack(),
+    _service.muted,
+  );
 
   @override
   void initState() {
     super.initState();
     _service.preload();
+    WidgetsBinding.instance.addObserver(this);
+    _music.start();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _music.setForeground(true);
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden) {
+      _music.setForeground(false);
+    }
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _music.dispose();
     _service.dispose();
     super.dispose();
   }

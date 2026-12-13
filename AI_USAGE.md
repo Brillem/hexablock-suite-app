@@ -429,6 +429,25 @@ AI-assisted.
 - **Result:** Merged `main` into the PR branch, retained its new task 30 entry before the branch's task 31 entry, and added this task 32 entry. The non-conflicting SQLite adapter changes from `main` were retained.
 - **Verification:** `git diff --cached --check` passed, and no conflict markers or unmerged paths remain. `flutter test test/architecture/dependency_rule_test.dart` could not run because Flutter is not installed (`flutter: command not found`); `flutter analyze` was not run.
 
+### 33. Add background music with the shared mute toggle
+
+- **Date / commits:** 2026-12-13, branch `feat/background-music`. Commit: `feat(audio): add a background music loop silenced by the mute toggle`.
+- **Task, tool and model:** Claude Code (desktop app), Claude Opus 5.5. An assignment review found that the app had sound effects but no background music. The coordinator synthesized an original loop, added the playback logic test-first and checked it on the iOS simulator.
+- **Prompt (faithful English paraphrase):** "Do the sound part," after the review showed that the assignment asks for sound effects and background music with an option to mute them.
+- **Team decisions and result:**
+  - `tool/generate_music.py` synthesizes `assets/music/loop.wav` from code. The track is an 8-bar chiptune loop in A minor at 110 BPM, about 17 s long, using a pulse lead, triangle bass, an arpeggio and noise percussion. Because the track is generated, it carries no third-party license.
+  - `BackgroundMusic` in `lib/ui/audio/background_music.dart` plays the loop only while the app is in the foreground and sound is on. It listens to the existing `SfxService.muted`, so the home screen's mute toggle silences effects and music together.
+  - The `LoopingTrack` interface keeps `audioplayers` behind `AssetLoopingTrack`, so the rules can be tested with a fake track.
+  - `SfxScope` starts the music and forwards app lifecycle changes, which pauses the music in the background and resumes it in the foreground.
+- **Testing approach:** `test/ui/audio/background_music_test.dart` was written first (RED: the class did not exist). It has 5 tests: the loop plays when sound is on, stays silent when muted until unmuted, pauses and resumes with the toggle, pauses in the background, and stays paused when the app returns muted.
+- **Evidenced AI errors and corrections:**
+  - A debug build launched without `flutter run` showed only a white screen on the simulator.
+  - The check was repeated with `flutter run`.
+- **Verification and limitations:**
+  - `flutter analyze` reported no issues and `flutter test` passed 263 tests.
+  - On the iOS simulator the app started, and muting and unmuting logged no audio errors. Whether the music sounds right still has to be judged by ear.
+  - The mute state is not persisted between launches, as before.
+
 ## Critical evaluation
 
 - **Approximate share of AI-assisted code:** _TODO_
