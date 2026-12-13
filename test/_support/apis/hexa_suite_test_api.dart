@@ -210,6 +210,12 @@ final class HexaSuiteTestApi {
     return this;
   }
 
+  /// The player leaves the game screen with the run still in progress.
+  Future<HexaSuiteTestApi> whenThePlayerLeavesTheGame() async {
+    await _suite.saveProgressSoFar.execute();
+    return this;
+  }
+
   Future<HexaSuiteTestApi> whenTheGameIsCheckpointed() async {
     await _suite.checkpointGame.execute();
     return this;
@@ -545,6 +551,17 @@ final class HexaSuiteTestApi {
     expect(first.stars, stars);
     expect(second.locked, isFalse);
     expect(second.completed, isFalse);
+  }
+
+  /// The stored Merge entry holds the current run's score and highest tile.
+  void thenTheStoredMergeBestIsTheCurrentRun() {
+    final entry = _loadedProgress!.entries.single as ScoreEntry;
+    final tiles = [
+      for (final cell in _currentSnapshot.board.filledCells.values)
+        if (cell.details case NumericCellDetailsDto(:final value)) value,
+    ];
+    expect(entry.bestTile, tiles.reduce((a, b) => a > b ? a : b));
+    expect(entry.points, _currentSnapshot.score);
   }
 
   void thenNoProgressIsStored() {
