@@ -43,6 +43,28 @@ and integration points.
 | **Hexa Sort** | 10 levels | Place color stacks; matching colors transfer in cascades until stacks complete. |
 | **Hexa Fit** | 15 levels, stars, undo/redo | Cover the target figure exactly with the level's pieces, rotating them as needed. |
 
+### Features
+
+- Four variants on one engine, each with its own rules, scoring and progress model.
+- Level selection for Sort and Fit, with locked levels that open as earlier levels are completed, and
+  one to three stars per Fit level.
+- Local progress in SQLite that works offline and syncs with the backend when a session is active.
+- Global leaderboards per `gameId`, available to signed-in players.
+- Undo (Merge, Fit) and redo (Fit), and resume of an interrupted game in every mode.
+- A hand tutorial on the first play of each mode, replayable from the pause menu.
+- Sound effects and background music with a mute toggle on the home screen, and English/Spanish localization.
+
+### Scoring
+
+Each variant scores through its own `IScorePolicy` strategy, and an `IProgressModel` decides what is saved.
+
+| Variant | Score per turn | Saved progress |
+|---------|----------------|----------------|
+| **Hexa Lines** | One point per placed cell, plus `10 × lines² × streak` when lines clear ([`LinesScorePolicy`](lib/domain/variants/lines/lines_score_policy.dart)). | Best score ([`ScoreProgress`](lib/domain/progress/score_progress.dart)). |
+| **Hexa Merge** | The sum of the values created by the merges of the turn ([`MergeScorePolicy`](lib/domain/variants/merge/merge_score_policy.dart)). | Best score. |
+| **Hexa Sort** | One point per completed stack ([`SortScorePolicy`](lib/domain/variants/sort/sort_score_policy.dart)). | Completed levels ([`LevelCompletionProgress`](lib/domain/progress/level_completion_progress.dart)). |
+| **Hexa Fit** | 50, 35, 20 or 5 points for moves and the same for time, by the level's thresholds ([`FitScorePolicy`](lib/domain/variants/fit/fit_score_policy.dart)). | Stars: 3 from 85 points, 2 from 55, otherwise 1 ([`StarLevelProgress`](lib/domain/progress/star_level_progress.dart)). |
+
 **Tech stack:** Flutter and Dart, SQLite (`sqflite`) for local persistence, `flutter_secure_storage` for
 the session token, `http` for the REST API, `audioplayers` for sound effects and background music, and English/Spanish localization.
 
@@ -155,6 +177,36 @@ named in the table.
 | **Iterator** | Behavioral | [`BoardIterator`](lib/domain/board/board_iterator.dart), `LinealIterator`, `NeighborhoodIterator` | Walks the board along an axis or a neighborhood without exposing its storage. |
 | **Observer** | Behavioral | [`GameController`](lib/ui/game/game_controller.dart) (`ChangeNotifier`) | Screens rebuild when the controller publishes a new snapshot and the events of the last turn. |
 
+<details>
+<summary><b>Abstract Factory and Strategy in code</b></summary>
+
+Each variant implements one factory that builds its whole family of objects:
+
+```dart
+// lib/domain/variants/i_variant_factory.dart
+abstract interface class IVariantFactory<TCellValue,
+    TContext extends GameContext<TCellValue, TResult, TContext>, TConfig, TResult, TMove> {
+  IBoard<TCellValue> createBoard(TConfig config);
+  TContext createInitialState(IBoard<TCellValue> board, TConfig config);
+  GameRules<TCellValue, TContext, TMove> createRules(TConfig config);
+  PieceSource<TCellValue>? createPieceSource(TConfig config);
+  History<TContext>? createHistory(); // null: the variant has no undo
+  IProgressModel<TResult> createProgressModel();
+}
+```
+
+The rules it returns compose one strategy per concern, so the engine never asks which variant is playing:
+
+```dart
+// lib/domain/variants/lines/lines_factory.dart
+GameRules<Color, LinesContext, PlacePiece> createRules(LinesConfig config) => GameRules(
+      movement: const DragMovement<Color, LinesContext>(),
+      resolutionModel: LinesResolution(geometry: geometry, pieceSource: _sourceFor(config)),
+      scorePolicy: const LinesScorePolicy(),
+    );
+```
+</details>
+
 ## SOLID Principles
 
 <details open>
@@ -164,16 +216,31 @@ Each Lines concern has its own class and its own reason to change: [`HexGeometry
 (axial coordinates and directions), [`LinesResolution`](lib/domain/variants/lines/lines_resolution.dart) (which
 lines clear, when the game ends), [`LinesScorePolicy`](lib/domain/variants/lines/lines_score_policy.dart)
 (points per cell and line bonus) and [`SqliteProgressRepository`](lib/adapters/progress/sqlite_progress_repository.dart)
-(persistence). Changing the scoring formula touches one file.
+(persistence). Changing the scoring formula touches one file:
+
+```dart
+// lib/domain/variants/merge/merge_score_policy.dart
+final class MergeScorePolicy implements IScorePolicy<MergeContext> {
+  @override
+  int calculateScoreDelta(MergeContext context, List<GameEvent> events) =>
+      events.whereType<TilesMerged>().fold<int>(0, (sum, event) => sum + event.value);
+}
+```
 </details>
 
 <details>
 <summary><b>O — Open/Closed</b></summary>
 
 [`GameEngine`](lib/domain/engine/game_engine.dart) and the generic use cases are closed for modification. A new
-variant adds its own `IVariantFactory` implementation, strategies and mappers, then registers one module in
-[`HexaSuiteComposition`](lib/infrastructure/hexa_suite_composition.dart). No existing engine, use case or
-variant class changes.
+variant adds its own `IVariantFactory` implementation, strategies and mappers, then registers its module in
+[`HexaSuiteComposition`](lib/infrastructure/hexa_suite_composition.dart) and the integration points listed in
+the [extensibility guide](docs/EXTENSIBILITY.md). No existing engine, use case or variant class changes:
+
+```dart
+// lib/domain/engine/game_engine.dart: the engine is written once over the type parameters
+final class GameEngine<TCellValue, TContext extends GameContext<TCellValue, TResult, TContext>,
+    TResult, TMove> { ... }
+```
 </details>
 
 <details>
@@ -182,7 +249,13 @@ variant class changes.
 Any [`IVariantFactory`](lib/domain/variants/i_variant_factory.dart) can be passed to
 [`GameModule`](lib/application/session/game_module.dart), and any rule set to `GameEngine`; the engine has no
 `if (variant == ...)` branch. [`DragMovement`](lib/domain/rules/drag_movement.dart) serves both Lines and Sort,
-and `SeededPieceSource` and `PreloadedPieceSource` are interchangeable wherever a `PieceSource` is expected.
+and `SeededPieceSource` and `PreloadedPieceSource` are interchangeable wherever a `PieceSource` is expected:
+
+```dart
+// lib/domain/variants/lines/lines_factory.dart and sort_factory.dart
+movement: const DragMovement<Color, LinesContext>(), // Lines
+movement: const DragMovement<Stack, SortContext>(),  // Sort
+```
 </details>
 
 <details>
@@ -191,7 +264,13 @@ and `SeededPieceSource` and `PreloadedPieceSource` are interchangeable wherever 
 The rules are split into small interfaces (`Movement`, `IResolutionModel`, `IScorePolicy`, `IPieceRotation`)
 instead of one large rules interface. Optional capabilities stay optional: `createHistory()` returns `null`
 for Lines and Sort, so they implement no undo, and only Fit depends on
-[`IElapsedTime`](lib/domain/variants/fit/i_elapsed_time.dart).
+[`IElapsedTime`](lib/domain/variants/fit/i_elapsed_time.dart):
+
+```dart
+// lib/domain/variants/lines/lines_factory.dart          // lib/domain/variants/merge/merge_factory.dart
+History<LinesContext>? createHistory() => null;          History<MergeContext>? createHistory() =>
+                                                             History(maxDepth: 1, allowRedo: false);
+```
 </details>
 
 <details>
@@ -201,7 +280,16 @@ Use cases depend on ports defined in the application layer. [`ApplyMoveUseCase`]
 depends on `IActiveGameSession`, and [`SaveProgressUseCase`](lib/application/use_cases/save_progress_use_case.dart)
 on [`IProgressRepository`](lib/application/ports/i_progress_repository.dart). The concrete
 `HybridProgressRepository`, `SqliteProgressRepository` and `StopwatchElapsedTime` are injected in
-[`main.dart`](lib/main.dart).
+[`main.dart`](lib/main.dart):
+
+```dart
+// lib/application/use_cases/save_progress_use_case.dart
+final class SaveProgressUseCase<TResult> {
+  SaveProgressUseCase(this._model, this._repository, {this.playerId = localPlayerId});
+
+  final IProgressModel<TResult> _model;   // domain strategy
+  final IProgressRepository _repository;  // port, implemented in lib/adapters
+```
 </details>
 
 ## AOP
@@ -241,6 +329,11 @@ flutter test --coverage    # same command CI runs
 | Unit | [`test/domain`](test/domain), [`test/application`](test/application) | Variant rules, cells and every use case, with fakes for ports. |
 | Integration | [`test/adapters`](test/adapters), [`test/infrastructure`](test/infrastructure) | SQLite repositories on an in-memory database (`sqflite_common_ffi`) and HTTP adapters against a test client. |
 | Widget | [`test/ui`](test/ui) | Screens, board rendering, controllers and tutorial overlays. |
+| Save and resume flows | [`resume_game_use_case_test.dart`](test/application/resume_game_use_case_test.dart), [`sqlite_saved_game_store_test.dart`](test/adapters/saved_games/sqlite_saved_game_store_test.dart) | A game is journaled, stored per mode and replayed to its saved state, including Fit's clock and undo/redo. |
+| Architecture | [`test/architecture`](test/architecture) | Domain, application and adapters import no outer layer. |
+
+Contract tests against the backend (Pact) are not implemented; the HTTP adapters are tested with a fake
+HTTP client.
 
 Tests follow Arrange-Act-Assert (Given/When/Then), use the `should_[result]_when_[condition]` naming
 convention and share fixtures through Object Mothers and Testing APIs in [`test/_support`](test/_support).

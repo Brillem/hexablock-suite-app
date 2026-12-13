@@ -457,6 +457,15 @@ AI-assisted.
 - **Team decisions:** Android only, because an iOS build needs Apple signing. The APK keeps Flutter's debug signing, which is enough for sideloading. The backend URL is a repository variable set by the team, not a value in the code.
 - **Verification:** `actionlint` passed. The tag and URL checks were run locally on six combinations and failed or passed as expected. `flutter build apk --release --dart-define=API_BASE_URL=...` produced a 54 MB APK locally. The workflow itself runs only when the first tag is pushed.
 
+### 35. Make the class diagram legible and close the README gaps
+
+- **Date / branch / pull request:** 2026-12-13, `docs/legibility-and-readme-gaps`.
+- **Task, tool and model:** Audit the README against the assignment, improve the legibility of the official class diagram and align the diagrams with task 30. Claude Code, Claude Opus.
+- **Prompt (faithful English paraphrase):** "Check that the class diagram is legible, opening the images if necessary. Also review the assignment in parallel, because I know things are missing in the README."
+- **Result:** `README.md` gained Features and Scoring sections, code for the SOLID principles and the Strategy and Abstract Factory patterns, and the save-and-resume and architecture test rows, plus a note that Pact contract tests are not implemented. In `docs/Solución HexaSuite.drawio`, pale green text became `#1B5E20`, review notes were moved off boxes and edges, overlapping edge labels were separated, parallel edges were spread apart, and `GameController` was enlarged so its members are no longer cut off. The storage section now shows the `ISqliteDatabase` port, `SqliteTables` and `LocalDatabase` implementing the port. The layer diagram lost its outward-import warning edge and shows `LocalDatabase ⇢ ISqliteDatabase`. All three PNGs were re-exported; the class diagram PNG went from 28.7 MB to 7.8 MB.
+- **Team decisions:** The team still has to write the AI-assisted share and the team reflection in this file; the AI did not invent them.
+- **Verification:** `xmllint --noout` passed. An edge-crossing checker reported 0 crossings on both pages, and a cell-by-cell comparison showed no change to ids, text, sources or targets apart from the storage update. Full-size crops of the edited areas were inspected. Some review notes moved far from their original place and should be checked by their authors.
+
 ## Critical evaluation
 
 - **Approximate share of AI-assisted code:** _TODO_
