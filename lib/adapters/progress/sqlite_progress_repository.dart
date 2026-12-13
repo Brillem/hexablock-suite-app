@@ -3,11 +3,11 @@ import 'package:sqflite/sqflite.dart' as sqflite;
 import '../../application/dtos/sync_progress_dtos.dart';
 import '../../application/ports/i_local_progress_store.dart';
 import '../../domain/progress/progress_entry.dart';
-import '../../infrastructure/storage/local_database.dart';
+import '../storage/sqlite_database.dart';
 import 'progress_storage_codec.dart';
 
 /// SQLite-backed implementation of [ILocalProgressStore] operating over the
-/// Open/Closed `local_progress` table managed by [LocalDatabase].
+/// Open/Closed `local_progress` table reached through [ISqliteDatabase].
 final class SqliteProgressRepository implements ILocalProgressStore {
   SqliteProgressRepository({
     required this._localDatabase,
@@ -15,7 +15,7 @@ final class SqliteProgressRepository implements ILocalProgressStore {
     this._clock,
   });
 
-  final LocalDatabase _localDatabase;
+  final ISqliteDatabase _localDatabase;
   final ProgressStorageCodec _codec;
   final DateTime Function()? _clock;
 
@@ -25,7 +25,7 @@ final class SqliteProgressRepository implements ILocalProgressStore {
   Future<List<ProgressEntry>> readAllForGame(String gameId) async {
     final db = await _localDatabase.database;
     final rows = await db.query(
-      LocalDatabase.localProgressTable,
+      SqliteTables.localProgress,
       columns: const <String>['payload_json'],
       where: 'game_id = ?',
       whereArgs: <Object>[gameId],
@@ -48,19 +48,19 @@ final class SqliteProgressRepository implements ILocalProgressStore {
 
     return db.transaction<PendingProgressEntry>((txn) async {
       final existingRows = await txn.query(
-        LocalDatabase.localProgressTable,
+        SqliteTables.localProgress,
         where: 'game_id = ? AND entry_key = ?',
         whereArgs: <Object>[gameId, entryKey],
         limit: 1,
       );
 
       if (existingRows.isEmpty) {
-        await txn.insert(LocalDatabase.localProgressTable, <String, Object?>{
+        await txn.insert(SqliteTables.localProgress, <String, Object?>{
           'game_id': gameId,
           'entry_key': entryKey,
           'payload_json': _codec.encode(entry),
           'updated_at': timestamp.toIso8601String(),
-          'sync_status': LocalDatabase.syncStatusPending,
+          'sync_status': SqliteTables.syncStatusPending,
         }, conflictAlgorithm: sqflite.ConflictAlgorithm.replace);
         return PendingProgressEntry(
           gameId: gameId,
@@ -78,11 +78,11 @@ final class SqliteProgressRepository implements ILocalProgressStore {
 
       if (comparison < 0) {
         await txn.update(
-          LocalDatabase.localProgressTable,
+          SqliteTables.localProgress,
           <String, Object?>{
             'payload_json': _codec.encode(entry),
             'updated_at': timestamp.toIso8601String(),
-            'sync_status': LocalDatabase.syncStatusPending,
+            'sync_status': SqliteTables.syncStatusPending,
           },
           where: 'game_id = ? AND entry_key = ?',
           whereArgs: <Object>[gameId, entryKey],
@@ -108,9 +108,9 @@ final class SqliteProgressRepository implements ILocalProgressStore {
   Future<List<PendingProgressEntry>> listPending() async {
     final db = await _localDatabase.database;
     final rows = await db.query(
-      LocalDatabase.localProgressTable,
+      SqliteTables.localProgress,
       where: 'sync_status = ?',
-      whereArgs: const <Object>[LocalDatabase.syncStatusPending],
+      whereArgs: const <Object>[SqliteTables.syncStatusPending],
       orderBy: 'game_id ASC, entry_key ASC',
     );
     return rows
@@ -137,10 +137,8 @@ final class SqliteProgressRepository implements ILocalProgressStore {
     await db.transaction((txn) async {
       for (final key in keys) {
         await txn.update(
-          LocalDatabase.localProgressTable,
-          const <String, Object?>{
-            'sync_status': LocalDatabase.syncStatusSynced,
-          },
+          SqliteTables.localProgress,
+          const <String, Object?>{'sync_status': SqliteTables.syncStatusSynced},
           where: 'game_id = ? AND entry_key = ?',
           whereArgs: <Object>[gameId, key],
         );
@@ -160,19 +158,19 @@ final class SqliteProgressRepository implements ILocalProgressStore {
 
     await db.transaction((txn) async {
       final existingRows = await txn.query(
-        LocalDatabase.localProgressTable,
+        SqliteTables.localProgress,
         where: 'game_id = ? AND entry_key = ?',
         whereArgs: <Object>[gameId, entryKey],
         limit: 1,
       );
 
       if (existingRows.isEmpty) {
-        await txn.insert(LocalDatabase.localProgressTable, <String, Object?>{
+        await txn.insert(SqliteTables.localProgress, <String, Object?>{
           'game_id': gameId,
           'entry_key': entryKey,
           'payload_json': _codec.encode(entry),
           'updated_at': timestamp.toIso8601String(),
-          'sync_status': LocalDatabase.syncStatusSynced,
+          'sync_status': SqliteTables.syncStatusSynced,
         }, conflictAlgorithm: sqflite.ConflictAlgorithm.replace);
         return;
       }
@@ -185,30 +183,28 @@ final class SqliteProgressRepository implements ILocalProgressStore {
 
       if (comparison < 0) {
         await txn.update(
-          LocalDatabase.localProgressTable,
+          SqliteTables.localProgress,
           <String, Object?>{
             'payload_json': _codec.encode(entry),
             'updated_at': timestamp.toIso8601String(),
-            'sync_status': LocalDatabase.syncStatusSynced,
+            'sync_status': SqliteTables.syncStatusSynced,
           },
           where: 'game_id = ? AND entry_key = ?',
           whereArgs: <Object>[gameId, entryKey],
         );
       } else if (comparison == 0) {
         await txn.update(
-          LocalDatabase.localProgressTable,
-          const <String, Object?>{
-            'sync_status': LocalDatabase.syncStatusSynced,
-          },
+          SqliteTables.localProgress,
+          const <String, Object?>{'sync_status': SqliteTables.syncStatusSynced},
           where: 'game_id = ? AND entry_key = ?',
           whereArgs: <Object>[gameId, entryKey],
         );
       } else {
         // Local record is strictly better than remote: preserve it and keep pending.
         await txn.update(
-          LocalDatabase.localProgressTable,
+          SqliteTables.localProgress,
           const <String, Object?>{
-            'sync_status': LocalDatabase.syncStatusPending,
+            'sync_status': SqliteTables.syncStatusPending,
           },
           where: 'game_id = ? AND entry_key = ?',
           whereArgs: <Object>[gameId, entryKey],

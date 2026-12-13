@@ -379,6 +379,22 @@ AI-assisted.
   - `flutter analyze` reported 0 errors, 0 warnings and 0 linter infos on all touched files (only `deprecated_member_use` infos for `package:flutter/material.dart` in Flutter 3.47+).
   - `flutter test --no-pub --coverage` passed all 255 tests.
 
+### 30. Let the SQLite adapters reach the database through a port
+
+- **Date / commits:** 2026-12-13, branch `fix/sqlite-adapter-port`, PR #49 against `main`. Commits: `fix(storage): let sqlite adapters reach the database through a port` and `docs(ai): record the sqlite adapter port in AI_USAGE.md`.
+- **Task, tool and model:** Claude Code (desktop app), Claude Opus 5.5. While updating the Clean Architecture diagram, a delegated agent scanned the imports of `lib/` and found the only outward dependency between layers. The coordinator then fixed it.
+- **Prompt (faithful English paraphrase):** "Tell me whether the new violation we found can be fixed." The user then approved the fix in a separate PR.
+- **Findings:** `SqliteProgressRepository`, `SqliteSavedGameStore`, `SqliteTutorialStore` and `SqliteLevelCache` imported `infrastructure/storage/local_database.dart`, so adapters depended on the frameworks layer. They used only the open `database` and the table names.
+- **Team decisions and result:**
+  - `lib/adapters/storage/sqlite_database.dart` declares the port `ISqliteDatabase` and `SqliteTables`.
+  - The four adapters depend on the port. `LocalDatabase` stays in infrastructure and implements it, so opening the file and the migrations remain driver details.
+  - `LocalDatabase` keeps its table constants as aliases of `SqliteTables`, so no table, column or stored value changes.
+  - The alternative of moving `LocalDatabase` into adapters was rejected because it would put the file opening in the wrong layer.
+- **Testing approach:** `test/architecture/dependency_rule_test.dart` reads every import in `domain`, `application` and `adapters` and fails when one points to an outer layer. Its RED run listed exactly the four imports.
+- **Evidenced AI errors and corrections:** None recorded.
+- **Verification and limitations:** `flutter analyze` reported no issues and `flutter test` passed 258 tests. The rule test does not cover `ui`, which may import the composition root.
+- **Teammate review:** a teammate noted that the rule test only read single-quoted `import` lines. It now also reads `export`, `part` and double-quoted directives; a directive split across lines before its URI is still missed.
+
 ### 31. Align the diagrams with main and complete the README
 
 - **Date / commits:** 2026-12-13, branch `docs/diagrams-and-readme`, PR #50 against `main`. Commits: `docs(architecture): align diagrams with main and complete the README` and `docs(ai): record the diagrams and README work in AI_USAGE.md`.
@@ -404,6 +420,14 @@ AI-assisted.
   - The images were reviewed visually. Some rerouted edges take long detours around the mapper area and could be tidied by hand in draw.io.
   - `docs/diagrams/clean-architecture.svg` is no longer referenced and was left in place.
 - **Teammate review:** a teammate's review of PR #50 found three README claims that the code and the extensibility guide contradicted: a fifth variant needing only "one registration line", every request having a command handler, and controllers sitting in the frameworks layer without comment. The README now matches the code and documents the controller's coupling to Flutter as a known deviation. The review also proposed typing moves per session; the team deferred it because the stale-move risk was not reproduced.
+
+### 32. Resolve PR #50 conflicts and preserve AI usage entries
+
+- **Date / branch / pull request:** 2026-12-13, `docs/diagrams-and-readme`, PR #50.
+- **Task, tool and model:** Resolve the merge conflict with `main` while preserving every `AI_USAGE.md` entry. GitHub Copilot; the model was automatically selected and is not reported in this session.
+- **Prompt (faithful English paraphrase):** "Resolve the merge conflicts in this pull request, keep all `AI_USAGE.md` entries from both branches, place this branch's entry after all entries from `main`, and add an entry documenting this conflict repair."
+- **Result:** Merged `main` into the PR branch, retained its new task 30 entry before the branch's task 31 entry, and added this task 32 entry. The non-conflicting SQLite adapter changes from `main` were retained.
+- **Verification:** `git diff --cached --check` passed, and no conflict markers or unmerged paths remain. `flutter test test/architecture/dependency_rule_test.dart` could not run because Flutter is not installed (`flutter: command not found`); `flutter analyze` was not run.
 
 ## Critical evaluation
 
