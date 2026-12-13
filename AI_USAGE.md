@@ -395,6 +395,40 @@ AI-assisted.
 - **Verification and limitations:** `flutter analyze` reported no issues and `flutter test` passed 258 tests. The rule test does not cover `ui`, which may import the composition root.
 - **Teammate review:** a teammate noted that the rule test only read single-quoted `import` lines. It now also reads `export`, `part` and double-quoted directives; a directive split across lines before its URI is still missed.
 
+### 31. Align the diagrams with main and complete the README
+
+- **Date / commits:** 2026-12-13, branch `docs/diagrams-and-readme`, PR #50 against `main`. Commits: `docs(architecture): align diagrams with main and complete the README` and `docs(ai): record the diagrams and README work in AI_USAGE.md`.
+- **Task, tool and model:** Claude Code (desktop app), Claude Opus 5.5. The coordinator reviewed a teammate's branch, ran four delegated writers in parallel (class diagram, layer diagram, extensibility diagram and guide, README), took the screenshots on the iOS simulator, exported every diagram with draw.io Desktop and reviewed the images. A fifth agent rerouted the class diagram edges.
+- **Prompt (faithful English paraphrase):** "Tell me whether anything in Oscar's branch is worth keeping; the diagram, for example, since we must update it." Then: "Do the class diagram, also start the extensibility one and whatever else is missing, in parallel, and make the README look good." Then: "Install draw.io to export the images and check that every arrow and class shows correctly."
+- **Findings on the teammate's branch (`feat/game-strategy-integration`):**
+  - The typed-session refactor moved the type check instead of removing it, added about 400 net lines and one new UI → infrastructure import. The team did not take it.
+  - Its UML audit fixed real mismatches between the diagram and the code, so the class diagram started from that version.
+- **Team decisions and result:**
+  - **Class diagram:** the classes of the rejected refactor and 13 false `ICommandHandler` realizations were removed. The diagram now matches `main`, including `LevelGameIds`, `GameController`, `FitMappers` and the Sort cap from #48. Teammates' review notes were kept.
+  - **Layer diagram:** updated with storage, HTTP, auth, saved games, tutorials and the AOP decorators. It flags the adapters → `LocalDatabase` import, which #49 removes.
+  - **Extensibility:** a new diagram with the generic engine at the center and the extension points highlighted, plus `docs/EXTENSIBILITY.md`, a step-by-step guide for a fifth variant that lists the registration points honestly.
+  - **README:** rewritten to section 6.1 of the assignment, with the three diagrams and screenshots of the four variants.
+- **Evidenced AI errors and corrections:**
+  1. **Wrong handoff list.** The coordinator told the class diagram writer that `IGameModule`, `GameStartKind`, `AuthenticatedCommandAuthorization` and `SetGamePausedUseCase` were not on `main`. The writer checked `lib/`, found them and kept them.
+  2. **Invisible edges.** The teammate's version drew 356 edges in fixed white for draw.io's dark mode, so they vanished in light mode and in exports. The export review caught it; the edges now use draw.io's default color.
+  3. **Covered text.** In the extensibility diagram, template-parameter boxes covered the `IVariantFactory` stereotype, part of `GameModule`'s text and two subtitles. The rendered image showed it; the boxes were raised and the subtitles shortened.
+  4. **Edges through boxes.** Rerouted edges without waypoints crossed 166 times over unrelated boxes. A checker on draw.io's SVG export measured it, and the rerouting brought it to 0.
+  5. **Bad first export.** The first class diagram PNG was cut off and showed the wrong tab: draw.io truncates very large PNGs and its `-p` option counts pages from 1. The diagrams were exported through PDF with the right page.
+- **Verification and limitations:**
+  - Every `.drawio` file parses, with no dangling edges, and every class in the class diagram exists in `lib/`.
+  - Every relative link and image in `README.md` and `docs/EXTENSIBILITY.md` resolves.
+  - The images were reviewed visually. Some rerouted edges take long detours around the mapper area and could be tidied by hand in draw.io.
+  - `docs/diagrams/clean-architecture.svg` is no longer referenced and was left in place.
+- **Teammate review:** a teammate's review of PR #50 found three README claims that the code and the extensibility guide contradicted: a fifth variant needing only "one registration line", every request having a command handler, and controllers sitting in the frameworks layer without comment. The README now matches the code and documents the controller's coupling to Flutter as a known deviation. The review also proposed typing moves per session; the team deferred it because the stale-move risk was not reproduced.
+
+### 32. Resolve PR #50 conflicts and preserve AI usage entries
+
+- **Date / branch / pull request:** 2026-12-13, `docs/diagrams-and-readme`, PR #50.
+- **Task, tool and model:** Resolve the merge conflict with `main` while preserving every `AI_USAGE.md` entry. GitHub Copilot; the model was automatically selected and is not reported in this session.
+- **Prompt (faithful English paraphrase):** "Resolve the merge conflicts in this pull request, keep all `AI_USAGE.md` entries from both branches, place this branch's entry after all entries from `main`, and add an entry documenting this conflict repair."
+- **Result:** Merged `main` into the PR branch, retained its new task 30 entry before the branch's task 31 entry, and added this task 32 entry. The non-conflicting SQLite adapter changes from `main` were retained.
+- **Verification:** `git diff --cached --check` passed, and no conflict markers or unmerged paths remain. `flutter test test/architecture/dependency_rule_test.dart` could not run because Flutter is not installed (`flutter: command not found`); `flutter analyze` was not run.
+
 ## Critical evaluation
 
 - **Approximate share of AI-assisted code:** _TODO_
