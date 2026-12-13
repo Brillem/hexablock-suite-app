@@ -38,4 +38,10 @@ abstract class GameContext<
 
   /// Builds the variant result once the game has ended.
   Either<GameError, TResult> getEndGameResult(GameOutcome outcome);
+
+  /// The result of the run so far, for variants whose runs rarely end.
+  ///
+  /// Most variants store progress only when the game ends, so they refuse.
+  Either<GameError, TResult> getProgressSoFar() =>
+      const Left(GameError('Progress is stored when the game ends'));
 }

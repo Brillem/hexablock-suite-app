@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../../domain/core/either.dart';
 import '../../domain/core/game_error.dart';
 import '../../domain/engine/game_engine.dart';
@@ -27,7 +29,7 @@ final class GameSession<
   final IMoveMapper<TMove> _moves;
   final GameSnapshotDto Function(TContext context) _snapshotOf;
   final IEventMapper _events;
-  final void Function(TResult result)? _onFinished;
+  final FutureOr<void> Function(TResult result)? _onFinished;
 
   /// The snapshot of the confirmed context.
   GameSnapshotDto current() => _project(_engine.currentContext);
@@ -49,6 +51,15 @@ final class GameSession<
 
   @override
   Either<GameError, GameSnapshotDto> redo() => _engine.redo().map(_project);
+
+  @override
+  Future<void> saveProgressSoFar() async {
+    if (_engine.outcome != GameOutcome.playing) return;
+    final onFinished = _onFinished;
+    if (onFinished == null) return;
+    final result = _engine.currentContext.getProgressSoFar();
+    if (result case Right(:final value)) await onFinished(value);
+  }
 
   GameSnapshotDto _project(TContext context) => _snapshotOf(context).withStatus(
     outcome: _engine.outcome,

@@ -86,6 +86,10 @@ class GameController extends ChangeNotifier {
   /// resumed Fit level keeps its seconds.
   Future<void> checkpoint() => _suite.checkpointGame.execute();
 
+  /// Stores the run's best so far when the player leaves a game that
+  /// rarely ends (Merge), so the home screen shows it.
+  Future<void> saveProgressSoFar() => _suite.saveProgressSoFar.execute();
+
   /// Stops or restarts the game clock, so paused time is not counted.
   void setPaused(bool paused) => _suite.setGamePaused.execute(paused);
 

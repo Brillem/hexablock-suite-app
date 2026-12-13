@@ -40,5 +40,34 @@ void main() {
       // Then
       api.thenNoProgressIsStored();
     });
+
+    test('should_store_the_merge_best_tile_when_the_player_leaves_a_run_in_progress', () async {
+      // Given
+      final api = await HexaSuiteTestApi().givenAMergeGameInProgress();
+      await api.whenATileSlides();
+
+      // When
+      await api.whenThePlayerLeavesTheGame();
+      await api.whenProgressIsLoaded(HexaModes.hexaMerge);
+
+      // Then
+      api.thenTheStoredMergeBestIsTheCurrentRun();
+    });
+
+    test(
+      'should_store_nothing_when_the_player_leaves_a_lines_run_in_progress',
+      () async {
+        // Given
+        final api = await HexaSuiteTestApi().givenALinesGameInProgress();
+        await api.givenAFirstPiecePlacedInTheCenter();
+
+        // When
+        await api.whenThePlayerLeavesTheGame();
+        await api.whenProgressIsLoaded(HexaModes.hexaLine);
+
+        // Then
+        api.thenNoProgressIsStored();
+      },
+    );
   });
 }

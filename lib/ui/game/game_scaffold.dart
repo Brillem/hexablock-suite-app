@@ -114,13 +114,18 @@ class _GameScaffoldState extends State<GameScaffold>
   bool _menuOpen = false;
 
   /// Stops the clock and saves the game when the app leaves the screen, and
-  /// restarts the clock when the player comes back to the game.
+  /// restarts the clock when the player comes back to the game. Going to the
+  /// background also stores a Merge run's best so far, in case the app is
+  /// closed from there.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.inactive ||
         state == AppLifecycleState.paused) {
       widget.controller.setPaused(true);
       widget.controller.checkpoint();
+      if (state == AppLifecycleState.paused) {
+        widget.controller.saveProgressSoFar();
+      }
     } else if (state == AppLifecycleState.resumed && !_menuOpen) {
       widget.controller.setPaused(false);
     }
@@ -141,6 +146,8 @@ class _GameScaffoldState extends State<GameScaffold>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    // Leaving the screen stores a Merge run's best so far for the home card.
+    widget.controller.saveProgressSoFar();
     widget.controller.removeListener(_onChange);
     _tutorial?.dispose();
     _stopWaiting();
@@ -231,7 +238,7 @@ class _GameScaffoldState extends State<GameScaffold>
 
         void back() {
           close();
-          Navigator.of(context).maybePop();
+          _leave();
         }
 
         return won
@@ -265,6 +272,13 @@ class _GameScaffoldState extends State<GameScaffold>
     );
   }
 
+  /// Leaves the game screen after storing a Merge run's best so far, so the
+  /// home screen reloads it when it comes back into view.
+  Future<void> _leave() async {
+    await widget.controller.saveProgressSoFar();
+    if (mounted) Navigator.of(context).maybePop();
+  }
+
   /// Opens the pause menu; RESTART asks first while a run is in progress,
   /// and CANCEL there goes back to the menu.
   Future<void> _pause() async {
@@ -292,7 +306,7 @@ class _GameScaffoldState extends State<GameScaffold>
           case null || PauseChoice.resume:
             return;
           case PauseChoice.quit:
-            Navigator.of(context).maybePop();
+            _leave();
             return;
           case PauseChoice.tutorial:
             _tutorial?.replay(moves: widget.controller.snapshot?.moves ?? 0);
@@ -356,7 +370,7 @@ class _GameScaffoldState extends State<GameScaffold>
                         title: widget.title,
                         accent: widget.accent,
                         showUndo: widget.showUndo,
-                        onBack: () => Navigator.of(context).maybePop(),
+                        onBack: _leave,
                         onUndo: snapshot != null && snapshot.canUndo
                             ? _undo
                             : null,
