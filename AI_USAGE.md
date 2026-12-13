@@ -429,6 +429,15 @@ AI-assisted.
 - **Result:** Merged `main` into the PR branch, retained its new task 30 entry before the branch's task 31 entry, and added this task 32 entry. The non-conflicting SQLite adapter changes from `main` were retained.
 - **Verification:** `git diff --cached --check` passed, and no conflict markers or unmerged paths remain. `flutter test test/architecture/dependency_rule_test.dart` could not run because Flutter is not installed (`flutter: command not found`); `flutter analyze` was not run.
 
+### 36. Deal only Hexa Lines trays whose three pieces can all be played
+
+- **Date / branch / pull request:** 2026-12-13, `fix/lines-survivable-tray`.
+- **Task, tool and model:** Stop Hexa Lines from dealing a tray that ends the game before it can be played. Claude Code, Claude Opus.
+- **Prompt (faithful English paraphrase):** "I lost with three pieces in the tray. Make sure the tray always leaves a move. Not only one piece: there must be at least one way to play all three, so you never lose to an impossible tray."
+- **Result:** `LinesResolution` now checks each refill by simulating the three pieces in every order and position, clearing full lines between placements. If no order places all three, it draws another batch from the same seeded source, up to 100 batches, and otherwise keeps the batch that places the most pieces. Replaying a saved game deals the same trays because the redraws come from the seeded sequence.
+- **Team decisions:** The guarantee is that a solution exists, not that the player finds it. Three single-cell pieces can always be played, because filling the last empty cell clears its lines.
+- **Verification:** Four tests in `test/domain/variants/lines/lines_resolution_test.dart` on a board with isolated holes; the first failed against `main` before the change. `flutter analyze` reported no issues and all 262 tests passed. A simulation of 30 seeded games measured about 2.5 ms per refill on average and 43 ms at worst in debug mode.
+
 ## Critical evaluation
 
 - **Approximate share of AI-assisted code:** _TODO_
