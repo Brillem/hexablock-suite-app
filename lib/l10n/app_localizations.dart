@@ -680,6 +680,12 @@ abstract class AppLocalizations {
   /// **'Combo'**
   String get statCombo;
 
+  /// No description provided for @statGoal.
+  ///
+  /// In en, this message translates to:
+  /// **'Goal'**
+  String get statGoal;
+
   /// No description provided for @statBestTile.
   ///
   /// In en, this message translates to:

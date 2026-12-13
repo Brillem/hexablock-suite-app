@@ -97,6 +97,7 @@
   "tooltipPause": "Pausa",
   "modeLevel": "{mode} · NIVEL {level}",
   "statCombo": "Combo",
+  "statGoal": "Meta",
   "statBestTile": "Mejor ficha",
   "bannerLine": "¡LÍNEA!",
   "bannerLines": "¡{count} LÍNEAS!",

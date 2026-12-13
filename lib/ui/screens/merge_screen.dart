@@ -14,6 +14,7 @@ import '../board/hex_layout.dart';
 import '../game/game_controller.dart';
 import '../game/game_dialogs.dart';
 import '../game/goal_reached_panel.dart';
+import '../game/merge_goal_stat.dart';
 import '../tutorial/tutorial_overlay.dart';
 import '../tutorial/tutorial_targets.dart';
 import '../game/game_hud.dart';
@@ -258,7 +259,10 @@ class _MergeScreenState extends State<MergeScreen>
       stats: (snapshot) => [
         GameStat(label: l10n.statScore, value: '${snapshot.score}', gold: true),
         GameStat(label: l10n.statMoves, value: '${snapshot.moves}'),
-        GameStat(label: l10n.statBestTile, value: '${_bestTile(snapshot)}'),
+        if (snapshot.variant.details case final MergeStateDetailsDto details)
+          mergeGoalStat(details, bestTile: _bestTile(snapshot), l10n: l10n)
+        else
+          GameStat(label: l10n.statBestTile, value: '${_bestTile(snapshot)}'),
       ],
       board: (snapshot) {
         final slide = _slide;

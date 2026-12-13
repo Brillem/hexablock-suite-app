@@ -344,6 +344,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get statCombo => 'Combo';
 
   @override
+  String get statGoal => 'Goal';
+
+  @override
   String get statBestTile => 'Best tile';
 
   @override

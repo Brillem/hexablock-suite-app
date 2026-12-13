@@ -190,6 +190,7 @@
     }
   },
   "statCombo": "Combo",
+  "statGoal": "Goal",
   "statBestTile": "Best tile",
   "bannerLine": "LINE!",
   "bannerLines": "{count} LINES!",
