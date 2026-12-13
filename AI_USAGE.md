@@ -403,6 +403,7 @@ AI-assisted.
   - Every relative link and image in `README.md` and `docs/EXTENSIBILITY.md` resolves.
   - The images were reviewed visually. Some rerouted edges take long detours around the mapper area and could be tidied by hand in draw.io.
   - `docs/diagrams/clean-architecture.svg` is no longer referenced and was left in place.
+- **Teammate review:** a teammate's review of PR #50 found three README claims that the code and the extensibility guide contradicted: a fifth variant needing only "one registration line", every request having a command handler, and controllers sitting in the frameworks layer without comment. The README now matches the code and documents the controller's coupling to Flutter as a known deviation. The review also proposed typing moves per session; the team deferred it because the stale-move risk was not reproduced.
 
 ## Critical evaluation
 

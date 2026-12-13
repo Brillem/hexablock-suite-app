@@ -31,8 +31,9 @@
 
 HexaBlock Suite is a mobile app that bundles four casual puzzle games played on a hexagonal board. All four
 run on a single **generic game engine**: each game is an *instantiation* of the engine with its own cell
-type, move type and rules, never a copy of it. A fifth variant can be added with new classes and one
-registration line, without touching the engine.
+type, move type and rules, never a copy of it. A fifth variant reuses the generic engine and supplies its
+own factory, strategies and mappers. The [extensibility guide](docs/EXTENSIBILITY.md) lists the registration
+and integration points.
 
 | Variant | Mode | Goal |
 |---------|------|------|
@@ -72,7 +73,12 @@ every dependency points inward: the domain knows nothing about Flutter, SQLite o
 | 1. Entities | [`lib/domain`](lib/domain) | Generic engine (`GameEngine`, `GameRules`, `GameBoard`, `HexGeometry`), engine states, variant strategies, score policies, progress models. Pure Dart, no imports from outer layers. |
 | 2. Use cases | [`lib/application`](lib/application) | One generic use case per action (`StartRunUseCase`, `StartLevelUseCase`, `ApplyMoveUseCase`, `UndoMoveUseCase`, `SaveProgressUseCase`, ...), ports (`IProgressRepository`, `ILevelRepository`, `IAuthRepository`, ...), DTOs and aspects. |
 | 3. Interface adapters | [`lib/adapters`](lib/adapters) | Repository implementations (`SqliteProgressRepository`, `HybridProgressRepository`, `OfflineFirstLevelRepository`, `HttpAuthRepository`) and mappers between domain objects and DTOs. |
-| 4. Frameworks and drivers | [`lib/infrastructure`](lib/infrastructure), [`lib/ui`](lib/ui) | Flutter widgets and controllers, `LocalDatabase`, `HttpApiClient`, `SecureTokenStorage`, and the composition root `HexaSuiteComposition`. |
+| 4. Frameworks and drivers | [`lib/infrastructure`](lib/infrastructure), [`lib/ui`](lib/ui) | Flutter widgets and their controllers, `LocalDatabase`, `HttpApiClient`, `SecureTokenStorage`, and the composition root `HexaSuiteComposition`. |
+
+The assignment places controllers among the interface adapters. Here `GameController` turns screen actions into
+commands and use-case results into view state, which is that role, but it lives in `lib/ui` because it extends
+Flutter's `ChangeNotifier` and reaches the use cases through `HexaSuiteComposition`. This coupling is a known
+deviation, kept so the controller can drive Flutter's rebuilds directly.
 
 Use cases are written once for all variants. There is no `ApplyLinesMoveUseCase`: `ApplyMoveUseCase`
 forwards the move to the active `IGameSession`, and the typed `GameModule` closes the generics per variant.
@@ -144,7 +150,7 @@ named in the table.
 | **Strategy** | Behavioral | [`Movement`](lib/domain/rules/movement.dart), [`IResolutionModel`](lib/domain/rules/i_resolution_model.dart), [`IScorePolicy`](lib/domain/rules/i_score_policy.dart), [`IPieceRotation`](lib/domain/rules/i_piece_rotation.dart), [`PieceSource`](lib/domain/pieces/piece_source.dart), [`IProgressModel`](lib/domain/progress/i_progress_model.dart) | Moves, resolution, scoring, rotation, piece supply and progress vary per variant. `GameRules` composes them, so the engine has no variant conditionals. |
 | **State** | Behavioral | [`StateEngine`](lib/domain/engine/state_engine.dart), `PlayingState`, `ResolvingState`, `PausedState`, `VictoryState`, `DefeatState` | What the engine allows (move, pause, result) depends on the game phase. Each phase is a class instead of a flag check. |
 | **Memento** | Behavioral | [`History`](lib/domain/engine/history.dart) | Stores context snapshots for undo/redo; depth and redo are configured per variant (Fit: full undo/redo, Merge: one undo). |
-| **Command** | Behavioral | [`ICommandHandler`](lib/application/ports/i_command_handler.dart), [`command_dtos.dart`](lib/application/dtos/command_dtos.dart) | Every request is an object with one handler, which is what lets aspects wrap any use case uniformly. |
+| **Command** | Behavioral | [`ICommandHandler`](lib/application/ports/i_command_handler.dart), [`command_dtos.dart`](lib/application/dtos/command_dtos.dart) | The game actions (start run, start level, resume, apply, undo, redo) and the leaderboard query are command objects handled through `ICommandHandler`, so the aspects can wrap them without changing them. The other use cases are called directly. |
 | **Iterator** | Behavioral | [`BoardIterator`](lib/domain/board/board_iterator.dart), `LinealIterator`, `NeighborhoodIterator` | Walks the board along an axis or a neighborhood without exposing its storage. |
 | **Observer** | Behavioral | [`GameController`](lib/ui/game/game_controller.dart) (`ChangeNotifier`) | Screens rebuild when the controller publishes a new snapshot and the events of the last turn. |
 
