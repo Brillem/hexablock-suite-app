@@ -1,7 +1,7 @@
 import 'package:sqflite/sqflite.dart' as sqflite;
 
 import '../../application/ports/i_tutorial_progress_store.dart';
-import '../../infrastructure/storage/local_database.dart';
+import '../storage/sqlite_database.dart';
 
 /// SQLite-backed [ITutorialProgressStore] over the `tutorial_progress` table.
 ///
@@ -10,14 +10,14 @@ import '../../infrastructure/storage/local_database.dart';
 final class SqliteTutorialStore implements ITutorialProgressStore {
   SqliteTutorialStore({required this._localDatabase, this._clock});
 
-  final LocalDatabase _localDatabase;
+  final ISqliteDatabase _localDatabase;
   final DateTime Function()? _clock;
 
   @override
   Future<bool> hasSeen(String tutorialId) async {
     final db = await _localDatabase.database;
     final rows = await db.query(
-      LocalDatabase.tutorialProgressTable,
+      SqliteTables.tutorialProgress,
       columns: const <String>['tutorial_id'],
       where: 'tutorial_id = ?',
       whereArgs: <Object>[tutorialId],
@@ -30,7 +30,7 @@ final class SqliteTutorialStore implements ITutorialProgressStore {
   Future<void> markSeen(String tutorialId) async {
     final db = await _localDatabase.database;
     final seenAt = (_clock?.call() ?? DateTime.now()).toUtc();
-    await db.insert(LocalDatabase.tutorialProgressTable, <String, Object?>{
+    await db.insert(SqliteTables.tutorialProgress, <String, Object?>{
       'tutorial_id': tutorialId,
       'seen_at': seenAt.toIso8601String(),
     }, conflictAlgorithm: sqflite.ConflictAlgorithm.ignore);
