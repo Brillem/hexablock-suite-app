@@ -4,20 +4,42 @@ import '../../game/game_context.dart';
 import '../../game/game_outcome.dart';
 import '../../progress/results.dart';
 
-/// Hexa Merge state: a board of numbered tiles and the value that wins.
+/// Hexa Merge state: a board of numbered tiles, the goal tile and whether
+/// the run has reached it.
 ///
-/// Merge has no tray: new tiles spawn directly on the board.
+/// Merge has no tray: new tiles spawn directly on the board. Reaching the
+/// goal does not end the run: play goes on until no slide is left.
 final class MergeContext extends GameContext<int, ScoreResult, MergeContext> {
   MergeContext({
     required super.board,
     required this._targetValue,
     super.currentScore,
     super.moves,
+    this._goalReached = false,
   });
 
   final int _targetValue;
+  bool _goalReached;
 
-  /// The tile value that wins the game.
+  /// Whether a tile has reached [targetValue] in this run.
+  bool get goalReached => _goalReached;
+
+  /// The highest tile on the board, or 0 when the board is empty.
+  int get bestTile {
+    var best = 0;
+    for (final position in board.getPositions()) {
+      final value = board.getValue(position);
+      if (value != null && value > best) best = value;
+    }
+    return best;
+  }
+
+  /// Records that the goal was reached; it stays reached for the run.
+  void markGoalReached() {
+    _goalReached = true;
+  }
+
+  /// The goal tile value.
   int get targetValue => _targetValue;
 
   @override
@@ -26,12 +48,13 @@ final class MergeContext extends GameContext<int, ScoreResult, MergeContext> {
     targetValue: _targetValue,
     currentScore: currentScore,
     moves: moves,
+    goalReached: _goalReached,
   );
 
-  /// The final score counts after a victory and after a defeat.
+  /// The final score and best tile count after a victory and a defeat.
   @override
   Either<GameError, ScoreResult> getEndGameResult(GameOutcome outcome) =>
       outcome == GameOutcome.playing
       ? const Left(GameError('The game has not ended'))
-      : Right(ScoreResult(finalScore: currentScore));
+      : Right(ScoreResult(finalScore: currentScore, bestTile: bestTile));
 }

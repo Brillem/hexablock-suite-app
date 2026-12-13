@@ -60,10 +60,10 @@ final class InMemoryLocalProgressStore implements ILocalProgressStore {
       );
     }
 
-    final comparison = _codec.compareExistingToIncoming(existing.entry, entry);
-    if (comparison < 0) {
+    final best = _codec.bestOf(existing.entry, entry);
+    if (!_codec.sameRecord(best, existing.entry)) {
       existing
-        ..entry = entry
+        ..entry = best
         ..updatedAt = timestamp
         ..isPending = true;
     }
@@ -135,16 +135,12 @@ final class InMemoryLocalProgressStore implements ILocalProgressStore {
       return;
     }
 
-    final comparison = _codec.compareExistingToIncoming(existing.entry, entry);
-    if (comparison < 0) {
+    final best = _codec.bestOf(existing.entry, entry);
+    if (!_codec.sameRecord(best, existing.entry)) {
       existing
-        ..entry = entry
-        ..updatedAt = timestamp
-        ..isPending = false;
-    } else if (comparison == 0) {
-      existing.isPending = false;
-    } else {
-      existing.isPending = true;
+        ..entry = best
+        ..updatedAt = timestamp;
     }
+    existing.isPending = !_codec.sameRecord(best, entry);
   }
 }

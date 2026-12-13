@@ -150,5 +150,85 @@ void main() {
       await api.thenPendingKeysForGameEqual('lines', <String>['score']);
       await api.thenPendingKeysForGameEqual('sort', <String>['level:1']);
     });
+
+    test('should_keep_the_best_score_and_the_best_tile_when_merge_runs_improve_either', () async {
+      // Arrange
+      api.givenAnEmptySqliteProgressStore();
+      await api.givenStoredSyncedEntry(
+        gameId: 'merge',
+        entry: ProgressSyncMother.mergeScore(900, bestTile: 128),
+      );
+
+      // Act
+      await api.whenLocalEntryIsUpserted(
+        gameId: 'merge',
+        entry: ProgressSyncMother.mergeScore(400, bestTile: 256),
+      );
+      await api.whenLocalEntryIsUpserted(
+        gameId: 'merge',
+        entry: ProgressSyncMother.mergeScore(1200, bestTile: 64),
+      );
+
+      // Assert
+      await api.thenScoreForGameEquals('merge', 1200);
+      await api.thenBestTileForGameEquals('merge', 256);
+      await api.thenPendingKeysForGameEqual('merge', <String>['score']);
+    });
+
+    test('should_stay_synced_when_a_merge_run_improves_neither_best', () async {
+      // Arrange
+      api.givenAnEmptySqliteProgressStore();
+      await api.givenStoredSyncedEntry(
+        gameId: 'merge',
+        entry: ProgressSyncMother.mergeScore(900, bestTile: 256),
+      );
+
+      // Act
+      await api.whenLocalEntryIsUpserted(
+        gameId: 'merge',
+        entry: ProgressSyncMother.mergeScore(500, bestTile: 128),
+      );
+
+      // Assert
+      await api.thenScoreForGameEquals('merge', 900);
+      await api.thenBestTileForGameEquals('merge', 256);
+      await api.thenPendingKeysForGameEqual('merge', <String>[]);
+    });
+
+    test('should_combine_remote_and_local_merge_bests_and_stay_pending_when_local_has_a_better_one', () async {
+      // Arrange
+      api.givenAnEmptySqliteProgressStore();
+      await api.givenStoredSyncedEntry(
+        gameId: 'merge',
+        entry: ProgressSyncMother.mergeScore(300, bestTile: 512),
+      );
+
+      // Act
+      await api.whenRemoteEntryIsMerged(
+        gameId: 'merge',
+        entry: ProgressSyncMother.mergeScore(800, bestTile: 128),
+      );
+
+      // Assert
+      await api.thenScoreForGameEquals('merge', 800);
+      await api.thenBestTileForGameEquals('merge', 512);
+      await api.thenPendingKeysForGameEqual('merge', <String>['score']);
+    });
+
+    test(
+      'should_read_no_best_tile_when_a_stored_score_predates_best_tiles',
+      () async {
+        // Arrange
+        api.givenAnEmptySqliteProgressStore();
+        await api.givenStoredSyncedEntry(
+          gameId: 'merge',
+          entry: ProgressSyncMother.mergeScore(700),
+        );
+
+        // Assert
+        await api.thenScoreForGameEquals('merge', 700);
+        await api.thenBestTileForGameEquals('merge', null);
+      },
+    );
   });
 }

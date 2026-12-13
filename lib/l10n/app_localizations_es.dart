@@ -24,7 +24,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get variantMergeDescription =>
-      'Desliza una ficha a la vez y fusiónalas hasta llegar a 2048.';
+      'Desliza una ficha a la vez y fusiónalas hasta llegar a 256, y sigue más allá.';
 
   @override
   String get variantFitDescription =>
@@ -345,6 +345,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get statCombo => 'Combo';
 
   @override
+  String get statGoal => 'Meta';
+
+  @override
   String get statBestTile => 'Mejor ficha';
 
   @override
@@ -457,7 +460,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get homeTaglineLines => 'Limpia líneas. Resiste.';
 
   @override
-  String get homeTaglineMerge => 'Desliza. Fusiona. 2048.';
+  String get homeTaglineMerge => 'Desliza. Fusiona. 256.';
 
   @override
   String get homeTaglineFit => 'Llena la figura.';
@@ -559,4 +562,17 @@ class AppLocalizationsEs extends AppLocalizations {
   String leaderboardYouLabel(String username) {
     return 'TÚ · $username';
   }
+
+  @override
+  String get homeStatBestTile => 'MEJOR FICHA';
+
+  @override
+  String get goalReachedTitle => '¡META LOGRADA!';
+
+  @override
+  String get goalReachedMessage =>
+      'Sigue fusionando: la partida continúa hasta que ninguna ficha se pueda mover.';
+
+  @override
+  String get goalKeepPlaying => 'SEGUIR JUGANDO';
 }

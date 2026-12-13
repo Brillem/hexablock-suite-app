@@ -28,6 +28,7 @@ abstract final class MergeMappers {
               details: MergeStateDetailsDto(
                 targetValue: context.targetValue,
                 spawnEvery: MergeResolution.defaultSpawnEvery,
+                goalReached: context.goalReached,
               ),
             ),
           ),

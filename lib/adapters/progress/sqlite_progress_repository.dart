@@ -74,13 +74,13 @@ final class SqliteProgressRepository implements ILocalProgressStore {
       final existingEntry = _codec.decode(
         existingRow['payload_json']! as String,
       );
-      final comparison = _codec.compareExistingToIncoming(existingEntry, entry);
+      final best = _codec.bestOf(existingEntry, entry);
 
-      if (comparison < 0) {
+      if (!_codec.sameRecord(best, existingEntry)) {
         await txn.update(
           SqliteTables.localProgress,
           <String, Object?>{
-            'payload_json': _codec.encode(entry),
+            'payload_json': _codec.encode(best),
             'updated_at': timestamp.toIso8601String(),
             'sync_status': SqliteTables.syncStatusPending,
           },
@@ -90,7 +90,7 @@ final class SqliteProgressRepository implements ILocalProgressStore {
         return PendingProgressEntry(
           gameId: gameId,
           entryKey: entryKey,
-          entry: entry,
+          entry: best,
           updatedAt: timestamp,
         );
       }
@@ -179,37 +179,25 @@ final class SqliteProgressRepository implements ILocalProgressStore {
       final existingEntry = _codec.decode(
         existingRow['payload_json']! as String,
       );
-      final comparison = _codec.compareExistingToIncoming(existingEntry, entry);
+      final best = _codec.bestOf(existingEntry, entry);
+      // Synced only when the remote already holds every best value; a local
+      // value the remote lacks stays pending so the next sync uploads it.
+      final status = _codec.sameRecord(best, entry)
+          ? SqliteTables.syncStatusSynced
+          : SqliteTables.syncStatusPending;
 
-      if (comparison < 0) {
-        await txn.update(
-          SqliteTables.localProgress,
-          <String, Object?>{
-            'payload_json': _codec.encode(entry),
+      await txn.update(
+        SqliteTables.localProgress,
+        <String, Object?>{
+          if (!_codec.sameRecord(best, existingEntry)) ...<String, Object?>{
+            'payload_json': _codec.encode(best),
             'updated_at': timestamp.toIso8601String(),
-            'sync_status': SqliteTables.syncStatusSynced,
           },
-          where: 'game_id = ? AND entry_key = ?',
-          whereArgs: <Object>[gameId, entryKey],
-        );
-      } else if (comparison == 0) {
-        await txn.update(
-          SqliteTables.localProgress,
-          const <String, Object?>{'sync_status': SqliteTables.syncStatusSynced},
-          where: 'game_id = ? AND entry_key = ?',
-          whereArgs: <Object>[gameId, entryKey],
-        );
-      } else {
-        // Local record is strictly better than remote: preserve it and keep pending.
-        await txn.update(
-          SqliteTables.localProgress,
-          const <String, Object?>{
-            'sync_status': SqliteTables.syncStatusPending,
-          },
-          where: 'game_id = ? AND entry_key = ?',
-          whereArgs: <Object>[gameId, entryKey],
-        );
-      }
+          'sync_status': status,
+        },
+        where: 'game_id = ? AND entry_key = ?',
+        whereArgs: <Object>[gameId, entryKey],
+      );
     });
   }
 }

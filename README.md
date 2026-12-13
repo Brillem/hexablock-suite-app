@@ -39,7 +39,7 @@ and integration points.
 | Variant | Mode | Goal |
 |---------|------|------|
 | **Hexa Lines** | Endless, high score | Place pieces from a tray and clear full lines on any of the three axes. |
-| **Hexa Merge** | Endless, high score, one undo | Slide every tile in one direction; equal tiles merge into a higher value. |
+| **Hexa Merge** | Endless, high score, best tile, one undo | Slide every tile in one direction; equal tiles merge into a higher value. Reaching the 256 goal tile is announced once and play goes on until no tile can move. |
 | **Hexa Sort** | 10 levels | Place color stacks; matching colors transfer in cascades until stacks complete. |
 | **Hexa Fit** | 15 levels, stars, undo/redo | Cover the target figure exactly with the level's pieces, rotating them as needed. |
 

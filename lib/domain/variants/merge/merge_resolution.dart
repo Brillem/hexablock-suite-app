@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import '../../board/i_board.dart';
+import '../../events/goal_reached.dart';
 import '../../game/game_outcome.dart';
 import '../../game/turn_step_result.dart';
 import '../../geometry/coordinate.dart';
@@ -10,14 +11,16 @@ import '../../rules/i_resolution_model.dart';
 import 'merge_context.dart';
 import 'merge_slide_movement.dart';
 
-/// Spawns one tile after every second move and decides the outcome.
+/// Spawns one tile after every second move, announces the goal and decides
+/// the outcome.
 ///
 /// Skipping a spawn on every other move leaves room to line tiles up and
 /// merge them before the board fills.
 ///
-/// Merging happens inside the move, so the resolution emits no events. The
-/// spawn cell comes from a generator fixed by [seed], so the same seed and
-/// the same moves always produce the same game.
+/// Merging happens inside the move. The resolution emits [GoalReached] once
+/// per run, on the turn whose merge first reaches the goal tile; the run
+/// keeps going after it. The spawn cell comes from a generator fixed by
+/// [seed], so the same seed and the same moves always produce the same game.
 final class MergeResolution implements IResolutionModel<int, MergeContext> {
   MergeResolution({
     required this.geometry,
@@ -40,22 +43,24 @@ final class MergeResolution implements IResolutionModel<int, MergeContext> {
   @override
   TurnStepResult<MergeContext> checkResolution(MergeContext context) {
     if (context.moves % spawnEvery == 0) spawnTile(context.board);
-    return TurnStepResult(context: context, events: const []);
+    if (context.goalReached || context.bestTile < context.targetValue) {
+      return TurnStepResult(context: context, events: const []);
+    }
+    context.markGoalReached();
+    return TurnStepResult(
+      context: context,
+      events: [GoalReached(value: context.targetValue)],
+    );
   }
 
-  /// Victory when a tile reaches the target; defeat when no slide is left.
+  /// The run goes on while a slide is left, also after the goal. Once the
+  /// board locks, the run is won if it reached the goal and lost otherwise.
   @override
   GameOutcome checkEndGame(MergeContext context) {
-    final board = context.board;
-    for (final position in board.getPositions()) {
-      final value = board.getValue(position);
-      if (value != null && value >= context.targetValue) {
-        return GameOutcome.victory;
-      }
+    if (MergeSlideMovement(geometry).hasAnyMove(context.board)) {
+      return GameOutcome.playing;
     }
-    return MergeSlideMovement(geometry).hasAnyMove(board)
-        ? GameOutcome.playing
-        : GameOutcome.defeat;
+    return context.goalReached ? GameOutcome.victory : GameOutcome.defeat;
   }
 
   /// Places the next seeded tile in a seeded empty cell and returns that

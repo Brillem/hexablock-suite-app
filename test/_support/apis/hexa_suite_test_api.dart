@@ -232,6 +232,14 @@ final class HexaSuiteTestApi {
   Future<HexaSuiteTestApi> whenFreePlayStarts(HexaModes mode) =>
       _start(StartRunCommand<Object>(mode: mode, options: _optionsFor(mode)));
 
+  /// Starts Merge with only a seed, so the default goal applies.
+  Future<HexaSuiteTestApi> whenMergeStartsWithoutAGoal() => _start(
+    const StartRunCommand<Object>(
+      mode: HexaModes.hexaMerge,
+      options: MergeOptionsDto(seed: 11),
+    ),
+  );
+
   Future<HexaSuiteTestApi> whenFreePlayStartsWithOptionsOf(
     HexaModes mode,
     HexaModes optionsMode,
@@ -364,6 +372,12 @@ final class HexaSuiteTestApi {
   void thenSortStacksHoldAtMost(int chips) {
     final details = _started!.snapshot.variant.details as SortStateDetailsDto;
     expect(details.stackCapacity, chips);
+  }
+
+  void thenTheMergeGoalIs(int value, {required bool reached}) {
+    final details = _currentSnapshot.variant.details as MergeStateDetailsDto;
+    expect(details.targetValue, value);
+    expect(details.goalReached, reached);
   }
 
   void thenATileSpawnsEvery(int moves) {

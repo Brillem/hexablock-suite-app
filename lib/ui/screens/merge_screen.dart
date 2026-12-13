@@ -12,6 +12,9 @@ import '../board/cell_visual.dart';
 import '../board/hex_board.dart';
 import '../board/hex_layout.dart';
 import '../game/game_controller.dart';
+import '../game/game_dialogs.dart';
+import '../game/goal_reached_panel.dart';
+import '../game/merge_goal_stat.dart';
 import '../tutorial/tutorial_overlay.dart';
 import '../tutorial/tutorial_targets.dart';
 import '../game/game_hud.dart';
@@ -20,10 +23,14 @@ import '../game/game_scaffold.dart';
 import '../suite_scope.dart';
 
 /// Hexa Merge: swipe a tile to slide it until it merges or stops.
+///
+/// Reaching the goal tile shows a notice once; the run goes on until no
+/// tile can move.
 class MergeScreen extends StatefulWidget {
-  const MergeScreen({super.key, this.targetValue = 2048});
+  const MergeScreen({super.key, this.targetValue});
 
-  final int targetValue;
+  /// The goal tile; null keeps the game's default goal.
+  final int? targetValue;
 
   @override
   State<MergeScreen> createState() => _MergeScreenState();
@@ -68,19 +75,18 @@ class _MergeScreenState extends State<MergeScreen>
     super.didChangeDependencies();
     final suite = SuiteScope.of(context);
     _record ??= ScoreRecord(suite, HexaModes.hexaMerge);
-    _controller ??= GameController(
-      suite,
-      (suite) => suite.startRun.execute(
+    _controller ??= GameController(suite, (suite) {
+      final seed = math.Random().nextInt(1 << 31);
+      final goal = widget.targetValue;
+      return suite.startRun.execute(
         StartRunCommand<Object>(
           mode: HexaModes.hexaMerge,
-          options: MergeOptionsDto(
-            seed: math.Random().nextInt(1 << 31),
-            targetValue: widget.targetValue,
-          ),
+          options: goal == null
+              ? MergeOptionsDto(seed: seed)
+              : MergeOptionsDto(seed: seed, targetValue: goal),
         ),
-      ),
-      resumes: HexaModes.hexaMerge,
-    )..start();
+      );
+    }, resumes: HexaModes.hexaMerge)..start();
   }
 
   @override
@@ -115,7 +121,18 @@ class _MergeScreenState extends State<MergeScreen>
     final slide = events.whereType<TileSlidDto>().firstOrNull;
     if (slide == null) return;
     await _play(before, slide, merged: events.any((e) => e is TilesMergedDto));
+    final goal = events.whereType<GoalReachedDto>().firstOrNull;
+    if (goal != null && mounted) await _announceGoal(goal.value);
   }
+
+  /// Shows the goal notice once the merge that reached it has played.
+  Future<void> _announceGoal(int value) => showGameDialog<void>(
+    context,
+    builder: (dialogContext) => GoalReachedPanel(
+      value: value,
+      onKeepPlaying: () => Navigator.of(dialogContext).pop(),
+    ),
+  );
 
   /// Slides the tile across the old board, then bounces where it landed.
   Future<void> _play(
@@ -236,10 +253,16 @@ class _MergeScreenState extends State<MergeScreen>
           );
         },
       ),
+      endStats: (snapshot) => [
+        GameStat(label: l10n.statBestTile, value: '${_bestTile(snapshot)}'),
+      ],
       stats: (snapshot) => [
         GameStat(label: l10n.statScore, value: '${snapshot.score}', gold: true),
         GameStat(label: l10n.statMoves, value: '${snapshot.moves}'),
-        GameStat(label: l10n.statBestTile, value: '${_bestTile(snapshot)}'),
+        if (snapshot.variant.details case final MergeStateDetailsDto details)
+          mergeGoalStat(details, bestTile: _bestTile(snapshot), l10n: l10n)
+        else
+          GameStat(label: l10n.statBestTile, value: '${_bestTile(snapshot)}'),
       ],
       board: (snapshot) {
         final slide = _slide;

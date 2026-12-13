@@ -12,28 +12,32 @@ sealed class GameSummary {
   double get progress;
 }
 
-/// Lines and Merge: the best final score of any run.
-///
-/// TODO(team): Merge's card shows BEST TILE in the design, but the app does
-/// not store the best tile yet (pending team decision), so it shows the best
-/// score instead.
+/// Lines and Merge: the best final score of any run, and Merge's best tile.
 final class ScoreSummary extends GameSummary {
-  const ScoreSummary({required this.best, required this.target});
+  const ScoreSummary({required this.best, required this.target, this.bestTile});
 
   /// Summarizes [progress]; [target] is the score that fills the bar.
   factory ScoreSummary.from(ProgressInfo progress, {required int target}) {
     int? best;
+    int? bestTile;
     for (final entry in progress.entries) {
-      if (entry case ScoreEntry(:final points)) {
+      if (entry case ScoreEntry(:final points, bestTile: final tile)) {
         if (best == null || points > best) best = points;
+        if (tile != null && (bestTile == null || tile > bestTile)) {
+          bestTile = tile;
+        }
       }
     }
-    return ScoreSummary(best: best, target: target);
+    return ScoreSummary(best: best, target: target, bestTile: bestTile);
   }
 
   /// The best score, or null before the first finished run.
   final int? best;
   final int target;
+
+  /// Merge only: the highest tile ever reached, or null when none was
+  /// stored (Lines, or Merge runs saved before best tiles were kept).
+  final int? bestTile;
 
   @override
   bool get neverPlayed => best == null;

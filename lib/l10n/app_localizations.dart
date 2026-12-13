@@ -125,7 +125,7 @@ abstract class AppLocalizations {
   /// No description provided for @variantMergeDescription.
   ///
   /// In en, this message translates to:
-  /// **'Slide one tile at a time and merge your way to 2048.'**
+  /// **'Slide one tile at a time and merge your way to 256, then keep going.'**
   String get variantMergeDescription;
 
   /// No description provided for @variantFitDescription.
@@ -680,6 +680,12 @@ abstract class AppLocalizations {
   /// **'Combo'**
   String get statCombo;
 
+  /// No description provided for @statGoal.
+  ///
+  /// In en, this message translates to:
+  /// **'Goal'**
+  String get statGoal;
+
   /// No description provided for @statBestTile.
   ///
   /// In en, this message translates to:
@@ -875,7 +881,7 @@ abstract class AppLocalizations {
   /// No description provided for @homeTaglineMerge.
   ///
   /// In en, this message translates to:
-  /// **'Slide. Merge. 2048.'**
+  /// **'Slide. Merge. 256.'**
   String get homeTaglineMerge;
 
   /// No description provided for @homeTaglineFit.
@@ -1051,6 +1057,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'YOU · {username}'**
   String leaderboardYouLabel(String username);
+
+  /// No description provided for @homeStatBestTile.
+  ///
+  /// In en, this message translates to:
+  /// **'BEST TILE'**
+  String get homeStatBestTile;
+
+  /// No description provided for @goalReachedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'GOAL REACHED!'**
+  String get goalReachedTitle;
+
+  /// No description provided for @goalReachedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep merging: the run goes on until no tile can move.'**
+  String get goalReachedMessage;
+
+  /// No description provided for @goalKeepPlaying.
+  ///
+  /// In en, this message translates to:
+  /// **'KEEP PLAYING'**
+  String get goalKeepPlaying;
 }
 
 class _AppLocalizationsDelegate

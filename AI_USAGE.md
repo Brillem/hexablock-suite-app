@@ -429,7 +429,17 @@ AI-assisted.
 - **Result:** Merged `main` into the PR branch, retained its new task 30 entry before the branch's task 31 entry, and added this task 32 entry. The non-conflicting SQLite adapter changes from `main` were retained.
 - **Verification:** `git diff --cached --check` passed, and no conflict markers or unmerged paths remain. `flutter test test/architecture/dependency_rule_test.dart` could not run because Flutter is not installed (`flutter: command not found`); `flutter analyze` was not run.
 
-### 33. Add background music with the shared mute toggle
+### 33. Lower the Hexa Merge goal to 256, keep playing after it and store the best tile
+
+- **Date / branch:** 2026-12-13, `claude/merge-endless-0d30a5` (local commits, not pushed). Backend counterpart: `feat/merge-best-tile` in `hexablock-suite-backend`.
+- **Task, tool and model:** Lower the Merge goal tile to 256, let the run continue after the goal until the board locks, and persist the best tile locally and through the progress sync contract. Claude Code (Claude Opus 5.5).
+- **Prompt (faithful English paraphrase):** "Lower the Merge goal tile to 256. Reaching it must not end the run: tell the player once and let them keep playing until the board locks. Model it with the existing engine states and without variant conditionals in the engine. Persist the best tile in SQLite and through the backend progress contract, show it where Merge's best is shown, write a failing test first for each rule, and do not push."
+- **Result:** `MergeConfig.defaultTargetValue` is 256. `MergeResolution` emits a new `GoalReached` event once per run and keeps the outcome `playing`; once no slide is left, the run is a victory if `MergeContext.goalReached` is set and a defeat otherwise, so the generic `GameEngine` and its states are unchanged. `ScoreResult` and `ScoreEntry` carry an optional `bestTile` (null for Lines). `ProgressStorageCodec.bestOf` keeps the higher score and the higher best tile independently; `ProgressApiMapper` sends and reads `bestTile`, and older local payloads and backend records without it still load. The Merge screen shows a goal notice with KEEP PLAYING and the run's best tile in the end panel; the Home card shows the stored best tile.
+- **Verification:** RED observed before each implementation step (domain goal rules, SQLite best-tile merge, API mapping, goal event mapping, default goal, goal panel and Home card). `flutter analyze` reported no issues and `flutter test` passed 278 tests. On the iOS simulator, a temporary uncommitted build with an 8 goal showed the notice after the merge and the run continued; the 256 default is covered by tests, not by playing to 256 on the simulator.
+- **Follow-up (HUD):** At the user's request ("I want the first goal to be 256 and I only see the current best tile; after 256 add the best tile"), the Merge HUD now shows `Goal 256` until the run reaches it and `Best tile` afterwards (`lib/ui/game/merge_goal_stat.dart`, new `statGoal` string in English and Spanish). Three tests in `test/ui/game/merge_goal_stat_test.dart` failed before the change; `flutter analyze` reported no issues and `flutter test` passed 281 tests. On the simulator, a game saved before the change showed `Goal 2048`, because saved games keep their original goal.
+- **Limitations:** Undoing the move that reached the goal also undoes the notice, so redoing that merge shows it again. Old saved games keep the goal they were started with. The official UML (`docs/Solución HexaSuite.drawio`) still describes the previous Merge victory rule and needs a team-approved update.
+
+### 34. Add background music with the shared mute toggle
 
 - **Date / commits:** 2026-12-13, branch `feat/background-music`. Commit: `feat(audio): add a background music loop silenced by the mute toggle`.
 - **Task, tool and model:** Claude Code (desktop app), Claude Opus 5.5. An assignment review found that the app had sound effects but no background music. The coordinator synthesized an original loop, added the playback logic test-first and checked it on the iOS simulator.
@@ -448,7 +458,7 @@ AI-assisted.
   - On the iOS simulator the app started, and muting and unmuting logged no audio errors. Whether the music sounds right still has to be judged by ear.
   - The mute state is not persisted between launches, as before.
 
-### 34. Publish the Android APK as a GitHub Release
+### 35. Publish the Android APK as a GitHub Release
 
 - **Date / branch / pull request:** 2026-12-13, `ci/release-apk`.
 - **Task, tool and model:** Add a release pipeline for the assignment's release deliverable. Claude Code, Claude Opus.
@@ -457,7 +467,7 @@ AI-assisted.
 - **Team decisions:** Android only, because an iOS build needs Apple signing. The APK keeps Flutter's debug signing, which is enough for sideloading. The backend URL is a repository variable set by the team, not a value in the code.
 - **Verification:** `actionlint` passed. The tag and URL checks were run locally on six combinations and failed or passed as expected. `flutter build apk --release --dart-define=API_BASE_URL=...` produced a 54 MB APK locally. The workflow itself runs only when the first tag is pushed.
 
-### 35. Make the class diagram legible and close the README gaps
+### 36. Make the class diagram legible and close the README gaps
 
 - **Date / branch / pull request:** 2026-12-13, `docs/legibility-and-readme-gaps`.
 - **Task, tool and model:** Audit the README against the assignment, improve the legibility of the official class diagram and align the diagrams with task 30. Claude Code, Claude Opus.
@@ -466,7 +476,7 @@ AI-assisted.
 - **Team decisions:** The team still has to write the AI-assisted share and the team reflection in this file; the AI did not invent them.
 - **Verification:** `xmllint --noout` passed. An edge-crossing checker reported 0 crossings on both pages, and a cell-by-cell comparison showed no change to ids, text, sources or targets apart from the storage update. Full-size crops of the edited areas were inspected. Some review notes moved far from their original place and should be checked by their authors.
 
-### 36. Deal only Hexa Lines trays whose three pieces can all be played
+### 37. Deal only Hexa Lines trays whose three pieces can all be played
 
 - **Date / branch / pull request:** 2026-12-13, `fix/lines-survivable-tray`.
 - **Task, tool and model:** Stop Hexa Lines from dealing a tray that ends the game before it can be played. Claude Code, Claude Opus.
@@ -474,6 +484,14 @@ AI-assisted.
 - **Result:** `LinesResolution` now checks each refill by simulating the three pieces in every order and position, clearing full lines between placements. If no order places all three, it draws another batch from the same seeded source, up to 100 batches, and otherwise keeps the batch that places the most pieces. Replaying a saved game deals the same trays because the redraws come from the seeded sequence.
 - **Team decisions:** The guarantee is that a solution exists, not that the player finds it. Three single-cell pieces can always be played, because filling the last empty cell clears its lines.
 - **Verification:** Four tests in `test/domain/variants/lines/lines_resolution_test.dart` on a board with isolated holes; the first failed against `main` before the change. `flutter analyze` reported no issues and all 262 tests passed. A simulation of 30 seeded games measured about 2.5 ms per refill on average and 43 ms at worst in debug mode.
+
+### 38. Resolve PR #56 conflicts and preserve AI usage entries
+
+- **Date / branch / pull request:** 2026-12-13, `feat/music-release-docs-lines`, PR #56 against `main`.
+- **Task, tool and model:** Resolve the merge conflicts while preserving every `AI_USAGE.md` entry from both branches. GitHub Copilot; the model was automatically selected.
+- **Prompt (faithful English paraphrase):** "Resolve the merge conflicts in this pull request, keep every `AI_USAGE.md` entry from both repository branches, place this branch's entries immediately after all entries from `main`, and add your own entry to record this conflict repair."
+- **Result:** Kept main's Merge goal and best-tile entry before the PR branch's background music, APK release, diagram/README and playable-tray entries; retained all branch entries and renumbered them sequentially. The README changes and non-conflicting code from both branches were also retained.
+- **Verification:** `git diff --cached --check` passed, and no conflict markers or unmerged paths remain. `flutter test` could not run because Flutter is not installed (`flutter: command not found`); `flutter analyze` was not run.
 
 ## Critical evaluation
 
