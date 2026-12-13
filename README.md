@@ -43,7 +43,7 @@ and integration points.
 | **Hexa Fit** | 15 levels, stars, undo/redo | Cover the target figure exactly with the level's pieces, rotating them as needed. |
 
 **Tech stack:** Flutter and Dart, SQLite (`sqflite`) for local persistence, `flutter_secure_storage` for
-the session token, `http` for the REST API, `audioplayers` for sound, and English/Spanish localization.
+the session token, `http` for the REST API, `audioplayers` for sound effects and background music, and English/Spanish localization.
 
 **Backend:** a Node.js + TypeScript REST API lives in
 [hexablock-suite-backend](https://github.com/Brillem/hexablock-suite-backend). It handles JWT authentication,
