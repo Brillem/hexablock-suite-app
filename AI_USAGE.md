@@ -393,6 +393,7 @@ AI-assisted.
 - **Testing approach:** `test/architecture/dependency_rule_test.dart` reads every import in `domain`, `application` and `adapters` and fails when one points to an outer layer. Its RED run listed exactly the four imports.
 - **Evidenced AI errors and corrections:** None recorded.
 - **Verification and limitations:** `flutter analyze` reported no issues and `flutter test` passed 258 tests. The rule test does not cover `ui`, which may import the composition root.
+- **Teammate review:** a teammate noted that the rule test only read single-quoted `import` lines. It now also reads `export`, `part` and double-quoted directives; a directive split across lines before its URI is still missed.
 
 ## Critical evaluation
 
