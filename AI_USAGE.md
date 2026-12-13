@@ -439,6 +439,60 @@ AI-assisted.
 - **Follow-up (HUD):** At the user's request ("I want the first goal to be 256 and I only see the current best tile; after 256 add the best tile"), the Merge HUD now shows `Goal 256` until the run reaches it and `Best tile` afterwards (`lib/ui/game/merge_goal_stat.dart`, new `statGoal` string in English and Spanish). Three tests in `test/ui/game/merge_goal_stat_test.dart` failed before the change; `flutter analyze` reported no issues and `flutter test` passed 281 tests. On the simulator, a game saved before the change showed `Goal 2048`, because saved games keep their original goal.
 - **Limitations:** Undoing the move that reached the goal also undoes the notice, so redoing that merge shows it again. Old saved games keep the goal they were started with. The official UML (`docs/Solución HexaSuite.drawio`) still describes the previous Merge victory rule and needs a team-approved update.
 
+### 34. Add background music with the shared mute toggle
+
+- **Date / commits:** 2026-12-13, branch `feat/background-music`. Commit: `feat(audio): add a background music loop silenced by the mute toggle`.
+- **Task, tool and model:** Claude Code (desktop app), Claude Opus 5.5. An assignment review found that the app had sound effects but no background music. The coordinator synthesized an original loop, added the playback logic test-first and checked it on the iOS simulator.
+- **Prompt (faithful English paraphrase):** "Do the sound part," after the review showed that the assignment asks for sound effects and background music with an option to mute them.
+- **Team decisions and result:**
+  - `tool/generate_music.py` synthesizes `assets/music/loop.wav` from code. The track is an 8-bar chiptune loop in A minor at 110 BPM, about 17 s long, using a pulse lead, triangle bass, an arpeggio and noise percussion. Because the track is generated, it carries no third-party license.
+  - `BackgroundMusic` in `lib/ui/audio/background_music.dart` plays the loop only while the app is in the foreground and sound is on. It listens to the existing `SfxService.muted`, so the home screen's mute toggle silences effects and music together.
+  - The `LoopingTrack` interface keeps `audioplayers` behind `AssetLoopingTrack`, so the rules can be tested with a fake track.
+  - `SfxScope` starts the music and forwards app lifecycle changes, which pauses the music in the background and resumes it in the foreground.
+- **Testing approach:** `test/ui/audio/background_music_test.dart` was written first (RED: the class did not exist). It has 5 tests: the loop plays when sound is on, stays silent when muted until unmuted, pauses and resumes with the toggle, pauses in the background, and stays paused when the app returns muted.
+- **Evidenced AI errors and corrections:**
+  - A debug build launched without `flutter run` showed only a white screen on the simulator.
+  - The check was repeated with `flutter run`.
+- **Verification and limitations:**
+  - `flutter analyze` reported no issues and `flutter test` passed 263 tests.
+  - On the iOS simulator the app started, and muting and unmuting logged no audio errors. Whether the music sounds right still has to be judged by ear.
+  - The mute state is not persisted between launches, as before.
+
+### 35. Publish the Android APK as a GitHub Release
+
+- **Date / branch / pull request:** 2026-12-13, `ci/release-apk`.
+- **Task, tool and model:** Add a release pipeline for the assignment's release deliverable. Claude Code, Claude Opus.
+- **Prompt (faithful English paraphrase):** "Does it make sense to do the releases now? Yes, prepare it."
+- **Result:** Added `.github/workflows/release.yml`. Pushing a `v*` tag checks that the tag matches the `pubspec.yaml` version and that the `API_BASE_URL` repository variable is an `https` URL, then analyzes, tests, builds the release APK against that backend and publishes `hexablock-suite-<tag>.apk` with its SHA-256 checksum as a GitHub Release. `README.md` gained a release badge and download and publishing instructions.
+- **Team decisions:** Android only, because an iOS build needs Apple signing. The APK keeps Flutter's debug signing, which is enough for sideloading. The backend URL is a repository variable set by the team, not a value in the code.
+- **Verification:** `actionlint` passed. The tag and URL checks were run locally on six combinations and failed or passed as expected. `flutter build apk --release --dart-define=API_BASE_URL=...` produced a 54 MB APK locally. The workflow itself runs only when the first tag is pushed.
+
+### 36. Make the class diagram legible and close the README gaps
+
+- **Date / branch / pull request:** 2026-12-13, `docs/legibility-and-readme-gaps`.
+- **Task, tool and model:** Audit the README against the assignment, improve the legibility of the official class diagram and align the diagrams with task 30. Claude Code, Claude Opus.
+- **Prompt (faithful English paraphrase):** "Check that the class diagram is legible, opening the images if necessary. Also review the assignment in parallel, because I know things are missing in the README."
+- **Result:** `README.md` gained Features and Scoring sections, code for the SOLID principles and the Strategy and Abstract Factory patterns, and the save-and-resume and architecture test rows, plus a note that Pact contract tests are not implemented. In `docs/Solución HexaSuite.drawio`, pale green text became `#1B5E20`, review notes were moved off boxes and edges, overlapping edge labels were separated, parallel edges were spread apart, and `GameController` was enlarged so its members are no longer cut off. The storage section now shows the `ISqliteDatabase` port, `SqliteTables` and `LocalDatabase` implementing the port. The layer diagram lost its outward-import warning edge and shows `LocalDatabase ⇢ ISqliteDatabase`. All three PNGs were re-exported; the class diagram PNG went from 28.7 MB to 7.8 MB.
+- **Team decisions:** The team still has to write the AI-assisted share and the team reflection in this file; the AI did not invent them.
+- **Verification:** `xmllint --noout` passed. An edge-crossing checker reported 0 crossings on both pages, and a cell-by-cell comparison showed no change to ids, text, sources or targets apart from the storage update. Full-size crops of the edited areas were inspected. Some review notes moved far from their original place and should be checked by their authors.
+
+### 37. Deal only Hexa Lines trays whose three pieces can all be played
+
+- **Date / branch / pull request:** 2026-12-13, `fix/lines-survivable-tray`.
+- **Task, tool and model:** Stop Hexa Lines from dealing a tray that ends the game before it can be played. Claude Code, Claude Opus.
+- **Prompt (faithful English paraphrase):** "I lost with three pieces in the tray. Make sure the tray always leaves a move. Not only one piece: there must be at least one way to play all three, so you never lose to an impossible tray."
+- **Result:** `LinesResolution` now checks each refill by simulating the three pieces in every order and position, clearing full lines between placements. If no order places all three, it draws another batch from the same seeded source, up to 100 batches, and otherwise keeps the batch that places the most pieces. Replaying a saved game deals the same trays because the redraws come from the seeded sequence.
+- **Team decisions:** The guarantee is that a solution exists, not that the player finds it. Three single-cell pieces can always be played, because filling the last empty cell clears its lines.
+- **Verification:** Four tests in `test/domain/variants/lines/lines_resolution_test.dart` on a board with isolated holes; the first failed against `main` before the change. `flutter analyze` reported no issues and all 262 tests passed. A simulation of 30 seeded games measured about 2.5 ms per refill on average and 43 ms at worst in debug mode.
+
+### 38. Resolve PR #56 conflicts and preserve AI usage entries
+
+- **Date / branch / pull request:** 2026-12-13, `feat/music-release-docs-lines`, PR #56 against `main`.
+- **Task, tool and model:** Resolve the merge conflicts while preserving every `AI_USAGE.md` entry from both branches. GitHub Copilot; the model was automatically selected.
+- **Prompt (faithful English paraphrase):** "Resolve the merge conflicts in this pull request, keep every `AI_USAGE.md` entry from both repository branches, place this branch's entries immediately after all entries from `main`, and add your own entry to record this conflict repair."
+- **Result:** Kept main's Merge goal and best-tile entry before the PR branch's background music, APK release, diagram/README and playable-tray entries; retained all branch entries and renumbered them sequentially. The README changes and non-conflicting code from both branches were also retained.
+- **Verification:** `git diff --cached --check` passed, and no conflict markers or unmerged paths remain. `flutter test` could not run because Flutter is not installed (`flutter: command not found`); `flutter analyze` was not run.
+
 ## Critical evaluation
 
 - **Approximate share of AI-assisted code:** _TODO_
