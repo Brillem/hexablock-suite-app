@@ -448,6 +448,15 @@ AI-assisted.
   - On the iOS simulator the app started, and muting and unmuting logged no audio errors. Whether the music sounds right still has to be judged by ear.
   - The mute state is not persisted between launches, as before.
 
+### 34. Publish the Android APK as a GitHub Release
+
+- **Date / branch / pull request:** 2026-12-13, `ci/release-apk`.
+- **Task, tool and model:** Add a release pipeline for the assignment's release deliverable. Claude Code, Claude Opus.
+- **Prompt (faithful English paraphrase):** "Does it make sense to do the releases now? Yes, prepare it."
+- **Result:** Added `.github/workflows/release.yml`. Pushing a `v*` tag checks that the tag matches the `pubspec.yaml` version and that the `API_BASE_URL` repository variable is an `https` URL, then analyzes, tests, builds the release APK against that backend and publishes `hexablock-suite-<tag>.apk` with its SHA-256 checksum as a GitHub Release. `README.md` gained a release badge and download and publishing instructions.
+- **Team decisions:** Android only, because an iOS build needs Apple signing. The APK keeps Flutter's debug signing, which is enough for sideloading. The backend URL is a repository variable set by the team, not a value in the code.
+- **Verification:** `actionlint` passed. The tag and URL checks were run locally on six combinations and failed or passed as expected. `flutter build apk --release --dart-define=API_BASE_URL=...` produced a 54 MB APK locally. The workflow itself runs only when the first tag is pushed.
+
 ## Critical evaluation
 
 - **Approximate share of AI-assisted code:** _TODO_
