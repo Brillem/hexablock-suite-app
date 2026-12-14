@@ -11,6 +11,7 @@ AI-assisted.
 | Claude Code | Claude Opus 5.5 | Repository scaffolding, documentation templates and architecture diagram drafts |
 | OpenAI Codex | GPT-6.2 Astra | Project coordination, agent configuration and AI usage review |
 | Copilot SDK in VS Code | GPT-6 Luna | Developer tooling and repository workflow |
+| Antigravity | Antigravity (Google DeepMind) | UML-to-code parity auditing, official draw.io class diagram updates and AI usage documentation |
 
 ## Usage log
 
@@ -493,6 +494,22 @@ AI-assisted.
 - **Prompt (faithful English paraphrase):** "Resolve the merge conflicts in this pull request, keep every `AI_USAGE.md` entry from both repository branches, place this branch's entries immediately after all entries from `main`, and add your own entry to record this conflict repair."
 - **Result:** Kept main's Merge goal and best-tile entry before the PR branch's background music, APK release, diagram/README and playable-tray entries; retained all branch entries and renumbered them sequentially. The README changes and non-conflicting code from both branches were also retained.
 - **Verification:** `git diff --cached --check` passed, and no conflict markers or unmerged paths remain. `flutter test` could not run because Flutter is not installed (`flutter: command not found`); `flutter analyze` was not run.
+
+### 39. Audit and align the official class diagram with main
+
+- **Date / branch / pull request:** 2026-12-13, `docs/align-class-diagram-with-main`.
+- **Task, tool and model:** Audit the `DIAGRAMA COMPLETO` and `DOMINIO` tabs of `docs/Solución HexaSuite.drawio` against the current codebase on `main` (commit `156a46b`), update the diagram to close every detected gap after PR #54 and PR #56, and record this work in `AI_USAGE.md`. Antigravity (Google DeepMind; exact underlying model version is not exposed in this session).
+- **Prompt (faithful English paraphrase):** "I am on `main`; check how aligned the `DIAGRAMA COMPLETO` diagram is with the entire application code. Then fix items 1, 2, and 3, record the entry in `AI_USAGE.md` using the repository AI template, leave everything ready on a new branch for committing, and give me a commit message that meets the repository standard."
+- **Result:** Audited all 335 vertices and 342 edges of `DIAGRAMA COMPLETO` against `lib/domain`, `lib/application`, `lib/adapters`, `lib/infrastructure`, `AuthController` and `GameController`, and updated `docs/Solución HexaSuite.drawio` on both `DOMINIO` and `DIAGRAMA COMPLETO`:
+  - **Merge endless mode and `bestTile` (PR #54):** Added `GoalReached` (`extends GameEvent`) on both tabs and `GoalReachedDto` (`extends GameEventDto`) on `DIAGRAMA COMPLETO`; updated `MergeContext` (`_goalReached`, `goalReached`, `bestTile`, `markGoalReached`), `MergeConfig` (`defaultTargetValue = 256`), `MergeOptionsDto`, `MergeStateDetailsDto` (`goalReached`), `ScoreResult` and `ScoreEntry` (`bestTile`), `ScoreProgress` note, and `MergeResolution` note; replaced obsolete `ProgressStorageCodec.compareExistingToIncoming` with `bestOf` and `sameRecord`.
+  - **Hexa Lines playable tray refill (PR #56):** Updated `LinesResolution` with `maxRefillDraws = 100`, `placeableCount`, and its updated behavior note.
+  - **Minor member and constant parity:** Added `GameController.loadError`, `LinesFactory.boardRadius`, `MergeFactory.boardRadius` and `initialTiles`, `StarLevelProgress.threeStarScore` and `twoStarScore`, `GetLeaderboardCommand` limit/offset constants, and `ApiException` error-code constants.
+- **Team decisions and modifications:** Kept UI views, audio (`lib/ui/audio/`), and UI tutorial wrappers (`lib/ui/tutorial/`) outside the architecture class diagram, while keeping `GameController` and `AuthController` as the presentation-to-application bridge. Left the `_TODO_` team-owned fields in the Critical evaluation section untouched. No Dart source code was modified.
+- **Verification and limitations:**
+  - Parsed the updated `docs/Solución HexaSuite.drawio` as XML (`2` diagrams valid) and verified `0` disconnected edges across both tabs.
+  - Re-ran automated inheritance, implementation, and public-member parity checks across `lib/domain`, `lib/application`, `lib/adapters`, `lib/infrastructure`, `AuthController`, and `GameController`: `0` obsolete methods remain (`compareExistingToIncoming` count is `0`), all new inheritance edges resolve cleanly, and only `LocalDatabase`'s intentionally summarized table-name constants remain elided.
+  - Ran bounding-box clearance checks for all newly added and resized cells (adjusting `MergeResolution`'s height to `258` so it keeps 10px clearance above `FitResolution`). Visual inspection in draw.io and re-exporting `docs/images/class-diagram.png` (if desired by the team) still need to be done manually in draw.io.
+- **Lessons learned / limitations:** Checking `git diff` between the last diagram commit (`0b822d8`) and `HEAD` alongside a full XML-vs-code scan reliably catches post-merge drift (such as renamed codec methods and new domain events) without relying on brittle single-pass heuristics.
 
 ## Critical evaluation
 
