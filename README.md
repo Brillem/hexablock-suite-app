@@ -12,6 +12,7 @@
 ![Widget tests](https://img.shields.io/badge/tests-widget-success)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Release](https://img.shields.io/github/v/release/Brillem/hexablock-suite-app?label=Android%20APK)](https://github.com/Brillem/hexablock-suite-app/releases/latest)
+[![Web](https://img.shields.io/badge/play-in%20the%20browser-blueviolet)](https://brillem.github.io/hexablock-suite-app/)
 
 [Description](#description) ·
 [Demo](#demo) ·
@@ -349,6 +350,7 @@ See [docs/testing-architecture.md](docs/testing-architecture.md).
 - Flutter SDK **3.47.9** (stable), the version CI uses
 - Node.js **22.12+** and npm, for the commit-message hook
 - Android Studio (Android SDK) or Xcode (iOS) for a device or emulator
+- Chrome, for the web version
 
 ### Installation
 
@@ -374,6 +376,23 @@ Each [GitHub Release](https://github.com/Brillem/hexablock-suite-app/releases/la
 `hexablock-suite-vX.Y.Z.apk`, built against the deployed backend, with its SHA-256 checksum. Install it on an
 Android device that allows apps from unknown sources.
 
+### Play in the browser
+
+The web version runs at **<https://brillem.github.io/hexablock-suite-app/>**, built against the deployed
+backend. It is the way to play on an iPhone: open the link in Safari and use **Share → Add to Home Screen**
+to launch it like an app. Local data lives in the browser's storage on that device, and the music starts
+after the first tap because browsers block audio until the player interacts.
+
+Browsers have no native SQLite, so the web version runs the same database as WebAssembly through
+[`sqflite_common_ffi_web`](https://pub.dev/packages/sqflite_common_ffi_web) and keeps it in IndexedDB.
+[`main.dart`](lib/main.dart) passes that factory to `LocalDatabase` on the web; the SQL code is shared with
+Android and iOS. To run the web version locally, generate its SQLite files first (they are not committed):
+
+```bash
+dart run sqflite_common_ffi_web:setup
+flutter run -d chrome
+```
+
 ### Publishing a release
 
 [`.github/workflows/release.yml`](.github/workflows/release.yml) runs when a `v*` tag is pushed. It analyzes
@@ -393,6 +412,13 @@ git push origin v1.0.0
 The workflow stops before building if the tag does not match the `pubspec.yaml` version or if
 `API_BASE_URL` is not an `https` URL. The APK is signed with Flutter's debug key, which is enough for
 sideloading but not for the Play Store.
+
+### Publishing the web version
+
+[`.github/workflows/pages.yml`](.github/workflows/pages.yml) runs on every push to `main` and can also be
+started by hand from the **Actions** tab. It builds the web app with the same `API_BASE_URL` variable and
+publishes `build/web` on GitHub Pages. GitHub Pages must use **GitHub Actions** as its source: **Settings →
+Pages → Build and deployment → Source**.
 
 Application ID: `com.hexablocksuite.hexablock_suite`. Level files live in [`assets/levels`](assets/levels).
 

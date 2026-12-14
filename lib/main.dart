@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
 
 import 'adapters/auth/http_auth_repository.dart';
 import 'adapters/leaderboard/http_leaderboard_repository.dart';
@@ -38,7 +40,11 @@ void main() {
     tokenStorage: tokenStorage,
   );
 
-  final localDatabase = LocalDatabase();
+  // Browsers have no native SQLite: on the web the same database runs as
+  // WebAssembly and the browser stores it in IndexedDB.
+  final localDatabase = LocalDatabase(
+    databaseFactory: kIsWeb ? databaseFactoryFfiWeb : null,
+  );
   final localProgressStore = SqliteProgressRepository(
     localDatabase: localDatabase,
   );
