@@ -675,6 +675,18 @@ AI-assisted.
 - **Evidenced AI errors:** None observed.
 - **Verification and limitations:** Automated markdown link/image audit across `README.md`, `docs/EXTENSIBILITY.md`, `docs/testing-architecture.md`, `docs/ORCHESTRATOR.md`, `AGENTS.md`, and `CLAUDE.md` reported `0` broken links; `dart format --output=none --set-exit-if-changed lib test` passed (`0` changed); `flutter analyze` reported `0` errors and `0` warnings (only local Flutter `3.50.3` deprecation infos for `package:flutter/material.dart`, which do not appear on CI's Flutter `3.47.9`); all `312` tests passed in `flutter test`; `git diff --check` passed.
 
+### 49. Remove all explanatory notes from the official UML class diagram while preserving the layer color legend
+
+- **Date / branch / pull request:** 2026-12-14, `chore/repo-cleanup`.
+- **Task, tool and model:** Remove every explanatory note (`shape=note`) across all pages of `docs/Solución HexaSuite.drawio` while preserving the four Clean Architecture color/layer legend boxes (`Entities`, `Use cases`, `Interface adapters`, `Infrastructure and frameworks`) and all UML classes, connectors, and layout. Antigravity (Google DeepMind).
+- **Prompt (faithful English paraphrase):** "In `Solución HexaSuite`, remove all notes that explain anything, except the color legend and the layer they represent. Give me the commit message and update `AI_USAGE.md`."
+- **Result:**
+  - Removed all `42` `shape=note` explanatory cells from `docs/Solución HexaSuite.drawio` (`12` on page `DOMINIO` and `30` on page `DIAGRAMA COMPLETO`; `126` XML lines deleted, `0` unrelated lines modified).
+  - Preserved all four layer color-legend boxes (`complete-start-legend-domain`, `complete-start-legend-application`, `complete-start-legend-adapter`, `complete-start-legend-infrastructure`), all UML classes, interfaces, relationships, and existing layout.
+- **Team decisions and modifications:** Kept the four layer legend boxes intact on `DIAGRAMA COMPLETO` per the user's explicit instruction and did not modify any UML class card or relationship. Left `docs/images/class-diagram.png` untouched until the user re-exports the updated diagram from draw.io if desired, and left committing and pushing to the user.
+- **Evidenced AI errors:** None observed.
+- **Verification and limitations:** Re-parsed `docs/Solución HexaSuite.drawio` as XML after editing and verified `0` remaining `shape=note` cells on both pages (`DOMINIO`: `226` cells, `DIAGRAMA COMPLETO`: `635` cells), `4` layer legend cells preserved, and `0` dangling connector edges (`source`/`target` integrity check). `git diff --check` passed. Visual rendering in draw.io and re-exporting `docs/images/class-diagram.png` were not run locally.
+
 ## Critical evaluation
 
 - **Approximate share of AI-assisted code:** _TODO_
