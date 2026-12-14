@@ -76,10 +76,10 @@ first and syncs when a session is active.
 
 ## Demo
 
-| Hexa Lines | Hexa Merge | Hexa Sort | Hexa Fit |
-|:---:|:---:|:---:|:---:|
-| <img src="docs/images/screenshots/lines.png" alt="Hexa Lines" width="200"> | <img src="docs/images/screenshots/merge.png" alt="Hexa Merge" width="200"> | <img src="docs/images/screenshots/sort.png" alt="Hexa Sort" width="200"> | <img src="docs/images/screenshots/fit.png" alt="Hexa Fit" width="200"> |
-| Clear lines on three axes | Slide and merge tiles | Sort stacks by color | Fill the figure exactly |
+| Home | Hexa Lines | Hexa Merge | Hexa Sort | Hexa Fit |
+|:---:|:---:|:---:|:---:|:---:|
+| <img src="docs/images/screenshots/home.png" alt="Home screen" width="170"> | <img src="docs/images/screenshots/lines.png" alt="Hexa Lines" width="170"> | <img src="docs/images/screenshots/merge.png" alt="Hexa Merge" width="170"> | <img src="docs/images/screenshots/sort.png" alt="Hexa Sort" width="170"> | <img src="docs/images/screenshots/fit.png" alt="Hexa Fit" width="170"> |
+| Suite lobby and progress | Clear lines on three axes | Slide and merge tiles | Sort stacks by color | Fill the figure exactly |
 
 ## Architecture
 
