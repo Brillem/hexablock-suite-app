@@ -648,6 +648,19 @@ AI-assisted.
 - **Evidenced AI errors:** None observed.
 - **Verification and limitations:** `git diff --check` passed, and the entries appear in the intended order (#44 from `main`, the PR entry as #45, then this entry as #46). No tests were run because the change is documentation-only.
 
+### 47. Design and install custom HexaBlock Suite launcher icons and prepare v1.0.2 release
+
+- **Date / branch / pull request:** 2026-12-14, `feat/ui-app-icon`.
+- **Task, tool and model:** Design a custom app icon matching the in-game retro casino felt and chunky hexagonal tile art (`RetroPalette`, `ChunkyTiles`, `MarqueeHeader`), install all Android (legacy + API 26 adaptive), iOS, and Web launcher icons, bump the app version for the next Android release (`1.0.2+3`), and verify the Android release APK build. Antigravity (Google DeepMind; image generation via the built-in Nano Banana `image-generator` subagent).
+- **Prompt (faithful English paraphrase):** "Could you make me an app logo based on the game's UI and art so it stops showing the default Flutter icon? I like option 2; please set it as the game's logo and prepare/deploy the new Android version."
+- **Result:**
+  - Generated two 1:1 retro icon proposals from `RetroPalette`, `ChunkyTiles`, and `MarqueeHeader`; the user chose Option 2 (deep emerald casino felt grid with a 7-hex honeycomb rosette of chunky tiles and stacked gold center chip).
+  - Saved the 1024×1024 master PNG in `assets/icon/app_icon.png` and generated all platform icons: Android legacy `mipmap-{mdpi,hdpi,xhdpi,xxhdpi,xxxhdpi}/ic_launcher.png`, Android API 26 adaptive icon (`mipmap-anydpi-v26/ic_launcher.xml`, `values/ic_launcher_background.xml`, and safe-zone-padded `drawable-{mdpi,hdpi,xhdpi,xxhdpi,xxxhdpi}/ic_launcher_foreground.png`), all 15 opaque iOS `AppIcon.appiconset` PNGs, and Web `favicon.png` + `web/icons/Icon-{192,512}` / `Icon-maskable-{192,512}.png`.
+  - Bumped `pubspec.yaml` from `version: 1.0.1+2` to `version: 1.0.2+3` so tag `v1.0.2` aligns with `.github/workflows/release.yml`.
+- **Team decisions and modifications:** Kept the change scoped to launcher assets, `pubspec.yaml` version bump, and this log entry without modifying domain, application, or UML contracts. Left commit, PR merge, and `v1.0.2` tag push to the user per repository workflow (`main` is protected and `.github/workflows/release.yml` injects the deployed `API_BASE_URL` secret/variable).
+- **Evidenced AI errors:** None observed during icon generation or build verification.
+- **Verification and limitations:** Visually inspected generated `mipmap-xxxhdpi/ic_launcher.png` and `drawable-xxxhdpi/ic_launcher_foreground.png` for edge seams and safe-zone centering, and validated both new Android XML files (`ic_launcher.xml`, `ic_launcher_background.xml`). All `312` tests passed in `flutter test`. Local `flutter build apk --release` failed during Gradle plugin resolution due to the local Windows JVM truststore (`PKIX path building failed` against `dl.google.com` / `repo.maven.apache.org`); the official release APK is built and published on `ubuntu-latest` by `.github/workflows/release.yml` once this branch is merged to `main` and tag `v1.0.2` is pushed.
+
 ## Critical evaluation
 
 - **Approximate share of AI-assisted code:** _TODO_
