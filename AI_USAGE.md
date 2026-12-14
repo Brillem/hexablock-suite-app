@@ -587,28 +587,33 @@ AI-assisted.
   - A CORS preflight to the deployed backend from the `https://brillem.github.io` origin returned `access-control-allow-origin: *`.
   - Not verified: Safari on a real iPhone, and the Pages deployment, which needs GitHub Pages enabled with GitHub Actions as its source.
 
-### 44. Fix Flutter Web ghost preview appearing for the next piece after drop
+### 44. Cut the per-frame cost that made the web version lag
 
-- **Date / branch / pull request:** 2026-12-13, `fix/ui-web-ghost-preview`.
-- **Task, tool and model:** Diagnose and fix a Flutter Web-only UI bug where dropping a piece caused the ghost preview of the next tray piece to appear immediately on the dropped cell without user drag input, add mouse and touch regression widget tests, and bump the app version to `1.0.1+2` for the upcoming release. Antigravity (Google DeepMind; Gemini 4 Neon).
-- **Prompt (faithful English paraphrase):** "Fix a Flutter Web-only bug where right after dropping a piece on the board, the ghost preview of the next piece appears on the same cell without dragging it. Keep changes strictly in Layer 4 (`lib/ui/`), do not touch `lib/domain/` or `lib/application/`, diagnose the root cause first, enforce clean drag-preview state, add mouse and touch AAA widget tests (`should_[result]_when_[condition]`), and verify CI parity (`dart format`, `flutter analyze`, `flutter test`). Then branch from `main`, bump `pubspec.yaml` to `1.0.1+2`, document the fix in `AI_USAGE.md`, create atomic Conventional Commits, and open a PR to `main`."
+- **Date / branch / pull request:** 2026-12-14, `fix/web-frame-cost`.
+- **Task, tool and model:** Test the deployed GitHub Pages version and find why it lagged on an Android phone. Claude Code (desktop app), Claude Opus 5.5 (`claude-opus-5-5`).
+- **Prompt (faithful English paraphrase):** "Test the GitHub Pages version, it is already deployed. On my Android phone it lags a bit."
 - **Result:**
-  - **Root cause:** In `lib/ui/board/hex_board.dart`, `HexBoard` wrapped the board in `MouseRegion(onHover: ...)` even when `onDropCell != null`, feeding passive `PointerHoverEvent`s into the same `onHoverCell` callback used by `DragTarget`. On Flutter Web (`PointerDeviceKind.mouse`), the cursor remains parked over the dropped cell after `PointerUpEvent` and emits a hover event right after `DragTarget.onAcceptWithDetails` clears `_previewAt(null)`. Because `TrayGameScreen._selected` and `FitScreen._selected` fall back to `pieces.first` when `_selectedId == null` and both screens rendered `ghost` whenever `selected != null && hover != null` without requiring an active drag, the next piece's ghost immediately appeared on that cell.
-  - **UI Layer 4 fix:**
-    - `lib/ui/board/hex_board.dart`: Wrapped `MouseRegion` only when `widget.onHoverCell != null && widget.onDropCell == null`, and cleared `_previewAt(null)` in `onDraggableCanceled` and `onDragEnd` for board-grab drags.
-    - `lib/ui/board/piece_preview.dart`: Keyed `Draggable<HexPieceDrag>` with `ValueKey(id)` to prevent state reuse across tray pieces, and exposed `onDragEnded` invoked via a single `_endDrag()` guard from `onDragCompleted`, `onDraggableCanceled`, and `onDragEnd`.
-    - `lib/ui/screens/tray_game_screen.dart` (Hexa Lines and Hexa Sort) and `lib/ui/screens/fit_screen.dart` (Hexa Fit): Tracked active drag state (`_dragging` / `_draggingTray`), gated `ghost` rendering and `onHoverCell` updates on active drags (or `_lifted != null` in Fit), and cleared preview state unconditionally on drop, placement, grab end, and drag end/cancel.
-  - **Regression widget tests (TDD):** Added mouse and touch regression tests in `test/ui/board/hex_board_test.dart` (`should_not_report_hover_cell_when_mouse_hovers_without_active_drag_over_drop_board`) and `test/ui/tray_game_screen_test.dart` (`should_not_render_next_piece_ghost_when_mouse_remains_over_cell_after_drop`, `should_render_ghost_only_during_active_drag_when_using_touch_pointer`) backed by `HexBoardTestApi` and `TrayGameScreenTestApi`. Both mouse tests failed on the unfixed code (`Expected: null, Actual: '0,0'` and non-empty `ghost`) and passed after the fix.
-  - **Release prep:** Updated `pubspec.yaml` from `version: 1.0.0+1` to `version: 1.0.1+2`.
-- **Team decisions and modifications:** Kept all production edits strictly inside `lib/ui/`, leaving `lib/domain/`, `lib/application/`, and `docs/Solución HexaSuite.drawio` untouched. Left pre-existing untracked/modified workspace files (`pubspec.lock`, `lib/l10n/app_localizations.dart`, `android/build/`) out of the commits.
-- **Evidenced AI errors and corrections:**
-  1. The first draft of `TrayGameScreenTestApi` pumped two frames instead of `pumpAndSettle()` after dropping a piece, leaving `GameSounds.onChange`'s 120 ms timer pending at test teardown; fixed by using `pumpAndSettle()`.
-  2. When extending the mouse test to drag the second piece after hovering, `TrayGameScreenTestApi` created a second `PointerDeviceKind.mouse` gesture with the default device id instead of reusing the existing mouse pointer, triggering a `MouseTracker` assertion; fixed by reusing a single `_mouse` gesture via `_ensureMouse`.
-- **Verification and limitations:**
-  - `dart format --output=none --set-exit-if-changed lib test` passed (`Formatted 367 files (0 changed) in 1.33 seconds`).
-  - `flutter analyze` reported `0` errors, `0` warnings, and `0` new lint infos (only 49 pre-existing `deprecated_member_use` infos for `package:flutter/material.dart` on the local Flutter SDK; CI runs `3.47.9`).
-  - `flutter test` passed all `312` tests (`01:27 +312: All tests passed!`).
-  - Manual browser verification on a live Flutter Web build was not run in this session; mouse hover and drop behavior was verified via `flutter_test` using `PointerDeviceKind.mouse`.
+  - The deployed site loaded with no console errors at a 375×812 mobile viewport.
+  - **Diagnosis:** the AI counted the browser frames that Flutter requested and captured their call stacks in a profile web build.
+    - The idle Home screen kept requesting about 35 frames per second. The stack led to the `FramePositionUpdater` of `audioplayers` 6.8.1, which is the default for every `AudioPlayer`. While a track plays, it schedules a frame on every vsync to publish the playback position, which the game never reads.
+    - On the Lines screen, the looping tutorial guide cost about 19 ms per frame. With no `RepaintBoundary`, every frame painted the board, the tray and the felt background again. The felt alone made about 9,500 `drawRect` calls each time.
+  - **Fix:**
+    - `lib/ui/audio/quiet_audio_player.dart` adds `createQuietAudioPlayer()`, which sets `positionUpdater` to null. `BackgroundMusic` and `SfxService` now use it.
+    - `FeltBackground` puts the felt and its content on separate layers, and draws the dither in one `drawRawPoints` call.
+    - `HexBoard` and the tutorial guide each paint on their own layer.
+- **Team decisions and modifications:** The team accepted the change and asked for a pull request. Domain, application and adapter code are unchanged.
+- **Evidenced AI errors and corrections:** None observed.
+- **Verification:**
+  - `dart format --set-exit-if-changed lib test` passed.
+  - `flutter analyze` reported no issues.
+  - All 309 tests passed in `flutter test`.
+  - Before-and-after measurements used the same profile build at a mobile viewport on a Mac:
+    - the idle Home screen went from about 104 frame requests in 3 s to 0;
+    - the Lines tutorial went from about 19 ms to 1.2 ms per frame, with Flutter keeping up with every browser frame;
+    - a drag and drop cost 3.5 ms per frame on average, with a maximum of 8.9 ms.
+  - Screenshots showed that the tutorial hand still moved, a placed piece cleared a line, and the felt looked the same.
+  - Not covered by an automated test: `AudioPlayer` needs its native plugin and throws `MissingPluginException` in unit tests, and the layer changes only affect rendering.
+  - Not tested on a real Android phone.
 
 ## Critical evaluation
 

@@ -1,6 +1,8 @@
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 
+import 'quiet_audio_player.dart';
+
 /// One chiptune effect per bundled WAV in `assets/sfx/`.
 enum Sfx { tap, place, slide, merge, line, stack, chip, error, win, lose }
 
@@ -42,7 +44,7 @@ class SfxService {
   }
 
   AudioPlayer _playerFor(Sfx sfx) => _players.putIfAbsent(sfx, () {
-    final player = AudioPlayer();
+    final player = createQuietAudioPlayer();
     player.setPlayerMode(PlayerMode.lowLatency).catchError((Object e) {
       debugPrint('[sfx] mode ${sfx.name} failed: $e');
     });
