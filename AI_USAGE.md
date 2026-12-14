@@ -539,6 +539,29 @@ AI-assisted.
 - **Result:** Resolved the conflict in `AI_USAGE.md`, keeping main's #39 unchanged and placing the PR branch's unique UI-fix entry immediately after it as #40, followed by this entry. The merge-tree found `AI_USAGE.md` to be the only conflicting file; all other changed PR files merge automatically.
 - **Verification and limitations:** Checked `AI_USAGE.md` for remaining conflict markers and ran `git diff --check`; both checks passed. Flutter and Dart are not installed in this environment, so no tests or analysis were run.
 
+### 42. Test the generic engine with a fake cell type
+
+- **Date / branch / pull request:** 2026-12-13, `test/engine-fake-cell-type`.
+- **Task, tool and model:** Add the engine test that the assignment requires in §3.6: run `GameEngine` with a test-double cell type to show that it depends on no concrete variant. Claude Code (desktop app), Claude Opus 5.5 (`claude-opus-5-5`).
+- **Prompt (faithful English paraphrase):** "Can you add the engine test with a test cell type?" The request followed a study guide for the project defense that had flagged this test as missing: `GameEngine` was only tested through the Sort and Merge test APIs.
+- **Result:**
+  - `test/_support/fakes/fake_variant.dart`: a fake variant whose cell value, `FakeToken`, no production game uses. It provides `FakeContext`, the `PlaceToken` move, the `TokenPlaced` event, `FakeResult` and the three strategies `FakeMovement`, `FakeResolution` and `FakeScorePolicy`. A token goes on an empty slot and scores its charge. A full board wins, and a token of charge 10 loses. A token with no charge is written and then rejected, so a test can check that the engine drops partial changes. The file imports nothing from `lib/domain/variants`.
+  - `test/_support/apis/game_engine_test_api.dart`: a Testing API with given/when/then steps.
+  - `test/domain/engine/game_engine_test.dart`: 13 tests covering:
+    - the full turn: validate, apply, resolve, score, count the move and evaluate the end;
+    - invalid moves, and moves that fail while they are applied;
+    - victory and defeat results, and rejected moves after the end;
+    - undo and redo, including reopening a won game;
+    - pause and resume;
+    - deep copies returned by `currentContext`.
+- **Team decisions and modifications:** The team accepted the result and asked for a pull request. Production code is unchanged.
+- **Evidenced AI errors and corrections:** None observed.
+- **Verification:**
+  - `dart format --set-exit-if-changed lib test` passed.
+  - `flutter analyze` reported no issues.
+  - All 309 tests passed in `flutter test`.
+  - As a mutation check, removing the `clone()` call that `GameEngine.applyMovement` makes before a turn made three of the new tests fail: partial changes, undo, and reopening a won game. The change was reverted afterwards.
+
 ## Critical evaluation
 
 - **Approximate share of AI-assisted code:** _TODO_
