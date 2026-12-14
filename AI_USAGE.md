@@ -661,6 +661,20 @@ AI-assisted.
 - **Evidenced AI errors:** None observed during icon generation or build verification.
 - **Verification and limitations:** Visually inspected generated `mipmap-xxxhdpi/ic_launcher.png` and `drawable-xxxhdpi/ic_launcher_foreground.png` for edge seams and safe-zone centering, and validated both new Android XML files (`ic_launcher.xml`, `ic_launcher_background.xml`). All `312` tests passed in `flutter test`. Local `flutter build apk --release` failed during Gradle plugin resolution due to the local Windows JVM truststore (`PKIX path building failed` against `dl.google.com` / `repo.maven.apache.org`); the official release APK is built and published on `ubuntu-latest` by `.github/workflows/release.yml` once this branch is merged to `main` and tag `v1.0.2` is pushed.
 
+### 48. Remove obsolete diagrams, unreferenced images, and orphaned UI widgets
+
+- **Date / branch / pull request:** 2026-12-14, `chore/repo-cleanup`.
+- **Task, tool and model:** Audit the repository against the semester project brief (`Enunciado_ProyectoSemestral_HexaBlockSuite_v1.0_2026-10-23.html`) and live code/documentation references, then delete outdated diagrams, unreferenced images, empty placeholders, and orphaned UI widgets without breaking any deliverable, link, or test. Antigravity (Google DeepMind).
+- **Prompt (faithful English paraphrase):** "I noticed there is still outdated clutter in the repository that no longer makes sense today (such as `class-diagram` under `diagrams/`). Please delete everything outdated or that adds no value to what the project needs according to the project brief. Keep the Home screenshot and add it to the README."
+- **Result:**
+  - Removed 10 obsolete or unreferenced documentation files (~5.5 MB): `docs/diagrams/class-diagram.drawio`, `docs/diagrams/clean-architecture.svg`, `docs/diagrams/class/01-domain-geometry-board.svg` through `06-adapters.svg`, `docs/diagrams/.gitkeep`, and `docs/images/domain-diagram.png`.
+  - Kept `docs/images/screenshots/home.png` and added it to the `Demo` screenshot table in `README.md` alongside the four game variants.
+  - Removed 2 orphaned UI widget files left unused after the retro UI restyle (`1323d42`): `lib/ui/widgets/chip_counter.dart` and `lib/ui/widgets/pixel_panel.dart`.
+  - Updated `AGENTS.md`, `docs/ORCHESTRATOR.md`, and `.codex/agents/designer.toml` to remove stale instructions referencing the deleted historical diagram `docs/diagrams/class-diagram.drawio`.
+- **Team decisions and modifications:** Preserved every required deliverable (`docs/Solución HexaSuite.drawio`, `docs/images/class-diagram.png`, `docs/diagrams/clean-architecture.drawio`, `docs/images/clean-architecture.png`, `docs/diagrams/extensibility.drawio`, `docs/images/extensibility.png`, `docs/EXTENSIBILITY.md`, `docs/testing-architecture.md`, the Home and four variant screenshots, `README.md`, `AI_USAGE.md`), domain classes referenced by the official UML (`NoRotate`, `FitPieceFactory`), `tool/generate_music.py`, and the team's AI workflow configuration (`.agents/`, `.claude/`, `.codex/`, `AGENTS.md`, `CLAUDE.md`, `docs/ORCHESTRATOR.md`, `docs/references/`). Left commit and PR creation to the user per repository workflow.
+- **Evidenced AI errors:** None observed.
+- **Verification and limitations:** Automated markdown link/image audit across `README.md`, `docs/EXTENSIBILITY.md`, `docs/testing-architecture.md`, `docs/ORCHESTRATOR.md`, `AGENTS.md`, and `CLAUDE.md` reported `0` broken links; `dart format --output=none --set-exit-if-changed lib test` passed (`0` changed); `flutter analyze` reported `0` errors and `0` warnings (only local Flutter `3.50.3` deprecation infos for `package:flutter/material.dart`, which do not appear on CI's Flutter `3.47.9`); all `312` tests passed in `flutter test`; `git diff --check` passed.
+
 ## Critical evaluation
 
 - **Approximate share of AI-assisted code:** _TODO_

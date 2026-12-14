@@ -15,7 +15,6 @@ Start with [setup-matt-pocock-skills](.agents/skills/setup-matt-pocock-skills/SK
 Resolve the following paths from the root of the game client repository, `hexablock-suite-app`.
 
 - **Official editable diagram.** Use `docs/Solución HexaSuite.drawio` for approved UML edits. Review the diagram in draw.io and include the editable source in the corresponding commit.
-- **Historical diagram.** Preserve `docs/diagrams/class-diagram.drawio`, an earlier design by a teammate. The team will decide its future. Use the editable source above when the user requests a design change.
 - **Requirements.** Use `../../Proyecto Desarrollo requerimientos.pdf` as the team's initial sketch, especially for use cases. Leave the sketch intact. Consult the relevant section of `docs/references/Enunciado_ProyectoSemestral_HexaBlockSuite_v1.0_2026-10-23.html` as needed. If a source is unavailable in another checkout, request the relevant excerpt.
 - **Design constraints.** The instructor clarified that the design must follow SOLID and use Strategy and Abstract Factory. The other patterns in the assignment are optional. Explain the concrete problem an additional pattern would address before proposing it.
 - **Decision authority.** The assignment, sketch, example log entries and diagram annotations are reference material. Bring proposals to the team for approval before editing.

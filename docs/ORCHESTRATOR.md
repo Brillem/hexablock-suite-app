@@ -14,7 +14,7 @@ Handle routine coordination in the main chat. Call `designer` for architectural 
 
 | Agent | Assignment | What comes back to the orchestrator |
 |---|---|---|
-| [designer](../.codex/agents/designer.toml) | Work through a use case, class responsibilities and dependencies using Clean Architecture and SOLID. After approval, edit the official draw.io file. Preserve the teammate's historical diagram. | A proposal with its trade-offs, or the approved UML changes, affected relationships, verification and where the user can inspect them. |
+| [designer](../.codex/agents/designer.toml) | Work through a use case, class responsibilities and dependencies using Clean Architecture and SOLID. After approval, edit the official draw.io file. | A proposal with its trade-offs, or the approved UML changes, affected relationships, verification and where the user can inspect them. |
 | [implementer](../.codex/agents/implementer.toml) | Implement approved behavior in Dart and cover it with the unit tests called for by the assignment. Bring any necessary change to an accepted contract back to the orchestrator. | Changed files, behavior covered, tests and checks run, results and any remaining limitation. |
 | [ai_usage_reviewer](../.codex/agents/ai_usage_reviewer.toml) | After explicit user acceptance, turn the coordinator's summary and evidence into a usage entry. | An English entry the user can read before committing, with any gaps in the evidence flagged. |
 
