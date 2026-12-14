@@ -1,6 +1,8 @@
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 
+import 'quiet_audio_player.dart';
+
 /// A track that plays in a loop and can be paused and resumed.
 abstract interface class LoopingTrack {
   Future<void> play();
@@ -64,7 +66,7 @@ final class AssetLoopingTrack implements LoopingTrack {
   final double volume;
   AudioPlayer? _player;
 
-  AudioPlayer get _audio => _player ??= AudioPlayer();
+  AudioPlayer get _audio => _player ??= createQuietAudioPlayer();
 
   @override
   Future<void> play() => _guard('play', () async {

@@ -587,6 +587,34 @@ AI-assisted.
   - A CORS preflight to the deployed backend from the `https://brillem.github.io` origin returned `access-control-allow-origin: *`.
   - Not verified: Safari on a real iPhone, and the Pages deployment, which needs GitHub Pages enabled with GitHub Actions as its source.
 
+### 44. Cut the per-frame cost that made the web version lag
+
+- **Date / branch / pull request:** 2026-12-14, `fix/web-frame-cost`.
+- **Task, tool and model:** Test the deployed GitHub Pages version and find why it lagged on an Android phone. Claude Code (desktop app), Claude Opus 5.5 (`claude-opus-5-5`).
+- **Prompt (faithful English paraphrase):** "Test the GitHub Pages version, it is already deployed. On my Android phone it lags a bit."
+- **Result:**
+  - The deployed site loaded with no console errors at a 375×812 mobile viewport.
+  - **Diagnosis:** the AI counted the browser frames that Flutter requested and captured their call stacks in a profile web build.
+    - The idle Home screen kept requesting about 35 frames per second. The stack led to the `FramePositionUpdater` of `audioplayers` 6.8.1, which is the default for every `AudioPlayer`. While a track plays, it schedules a frame on every vsync to publish the playback position, which the game never reads.
+    - On the Lines screen, the looping tutorial guide cost about 19 ms per frame. With no `RepaintBoundary`, every frame painted the board, the tray and the felt background again. The felt alone made about 9,500 `drawRect` calls each time.
+  - **Fix:**
+    - `lib/ui/audio/quiet_audio_player.dart` adds `createQuietAudioPlayer()`, which sets `positionUpdater` to null. `BackgroundMusic` and `SfxService` now use it.
+    - `FeltBackground` puts the felt and its content on separate layers, and draws the dither in one `drawRawPoints` call.
+    - `HexBoard` and the tutorial guide each paint on their own layer.
+- **Team decisions and modifications:** The team accepted the change and asked for a pull request. Domain, application and adapter code are unchanged.
+- **Evidenced AI errors and corrections:** None observed.
+- **Verification:**
+  - `dart format --set-exit-if-changed lib test` passed.
+  - `flutter analyze` reported no issues.
+  - All 309 tests passed in `flutter test`.
+  - Before-and-after measurements used the same profile build at a mobile viewport on a Mac:
+    - the idle Home screen went from about 104 frame requests in 3 s to 0;
+    - the Lines tutorial went from about 19 ms to 1.2 ms per frame, with Flutter keeping up with every browser frame;
+    - a drag and drop cost 3.5 ms per frame on average, with a maximum of 8.9 ms.
+  - Screenshots showed that the tutorial hand still moved, a placed piece cleared a line, and the felt looked the same.
+  - Not covered by an automated test: `AudioPlayer` needs its native plugin and throws `MissingPluginException` in unit tests, and the layer changes only affect rendering.
+  - Not tested on a real Android phone.
+
 ## Critical evaluation
 
 - **Approximate share of AI-assisted code:** _TODO_
