@@ -12,6 +12,12 @@ final class HexBoardTestApi {
 
   final WidgetTester _tester;
   final List<String> _tapped = [];
+  final List<String?> _hovered = [];
+  final List<String> _dropped = [];
+  final List<Object> _grabbedIds = [];
+  final _cellScale = ValueNotifier<double>(0);
+  final GlobalKey _boardKey = GlobalKey();
+  final GlobalKey _traySlotKey = GlobalKey();
 
   // --- GIVEN ---
 
@@ -37,6 +43,69 @@ final class HexBoardTestApi {
     return this;
   }
 
+  Future<HexBoardTestApi> givenBoardAndTrayPiece({
+    required List<String> positions,
+    required List<String> pieceComponents,
+    required CellVisual visual,
+    Object pieceId = 1,
+  }) async {
+    await _pump(
+      Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            width: 300,
+            height: 300,
+            child: HexBoard(
+              key: _boardKey,
+              positions: positions,
+              cellScale: _cellScale,
+              onHoverCell: _hovered.add,
+              onDropCell: _dropped.add,
+            ),
+          ),
+          const SizedBox(height: 16),
+          PiecePreview(
+            key: _traySlotKey,
+            components: pieceComponents,
+            visual: visual,
+            dragData: pieceId,
+            dragScale: _cellScale,
+          ),
+        ],
+      ),
+    );
+    return this;
+  }
+
+  Future<HexBoardTestApi> givenGrabbableBoard({
+    required List<String> positions,
+    required Map<String, Object> pieceByCell,
+    required CellVisual visual,
+  }) async {
+    await _pump(
+      SizedBox(
+        width: 300,
+        height: 300,
+        child: HexBoard(
+          key: _boardKey,
+          positions: positions,
+          cells: {for (final cell in pieceByCell.keys) cell: visual},
+          onTapCell: _tapped.add,
+          grabAt: (cell) {
+            final id = pieceByCell[cell];
+            if (id == null) return null;
+            return BoardGrab(id: id, origin: cell, cells: {'0,0': visual});
+          },
+          onGrabStarted: (grab) => _grabbedIds.add(grab.id),
+          onHoverCell: _hovered.add,
+          onDropCell: _dropped.add,
+        ),
+      ),
+    );
+    return this;
+  }
+
   Future<HexBoardTestApi> givenTrayPiece(
     List<String> components,
     CellVisual visual,
@@ -51,8 +120,6 @@ final class HexBoardTestApi {
     ),
   );
 
-  final GlobalKey _boardKey = GlobalKey();
-
   // --- WHEN ---
 
   Future<HexBoardTestApi> whenBoardCenterIsTapped() async {
@@ -61,7 +128,89 @@ final class HexBoardTestApi {
     return this;
   }
 
+  /// Presses the right edge of the tray preview (holding its rightmost cell)
+  /// and drags immediately onto [targetCell] without pumping between down and
+  /// move, reproducing a fast drag before a rebuild frame commits.
+  Future<HexBoardTestApi> whenRightmostTrayCellIsDraggedQuicklyTo(
+    String targetCell,
+  ) async {
+    final previewRect = _tester.getRect(find.byKey(_traySlotKey));
+    final start = Offset(previewRect.right - 16, previewRect.center.dy);
+    final target = HexBoard.cellGeometry(_boardKey, targetCell)!.center;
+    final gesture = await _tester.startGesture(start);
+    // Vertical delta crosses VerticalMultiDragGestureRecognizer's touch slop
+    // before any frame rebuild runs.
+    await gesture.moveBy(const Offset(0, -24));
+    await _tester.pump();
+    await gesture.moveTo(target);
+    await _tester.pump();
+    await gesture.up();
+    await _tester.pump();
+    return this;
+  }
+
+  /// Presses the center of the tray preview and drags immediately onto
+  /// [targetCell] without pumping between down and move.
+  Future<HexBoardTestApi> whenTrayPieceCenterIsDraggedQuicklyTo(
+    String targetCell,
+  ) async {
+    final start = _tester.getCenter(find.byKey(_traySlotKey));
+    final target = HexBoard.cellGeometry(_boardKey, targetCell)!.center;
+    final gesture = await _tester.startGesture(start);
+    await gesture.moveBy(const Offset(0, -24));
+    await _tester.pump();
+    await gesture.moveTo(target);
+    await _tester.pump();
+    await gesture.up();
+    await _tester.pump();
+    return this;
+  }
+
+  /// Touches the right edge of the tray preview (recording its grabbed cell)
+  /// without dragging.
+  Future<HexBoardTestApi> whenRightmostTrayCellIsTouched() async {
+    final previewRect = _tester.getRect(find.byKey(_traySlotKey));
+    final point = Offset(previewRect.right - 16, previewRect.center.dy);
+    final gesture = await _tester.startGesture(point);
+    await _tester.pump();
+    await gesture.up();
+    await _tester.pump();
+    return this;
+  }
+
+  /// Drags directly from board [fromCell] to [toCell] without pumping between
+  /// pointer down and pointer move.
+  Future<HexBoardTestApi> whenBoardCellIsDraggedQuickly(
+    String fromCell,
+    String toCell,
+  ) async {
+    final from = HexBoard.cellGeometry(_boardKey, fromCell)!.center;
+    final to = HexBoard.cellGeometry(_boardKey, toCell)!.center;
+    final gesture = await _tester.startGesture(from);
+    await gesture.moveTo(to);
+    await _tester.pump();
+    await gesture.up();
+    await _tester.pump();
+    return this;
+  }
+
   // --- THEN ---
+
+  void thenLastProjectionAndDropAnchorAre(String expectedAnchor) {
+    final nonNullHovers = _hovered.whereType<String>().toList();
+    expect(nonNullHovers, isNotEmpty);
+    expect(nonNullHovers.last, expectedAnchor);
+    expect(_dropped, isNotEmpty);
+    expect(_dropped.last, expectedAnchor);
+  }
+
+  void thenGrabbedIdsAre(List<Object> expected) {
+    expect(_grabbedIds, expected);
+  }
+
+  void thenDroppedCellsAre(List<String> expected) {
+    expect(_dropped, expected);
+  }
 
   /// [cell] is reported on screen at the board's center, with a radius that
   /// matches the drawn cell, inside the board's rect.

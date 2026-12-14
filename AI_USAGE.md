@@ -11,6 +11,7 @@ AI-assisted.
 | Claude Code | Claude Opus 5.5 | Repository scaffolding, documentation templates and architecture diagram drafts |
 | OpenAI Codex | GPT-6.2 Astra | Project coordination, agent configuration and AI usage review |
 | Copilot SDK in VS Code | GPT-6 Luna | Developer tooling and repository workflow |
+| Antigravity | Antigravity (Google DeepMind) | Bug diagnosis, Flutter UI fix, regression widget tests and AI usage documentation |
 
 ## Usage log
 
@@ -492,6 +493,24 @@ AI-assisted.
 - **Prompt (faithful English paraphrase):** "Resolve the merge conflicts in this pull request, keep every `AI_USAGE.md` entry from both repository branches, place this branch's entries immediately after all entries from `main`, and add your own entry to record this conflict repair."
 - **Result:** Kept main's Merge goal and best-tile entry before the PR branch's background music, APK release, diagram/README and playable-tray entries; retained all branch entries and renumbered them sequentially. The README changes and non-conflicting code from both branches were also retained.
 - **Verification:** `git diff --cached --check` passed, and no conflict markers or unmerged paths remain. `flutter test` could not run because Flutter is not installed (`flutter: command not found`); `flutter analyze` was not run.
+
+### 39. Fix UI drag projection lag on fast drags and slot reuse
+
+- **Date / branch / pull request:** 2026-12-13, `fix/ui-drag-projection-sync`.
+- **Task, tool and model:** Diagnose and fix a UI bug where a dragged piece's board projection (`ghost`) and drop anchor lagged behind the visual dragged piece, causing valid placements on empty cells to be rejected; add regression widget tests and update the local Flutter SDK. Antigravity (Google DeepMind; exact underlying model version is not exposed in this session).
+- **Prompt (faithful English paraphrase):** "Check a bug reported by a teammate where sometimes in the UI the piece projection on the board lags behind the piece's position, so dropping it on an empty spot fails because the projection says you are placing it elsewhere (occupied). Prepare the fix, add a new entry in `AI_USAGE.md`, and fix my local SDK issue too."
+- **Result:**
+  - **Root causes isolated and reproduced:**
+    1. In `lib/ui/board/piece_preview.dart`, `Listener.onPointerDown` updated `_grabbed` via `setState` for the next frame while `Draggable.data` still carried the previous build's `HexPieceDrag(id, _grabbed)` and `feedback` (`Builder`) read the newly mutated `_grabbed` live. When a drag started before the rebuild frame committed (common on fast touch drags or 1 px mouse slop), the floating piece aligned the new cell under the pointer while `HexBoard._anchorFor` subtracted the stale cell, shifting both projection and drop by 1–4 hexes. Because tray slots reuse `PiecePreview` state across refills/rotations without resetting `_grabbed`, stale offsets also carried across pieces.
+    2. In `lib/ui/board/hex_board.dart`, lifting placed pieces in Hexa Fit had the same `setState` race on `_grab` / `_still`, never cleared `_grab` on `onDragEnd`, and returned early before wrapping `Draggable` when `onTapCell` and `onSwipeCell` were null.
+  - **Fix:** Added `HexPieceDrag.live` to read the piece id and held cell synchronously at drag time, updated `PiecePreview` to synchronize `_grabbed` without `setState`, freeze it while dragging, and reset it in `didUpdateWidget` when `dragData` or `components` change, and updated `HexBoard` to read `_grab` synchronously, ignore inactive drags in `DragTarget`, clear `_grab` on drag end/release, and keep `grabAt` active regardless of tap/swipe handlers.
+  - **Regression tests:** Added four widget tests in `test/ui/board/hex_board_test.dart` (with `HexBoardTestApi` and `TileVisualMother`) covering fast tray drags before rebuild, slot reuse with a new piece, consecutive fast board-piece drags, and dragging from an empty cell. All four failed against the unfixed code and passed after the fix.
+  - **Local SDK fix:** Configured Git on Windows to use `http.sslBackend=schannel` (resolving an OpenSSL CA certificate error) and upgraded the local Flutter SDK from `3.35.1` to `3.50.3` (`Dart 3.14.3`), unblocking `flutter pub get`, `flutter analyze`, and `flutter test`.
+- **Team decisions and modifications:** Kept all changes inside `lib/ui/board/` and `test/`, leaving domain, application, and `docs/Solución HexaSuite.drawio` contracts untouched.
+- **Evidenced AI errors and corrections:**
+  1. Initial `TileVisualMother.radiusTwoBoard` used `const` with a collection `for` loop, failing test compilation; changed to `static final List<String>`.
+  2. Initial `HexPieceDrag.live` named constructor triggered two `prefer_initializing_formals` lint infos in `flutter analyze`; simplified to initializing formals `const HexPieceDrag.live(this._readId, this._readGrabbed)`.
+- **Verification:** `dart format --output=none --set-exit-if-changed lib test` passed (`0` changed across `363` files). `flutter analyze` on all five modified files reported zero warnings or errors (only pre-existing `package:flutter/material.dart` deprecation infos introduced after Flutter `3.47.0` on local `3.50.3`; CI runs `3.47.9`). All `294` tests passed in `flutter test`, including the `17` tests in `test/ui/board/hex_board_test.dart`.
 
 ## Critical evaluation
 
