@@ -1,0 +1,74 @@
+name: Web
+
+# Every push to main builds the web version against the deployed backend and
+# publishes it on GitHub Pages, so the game also runs in a phone browser.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  build:
+    name: Build the web app
+    runs-on: ubuntu-latest
+    env:
+      API_BASE_URL: ${{ vars.API_BASE_URL }}
+      BASE_HREF: /${{ github.event.repository.name }}/
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the backend URL
+        run: |
+          case "$API_BASE_URL" in
+            https://*) ;;
+            *)
+              echo "::error::Set the repository variable API_BASE_URL to the deployed backend's https URL."
+              exit 1
+              ;;
+          esac
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: 3.47.9
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      # Browsers have no native SQLite: this adds the WebAssembly build and
+      # its worker to web/ before the build copies them.
+      - name: Add SQLite for the web
+        run: dart run sqflite_common_ffi_web:setup
+
+      - name: Build the web app
+        run: |
+          flutter build web --release \
+            --base-href "$BASE_HREF" \
+            --dart-define=API_BASE_URL="$API_BASE_URL"
+
+      - uses: actions/configure-pages@v6
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: build/web
+
+  deploy:
+    name: Publish on GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

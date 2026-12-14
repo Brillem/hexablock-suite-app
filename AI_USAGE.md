@@ -562,6 +562,31 @@ AI-assisted.
   - All 309 tests passed in `flutter test`.
   - As a mutation check, removing the `clone()` call that `GameEngine.applyMovement` makes before a turn made three of the new tests fail: partial changes, undo, and reopening a won game. The change was reverted afterwards.
 
+### 43. Publish a web version on GitHub Pages with SQLite in the browser
+
+- **Date / branch / pull request:** 2026-12-13, `feat/web-github-pages`.
+- **Task, tool and model:** Let the instructor play on an iPhone by adding a web build hosted on GitHub Pages, with the local SQLite database working in the browser. Claude Code (desktop app), Claude Opus 5.5 (`claude-opus-5-5`).
+- **Prompt (faithful English paraphrase):** "The instructor will play from his iPhone. Would a web release or a GitHub release work, so that SQLite works?" The user then asked for the web version to be prepared.
+- **Result:**
+  - Added the web platform: `web/`, `.metadata` and the analyzer exclude for `web/**`. The page title, description and colors match the app.
+  - Added `sqflite_common_ffi_web`. `lib/main.dart` passes `databaseFactoryFfiWeb` to `LocalDatabase` when `kIsWeb`, so the same SQL runs as WebAssembly and is stored in IndexedDB. The generated `web/sqlite3.wasm` and `web/sqflite_sw.js` are ignored by Git and created by `dart run sqflite_common_ffi_web:setup`.
+  - Added `.github/workflows/pages.yml`, which builds on every push to `main` with `--base-href /hexablock-suite-app/` and the `API_BASE_URL` repository variable, then deploys with the official Pages actions.
+  - Documented playing in the browser, running the web version locally and publishing it in `README.md`.
+- **Team decisions and modifications:** The team chose the web version over an iOS build, which would need a paid Apple Developer account. No domain, application or adapter code changed.
+- **Evidenced AI errors and corrections:**
+  1. Before checking the code, the AI said offline detection in `http_api_client.dart` would break on the web because it catches `SocketException`. Reading the file showed it already catches `http.ClientException`, which the web client throws. No change was needed.
+  2. `flutter create --platforms web .` removed the Android and iOS entries from `.metadata`, added a counter `test/widget_test.dart` and upgraded packages in `pubspec.lock`. The AI restored the file entries, added only the web entry and deleted the generated test.
+- **Verification:**
+  - `dart format --set-exit-if-changed lib test` passed.
+  - `flutter analyze` reported no issues.
+  - All 309 tests passed in `flutter test`.
+  - `flutter build web --release --base-href /hexablock-suite-app/` succeeded. A local server reproduced the Pages path, and the app was checked in a 375×812 mobile viewport:
+    - the home screen loaded;
+    - a Lines move was saved, and the game resumed with the same score after a full page reload, with the database present in IndexedDB as `sqflite_databases`;
+    - the music asset loaded.
+  - A CORS preflight to the deployed backend from the `https://brillem.github.io` origin returned `access-control-allow-origin: *`.
+  - Not verified: Safari on a real iPhone, and the Pages deployment, which needs GitHub Pages enabled with GitHub Actions as its source.
+
 ## Critical evaluation
 
 - **Approximate share of AI-assisted code:** _TODO_
