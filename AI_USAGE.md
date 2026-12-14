@@ -648,6 +648,15 @@ AI-assisted.
 - **Evidenced AI errors:** None observed.
 - **Verification and limitations:** `git diff --check` passed, and the entries appear in the intended order (#44 from `main`, the PR entry as #45, then this entry as #46). No tests were run because the change is documentation-only.
 
+### 47. Document Merge progress saving
+
+- **Date / branch / proposed commit:** 2026-12-14, `docs/merge-progress-diagram`, based on `main` at `24a9a94`. Proposed commit: `docs(architecture): document Merge progress saving`; commit pending.
+- **Task and tool:** OpenAI Codex applied the reviewed diagram correction, updated the README, exported the diagram and prepared this usage entry. GPT-6.2 Sol (`gpt-6.2-sol`) handled coordination and UML design. GPT-6.1 Terra (`gpt-6.1-terra`) drafted the usage entry. Both model IDs were verified in the Codex session records.
+- **Prompt (faithful English paraphrase):** Align the Merge progress-saving flow in `DIAGRAMA COMPLETO`, re-export the PNG, align the README with the audit and record the work in `AI_USAGE.md`.
+- **Team decisions and result:** The UML follows `GameController` through the composition's `SaveProgressSoFarUseCase`, `IActiveGameSession` and `IGameSession.saveProgressSoFar` to `MergeContext.getProgressSoFar`. `GameSession` awaits the callback to `SaveProgressUseCase` for score and best tile, separately from checkpointing. One class and two connections were added, with related members and a note updated; only `DIAGRAMA COMPLETO` changed. The README now clarifies the scope of State and Strategy, the handler relationship of `ResumeGameUseCase`, Fit rating versus points, Merge's persisted statistics, SQLite web and manifest details, and that the demo capture is older. The screenshot was retained; Dart files and the lockfile were untouched.
+- **Evidenced workflow error and correction:** The first export attempt waited for a download while draw.io was showing the Save As dialog. Selecting Download completed the export. The first rendered layout also crowded an existing UML binding label. The creation arrow was routed into the side of the new class and the PNG was exported again.
+- **Verification and limitations:** The draw.io web app exported a 16,384 × 6,947 PNG; its embedded revised page was checked against the source and a close-up was visually inspected. The `DOMINIO` page was verified byte for byte and all 346 connectors on the edited page retained valid endpoints. The README check covered 119 relative links and anchors. `git diff --check` passed. Checks were limited to documentation.
+
 ## Critical evaluation
 
 - **Approximate share of AI-assisted code:** _TODO_
