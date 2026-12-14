@@ -120,6 +120,7 @@ class _TrayGameScreenState extends State<TrayGameScreen>
   GameController? _controller;
   int? _selectedId;
   String? _hover;
+  bool _dragging = false;
   final _boardKey = GlobalKey();
 
   /// One key per tray slot, so the tutorial can point at any piece.
@@ -272,10 +273,19 @@ class _TrayGameScreenState extends State<TrayGameScreen>
     );
   }
 
+  void _clearDragPreview() {
+    if (!_dragging && _hover == null) return;
+    setState(() {
+      _dragging = false;
+      _hover = null;
+    });
+  }
+
   Future<void> _place(GameSnapshotDto snapshot, String anchor) async {
     if (_animating.value) return;
     final piece = _selected(snapshot);
     if (piece == null) return;
+    _clearDragPreview();
     final error = await _controller!.move(
       PlacePieceDto(pieceId: piece.id, anchor: anchor),
     );
@@ -285,6 +295,8 @@ class _TrayGameScreenState extends State<TrayGameScreen>
     final events = _controller!.lastEvents;
     setState(() {
       _selectedId = null;
+      _hover = null;
+      _dragging = false;
       _cleared = {
         for (final line in events.whereType<LineClearedDto>()) ...line.cells,
       };
@@ -359,7 +371,7 @@ class _TrayGameScreenState extends State<TrayGameScreen>
         final selected = _selected(snapshot);
         final hover = _hover;
         final ghost = <String, Color>{};
-        if (selected != null && hover != null) {
+        if (_dragging && selected != null && hover != null) {
           final fill = CellPalette.of(selected.value).fill;
           for (final component in selected.components) {
             ghost[HexLayout.add(hover, component)] = fill;
@@ -386,7 +398,8 @@ class _TrayGameScreenState extends State<TrayGameScreen>
           stackRoom: _stackRoom(snapshot),
           onDropCell: (key) => _place(snapshot, key),
           onHoverCell: (key) {
-            if (key != _hover) setState(() => _hover = key);
+            final next = _dragging ? key : null;
+            if (next != _hover) setState(() => _hover = next);
           },
         );
         final banner = _banner;
@@ -423,7 +436,11 @@ class _TrayGameScreenState extends State<TrayGameScreen>
                   onTap: () => setState(() => _selectedId = piece.id),
                   dragData: piece.id,
                   dragScale: _cellScale,
-                  onDragStarted: () => setState(() => _selectedId = piece.id),
+                  onDragStarted: () => setState(() {
+                    _selectedId = piece.id;
+                    _dragging = true;
+                  }),
+                  onDragEnded: _clearDragPreview,
                 ),
             ],
           ),

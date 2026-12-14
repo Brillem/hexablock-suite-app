@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:ui' show PointerDeviceKind;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,6 +11,7 @@ import 'package:hexablock_suite/infrastructure/hexa_suite_composition.dart';
 import 'package:hexablock_suite/l10n/app_localizations.dart';
 import 'package:hexablock_suite/ui/board/cell_visual.dart';
 import 'package:hexablock_suite/ui/board/hex_board.dart';
+import 'package:hexablock_suite/ui/board/piece_preview.dart';
 import 'package:hexablock_suite/ui/navigation/app_route_observer.dart';
 import 'package:hexablock_suite/ui/screens/tray_game_screen.dart';
 import 'package:hexablock_suite/ui/suite_scope.dart';
@@ -25,6 +27,10 @@ final class TrayGameScreenTestApi {
   TrayGameScreenTestApi(this._tester);
 
   final WidgetTester _tester;
+  TestGesture? _mouse;
+  Map<String, Color> _ghostDuringDrag = const {};
+  Map<String, Color> _ghostDuringNextDrag = const {};
+  int _filledCountBeforeDrop = 0;
 
   static const _levelId = 1;
   static const mixedCell = '0,0';
@@ -127,7 +133,133 @@ final class TrayGameScreenTestApi {
     return this;
   }
 
+  Future<TrayGameScreenTestApi> givenALinesGame({int seed = 7}) async {
+    _tester.view.physicalSize = const Size(800, 1200);
+    _tester.view.devicePixelRatio = 1;
+    addTearDown(_tester.view.reset);
+
+    final suite = HexaSuiteComposition(
+      levelFiles: InMemoryLevelFileSource(
+        levels: const {},
+        indexFile: jsonEncode({'fit': const <int>[], 'sort': const <int>[]}),
+      ),
+      progress: InMemoryProgressRepository(),
+    );
+
+    await _tester.pumpWidget(
+      TutorialScope(
+        store: SeenTutorialStore(),
+        child: SuiteScope(
+          suite: suite,
+          child: MaterialApp(
+            theme: RetroTheme.build(),
+            locale: const Locale('en'),
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            navigatorObservers: [appRouteObserver],
+            home: TrayGameScreen(
+              title: 'HEXA LINES',
+              modeName: 'Hexa Lines',
+              accent: const Color(0xFFE05A47),
+              start: (s) => s.startRun.execute(
+                StartRunCommand<Object>(
+                  mode: HexaModes.hexaLine,
+                  options: LinesOptionsDto(seed: seed),
+                ),
+              ),
+              stats: (_) => const [],
+            ),
+          ),
+        ),
+      ),
+    );
+    await _tester.pumpAndSettle();
+    return this;
+  }
+
   // --- WHEN ---
+
+  Future<TestGesture> _ensureMouse(Offset location) async {
+    final existing = _mouse;
+    if (existing != null) {
+      await existing.moveTo(location);
+      await _tester.pump();
+      return existing;
+    }
+    final mouse = await _tester.createGesture(kind: PointerDeviceKind.mouse);
+    _mouse = mouse;
+    addTearDown(mouse.removePointer);
+    await mouse.addPointer(location: location);
+    await _tester.pump();
+    return mouse;
+  }
+
+  /// Drags the first tray piece onto [targetCell] with a mouse pointer, drops
+  /// it, and emits a mouse hover event on the same cell (reproducing Web).
+  Future<TrayGameScreenTestApi>
+  whenFirstPieceIsDroppedWithMouseAndCursorStaysOver(String targetCell) async {
+    _filledCountBeforeDrop = _mainBoard.cells.length;
+    final start = _tester.getCenter(find.byType(PiecePreview).first);
+    final boardKey = _mainBoard.key! as GlobalKey;
+    final target = HexBoard.cellGeometry(boardKey, targetCell)!.center;
+    final mouse = await _ensureMouse(start);
+    await mouse.down(start);
+    await mouse.moveBy(const Offset(0, -24));
+    await _tester.pump();
+    await mouse.moveTo(target);
+    await _tester.pump();
+    _ghostDuringDrag = Map.of(_mainBoard.ghost);
+    await mouse.up();
+    await _tester.pumpAndSettle();
+    await mouse.moveTo(target + const Offset(1, 0));
+    await _tester.pump();
+    return this;
+  }
+
+  /// Starts dragging the next first tray piece onto [targetCell] with a mouse
+  /// pointer and then cancels the drag outside the board.
+  Future<TrayGameScreenTestApi> whenNextPieceIsDraggedWithMouseOverAndCanceled(
+    String targetCell,
+  ) async {
+    final start = _tester.getCenter(find.byType(PiecePreview).first);
+    final boardKey = _mainBoard.key! as GlobalKey;
+    final target = HexBoard.cellGeometry(boardKey, targetCell)!.center;
+    final mouse = await _ensureMouse(start);
+    await mouse.down(start);
+    await mouse.moveBy(const Offset(0, -24));
+    await _tester.pump();
+    await mouse.moveTo(target);
+    await _tester.pump();
+    _ghostDuringNextDrag = Map.of(_mainBoard.ghost);
+    await mouse.moveTo(start);
+    await _tester.pump();
+    await mouse.up();
+    await _tester.pumpAndSettle();
+    return this;
+  }
+
+  /// Drags the first tray piece onto [targetCell] with a touch pointer and
+  /// releases it.
+  Future<TrayGameScreenTestApi> whenFirstPieceIsDroppedWithTouchOn(
+    String targetCell,
+  ) async {
+    _filledCountBeforeDrop = _mainBoard.cells.length;
+    final start = _tester.getCenter(find.byType(PiecePreview).first);
+    final boardKey = _mainBoard.key! as GlobalKey;
+    final target = HexBoard.cellGeometry(boardKey, targetCell)!.center;
+    final touch = await _tester.startGesture(
+      start,
+      kind: PointerDeviceKind.touch,
+    );
+    await touch.moveBy(const Offset(0, -24));
+    await _tester.pump();
+    await touch.moveTo(target);
+    await _tester.pump();
+    _ghostDuringDrag = Map.of(_mainBoard.ghost);
+    await touch.up();
+    await _tester.pumpAndSettle();
+    return this;
+  }
 
   /// Places the first tray piece on [farCell] and advances playback to right
   /// after `StackCompletedDto` finishes its completion pause so the exposed
@@ -183,6 +315,40 @@ final class TrayGameScreenTestApi {
     expect(
       board.cells[redNeighborCell]?.stack,
       List.filled(5, CellPalette.named('red')),
+    );
+    return this;
+  }
+
+  TrayGameScreenTestApi thenGhostWasVisibleDuringDragAndClearedAfterDrop() {
+    expect(
+      _ghostDuringDrag,
+      isNotEmpty,
+      reason: 'Ghost preview should be rendered while dragging a piece',
+    );
+    expect(
+      _mainBoard.cells.length,
+      greaterThan(_filledCountBeforeDrop),
+      reason: 'Dropped piece should be placed on the board',
+    );
+    expect(
+      _mainBoard.ghost,
+      isEmpty,
+      reason: 'No ghost preview should remain or appear for the next piece after drop',
+    );
+    return this;
+  }
+
+  TrayGameScreenTestApi thenNextPieceGhostAppearsOnlyWhileDragging() {
+    expect(
+      _ghostDuringNextDrag,
+      isNotEmpty,
+      reason:
+          'Ghost preview should appear once the user starts dragging piece 2',
+    );
+    expect(
+      _mainBoard.ghost,
+      isEmpty,
+      reason: 'Ghost preview should clear once the drag is canceled',
     );
     return this;
   }

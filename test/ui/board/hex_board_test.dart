@@ -274,6 +274,27 @@ void main() {
         api.thenLastProjectionAndDropAnchorAre('0,0');
       },
     );
+
+    testWidgets(
+      'should_not_report_hover_cell_when_mouse_hovers_without_active_drag_over_drop_board',
+      (tester) async {
+        // Given
+        final api = await HexBoardTestApi(tester).givenBoardAndTrayPiece(
+          positions: TileVisualMother.radiusTwoBoard,
+          pieceComponents: const ['0,0'],
+          visual: TileVisualMother.cell(),
+          pieceId: 1,
+        );
+
+        // When
+        await api.whenTrayPieceIsDroppedWithMouseAndCursorHoversOver('0,0');
+
+        // Then
+        api
+          ..thenDroppedCellsAre(['0,0'])
+          ..thenHoverIsClearedAfterDrop();
+      },
+    );
   });
 
   group('HexBoard board grab', () {

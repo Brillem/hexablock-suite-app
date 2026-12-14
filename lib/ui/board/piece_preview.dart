@@ -23,6 +23,7 @@ class PiecePreview extends StatefulWidget {
     this.dragData,
     this.dragScale,
     this.onDragStarted,
+    this.onDragEnded,
   });
 
   /// Relative `q,r` keys of the piece cells.
@@ -38,6 +39,7 @@ class PiecePreview extends StatefulWidget {
   /// The board scale (see `HexBoard.cellScale`) used for the dragged piece.
   final ValueNotifier<double>? dragScale;
   final VoidCallback? onDragStarted;
+  final VoidCallback? onDragEnded;
 
   @override
   State<PiecePreview> createState() => _PiecePreviewState();
@@ -132,6 +134,12 @@ class _PiecePreviewState extends State<PiecePreview> {
     );
   }
 
+  void _endDrag() {
+    if (!_dragging) return;
+    _dragging = false;
+    widget.onDragEnded?.call();
+  }
+
   @override
   Widget build(BuildContext context) {
     final card = _card(context);
@@ -140,6 +148,7 @@ class _PiecePreviewState extends State<PiecePreview> {
     return Listener(
       onPointerDown: (event) => _grab(event.position),
       child: Draggable<HexPieceDrag>(
+        key: ValueKey(id),
         data: HexPieceDrag.live(() => widget.dragData, () => _grabbed),
         affinity: Axis.vertical,
         // The feedback's top-left is the pointer: the held cell.
@@ -148,7 +157,9 @@ class _PiecePreviewState extends State<PiecePreview> {
           _dragging = true;
           widget.onDragStarted?.call();
         },
-        onDragEnd: (_) => _dragging = false,
+        onDragCompleted: _endDrag,
+        onDraggableCanceled: (_, _) => _endDrag(),
+        onDragEnd: (_) => _endDrag(),
         feedback: _feedback(),
         childWhenDragging: Opacity(opacity: 0.35, child: card),
         child: card,

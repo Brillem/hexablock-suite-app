@@ -21,4 +21,40 @@ void main() {
       },
     );
   });
+
+  group('TrayGameScreen ghost preview', () {
+    testWidgets(
+      'should_not_render_next_piece_ghost_when_mouse_remains_over_cell_after_drop',
+      (tester) async {
+        // Given
+        final api = await TrayGameScreenTestApi(tester).givenALinesGame();
+
+        // When
+        await api.whenFirstPieceIsDroppedWithMouseAndCursorStaysOver('0,0');
+
+        // Then
+        api.thenGhostWasVisibleDuringDragAndClearedAfterDrop();
+
+        // When: user starts dragging the next piece and cancels it.
+        await api.whenNextPieceIsDraggedWithMouseOverAndCanceled('1,0');
+
+        // Then
+        api.thenNextPieceGhostAppearsOnlyWhileDragging();
+      },
+    );
+
+    testWidgets(
+      'should_render_ghost_only_during_active_drag_when_using_touch_pointer',
+      (tester) async {
+        // Given
+        final api = await TrayGameScreenTestApi(tester).givenALinesGame();
+
+        // When
+        await api.whenFirstPieceIsDroppedWithTouchOn('0,0');
+
+        // Then
+        api.thenGhostWasVisibleDuringDragAndClearedAfterDrop();
+      },
+    );
+  });
 }
