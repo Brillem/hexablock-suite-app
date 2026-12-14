@@ -282,7 +282,7 @@ class _HexBoardState extends State<HexBoard> {
             transform: transform,
           ),
         );
-        if (widget.onHoverCell != null) {
+        if (widget.onHoverCell != null && widget.onDropCell == null) {
           board = MouseRegion(
             onHover: (event) => widget.onHoverCell!(hit(event.localPosition)),
             onExit: (_) => widget.onHoverCell!(null),
@@ -357,10 +357,12 @@ class _HexBoardState extends State<HexBoard> {
             _dragging = true;
             widget.onGrabStarted?.call(grab);
           },
+          onDraggableCanceled: (_, _) => _previewAt(null),
           onDragEnd: (_) {
             final hadGrab = _dragging;
             _dragging = false;
             _grab = null;
+            _previewAt(null);
             if (hadGrab) widget.onGrabEnded?.call();
           },
           // Inside the draggable, so it sees the press first.

@@ -1,3 +1,5 @@
+import 'dart:ui' show PointerDeviceKind;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hexablock_suite/ui/board/cell_visual.dart';
@@ -178,6 +180,29 @@ final class HexBoardTestApi {
     return this;
   }
 
+  /// Drags the tray piece onto [targetCell] with a mouse pointer, drops it,
+  /// and hovers on the same cell without an active drag.
+  Future<HexBoardTestApi> whenTrayPieceIsDroppedWithMouseAndCursorHoversOver(
+    String targetCell,
+  ) async {
+    final start = _tester.getCenter(find.byKey(_traySlotKey));
+    final target = HexBoard.cellGeometry(_boardKey, targetCell)!.center;
+    final mouse = await _tester.createGesture(kind: PointerDeviceKind.mouse);
+    addTearDown(mouse.removePointer);
+    await mouse.addPointer(location: start);
+    await _tester.pump();
+    await mouse.down(start);
+    await mouse.moveBy(const Offset(0, -24));
+    await _tester.pump();
+    await mouse.moveTo(target);
+    await _tester.pump();
+    await mouse.up();
+    await _tester.pump();
+    await mouse.moveTo(target + const Offset(1, 0));
+    await _tester.pump();
+    return this;
+  }
+
   /// Drags directly from board [fromCell] to [toCell] without pumping between
   /// pointer down and pointer move.
   Future<HexBoardTestApi> whenBoardCellIsDraggedQuickly(
@@ -210,6 +235,11 @@ final class HexBoardTestApi {
 
   void thenDroppedCellsAre(List<String> expected) {
     expect(_dropped, expected);
+  }
+
+  void thenHoverIsClearedAfterDrop() {
+    expect(_hovered, isNotEmpty);
+    expect(_hovered.last, isNull);
   }
 
   /// [cell] is reported on screen at the board's center, with a radius that

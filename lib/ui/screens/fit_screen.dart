@@ -50,9 +50,18 @@ class _FitScreenState extends State<FitScreen> {
 
   GlobalKey _pieceKey(int index) => _pieceKeys[index] ??= GlobalKey();
   String? _hover;
+  bool _draggingTray = false;
 
   /// The placed piece being dragged across the board, if any.
   BoardGrab? _lifted;
+
+  void _clearDragPreview() {
+    if (!_draggingTray && _hover == null) return;
+    setState(() {
+      _draggingTray = false;
+      _hover = null;
+    });
+  }
 
   /// The attempt time shown to the player. The score uses the game's own
   /// clock, which starts with the attempt just like this one.
@@ -180,6 +189,8 @@ class _FitScreenState extends State<FitScreen> {
       setState(() {
         _selectedId = null;
         _rotation = 0;
+        _draggingTray = false;
+        _hover = null;
       });
     }
   }
@@ -274,7 +285,8 @@ class _FitScreenState extends State<FitScreen> {
           for (final c in lifted.cells.keys) {
             ghost[HexLayout.add(hover, c)] = fill;
           }
-        } else if (selected != null &&
+        } else if (_draggingTray &&
+            selected != null &&
             hover != null &&
             !snapshot.board.filledCells.containsKey(hover)) {
           final fill = CellPalette.piece(selected.id);
@@ -296,9 +308,13 @@ class _FitScreenState extends State<FitScreen> {
           cellScale: _cellScale,
           grabAt: (cell) => _grabAt(snapshot, cell),
           onGrabStarted: (grab) => setState(() => _lifted = grab),
-          onGrabEnded: () => setState(() => _lifted = null),
+          onGrabEnded: () => setState(() {
+            _lifted = null;
+            _hover = null;
+          }),
           onDropCell: (key) {
             final lifted = _lifted;
+            _clearDragPreview();
             if (lifted != null) {
               _reposition(lifted, key);
             } else if (!snapshot.board.filledCells.containsKey(key)) {
@@ -306,7 +322,8 @@ class _FitScreenState extends State<FitScreen> {
             }
           },
           onHoverCell: (key) {
-            if (key != _hover) setState(() => _hover = key);
+            final next = (_draggingTray || _lifted != null) ? key : null;
+            if (next != _hover) setState(() => _hover = next);
           },
         );
       },
@@ -333,7 +350,11 @@ class _FitScreenState extends State<FitScreen> {
                           onTap: () => _select(snapshot, piece.id),
                           dragData: piece.id,
                           dragScale: _cellScale,
-                          onDragStarted: () => _select(snapshot, piece.id),
+                          onDragStarted: () {
+                            _select(snapshot, piece.id);
+                            setState(() => _draggingTray = true);
+                          },
+                          onDragEnded: _clearDragPreview,
                         ),
                       ),
                   ],
