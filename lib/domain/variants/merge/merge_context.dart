@@ -57,4 +57,10 @@ final class MergeContext extends GameContext<int, ScoreResult, MergeContext> {
       outcome == GameOutcome.playing
       ? const Left(GameError('The game has not ended'))
       : Right(ScoreResult(finalScore: currentScore, bestTile: bestTile));
+
+  /// A Merge run goes on past the goal and rarely ends, so its score and
+  /// best tile so far are stored when the player leaves it.
+  @override
+  Either<GameError, ScoreResult> getProgressSoFar() =>
+      Right(ScoreResult(finalScore: currentScore, bestTile: bestTile));
 }

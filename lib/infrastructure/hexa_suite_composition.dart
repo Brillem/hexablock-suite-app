@@ -40,6 +40,7 @@ import '../application/use_cases/load_progress_use_case.dart';
 import '../application/use_cases/save_progress_use_case.dart';
 import '../application/use_cases/saved_games/set_game_paused_use_case.dart';
 import '../application/use_cases/saved_games/checkpoint_game_use_case.dart';
+import '../application/use_cases/saved_games/save_progress_so_far_use_case.dart';
 import '../application/use_cases/saved_games/has_saved_game_use_case.dart';
 import '../application/use_cases/saved_games/resume_game_use_case.dart';
 import '../application/use_cases/start_level_use_case.dart';
@@ -212,6 +213,7 @@ final class HexaSuiteComposition {
       hasSavedGame: HasSavedGameUseCase(savedGameStore),
       checkpointGame: CheckpointGameUseCase(journal),
       setGamePaused: SetGamePausedUseCase(clock),
+      saveProgressSoFar: SaveProgressSoFarUseCase(session),
     );
   }
 
@@ -237,6 +239,7 @@ final class HexaSuiteComposition {
     required this.hasSavedGame,
     required this.checkpointGame,
     required this.setGamePaused,
+    required this.saveProgressSoFar,
   });
 
   final ICommandHandler<StartRunCommand<Object>, StartGameDto> startRun;
@@ -283,6 +286,9 @@ final class HexaSuiteComposition {
   /// Saves the game in progress with the current clock (call it on app pause).
   final CheckpointGameUseCase checkpointGame;
   final SetGamePausedUseCase setGamePaused;
+
+  /// Stores a Merge run's best so far (call it when the player leaves).
+  final SaveProgressSoFarUseCase saveProgressSoFar;
 }
 
 final class _AllowUndo implements ICommandAuthorization<UndoMoveCommand> {
