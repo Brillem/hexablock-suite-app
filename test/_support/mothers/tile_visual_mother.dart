@@ -48,6 +48,9 @@ abstract final class TileVisualMother {
   /// The relative cells of a three-cell Fit piece.
   static const fitPiece = ['0,0', '1,0', '0,1'];
 
+  /// A three-cell horizontal bar whose rightmost cell is two steps from `0,0`.
+  static const threeCellBar = ['0,0', '1,0', '2,0'];
+
   /// A radius-one board: the center and its six neighbors.
   static const smallBoard = [
     '0,0',
@@ -57,5 +60,12 @@ abstract final class TileVisualMother {
     '-1,0',
     '0,-1',
     '1,-1',
+  ];
+
+  /// A radius-two board with room for multi-cell drags and projections.
+  static final List<String> radiusTwoBoard = [
+    for (var q = -2; q <= 2; q++)
+      for (var r = -2; r <= 2; r++)
+        if ((q + r).abs() <= 2) '$q,$r',
   ];
 }

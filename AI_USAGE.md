@@ -11,7 +11,7 @@ AI-assisted.
 | Claude Code | Claude Opus 5.5 | Repository scaffolding, documentation templates and architecture diagram drafts |
 | OpenAI Codex | GPT-6.2 Astra | Project coordination, agent configuration and AI usage review |
 | Copilot SDK in VS Code | GPT-6 Luna | Developer tooling and repository workflow |
-| Antigravity | Antigravity (Google DeepMind) | UML-to-code parity auditing, official draw.io class diagram updates and AI usage documentation |
+| Antigravity | Antigravity (Google DeepMind) | UML-to-code parity auditing, official draw.io class diagram updates, bug diagnosis, Flutter UI fixes, regression tests and AI usage documentation |
 
 ## Usage log
 
@@ -512,6 +512,32 @@ AI-assisted.
   - Verified `0` remaining occurrences of removed draft/chat phrases (`Corrección`, `Propuesta`, `- O`, `TState`, `ResolutionContext`, `SlideMovement`, `currentState.clone()`, `lol`) across both tabs and `0` whitespace/conflict issues via `git diff --check`.
   - Ran bounding-box clearance checks for all newly added and resized cells (adjusting `MergeResolution`'s height to `258` so it keeps 10px clearance above `FitResolution`). Visual inspection in draw.io and re-exporting `docs/images/class-diagram.png` (if desired by the team) still need to be done manually in draw.io.
 - **Lessons learned / limitations:** Checking `git diff` between the last diagram commit (`0b822d8`) and `HEAD` alongside a full XML-vs-code scan reliably catches post-merge drift (such as renamed codec methods, new domain events, and contradictory review notes) without relying on brittle single-pass heuristics.
+
+### 40. Fix UI drag projection lag on fast drags and slot reuse
+
+- **Date / branch / pull request:** 2026-12-13, `fix/ui-drag-projection-sync`.
+- **Task, tool and model:** Diagnose and fix a UI bug where a dragged piece's board projection (`ghost`) and drop anchor lagged behind the visual dragged piece, causing valid placements on empty cells to be rejected; add regression widget tests and update the local Flutter SDK. Antigravity (Google DeepMind; exact underlying model version is not exposed in this session).
+- **Prompt (faithful English paraphrase):** "Check a bug reported by a teammate where sometimes in the UI the piece projection on the board lags behind the piece's position, so dropping it on an empty spot fails because the projection says you are placing it elsewhere (occupied). Prepare the fix, add a new entry in `AI_USAGE.md`, and fix my local SDK issue too."
+- **Result:**
+  - **Root causes isolated and reproduced:**
+    1. In `lib/ui/board/piece_preview.dart`, `Listener.onPointerDown` updated `_grabbed` via `setState` for the next frame while `Draggable.data` still carried the previous build's `HexPieceDrag(id, _grabbed)` and `feedback` (`Builder`) read the newly mutated `_grabbed` live. When a drag started before the rebuild frame committed (common on fast touch drags or 1 px mouse slop), the floating piece aligned the new cell under the pointer while `HexBoard._anchorFor` subtracted the stale cell, shifting both projection and drop by 1–4 hexes. Because tray slots reuse `PiecePreview` state across refills/rotations without resetting `_grabbed`, stale offsets also carried across pieces.
+    2. In `lib/ui/board/hex_board.dart`, lifting placed pieces in Hexa Fit had the same `setState` race on `_grab` / `_still`, never cleared `_grab` on `onDragEnd`, and returned early before wrapping `Draggable` when `onTapCell` and `onSwipeCell` were null.
+  - **Fix:** Added `HexPieceDrag.live` to read the piece id and held cell synchronously at drag time, updated `PiecePreview` to synchronize `_grabbed` without `setState`, freeze it while dragging, and reset it in `didUpdateWidget` when `dragData` or `components` change, and updated `HexBoard` to read `_grab` synchronously, ignore inactive drags in `DragTarget`, clear `_grab` on drag end/release, and keep `grabAt` active regardless of tap/swipe handlers.
+  - **Regression tests:** Added four widget tests in `test/ui/board/hex_board_test.dart` (with `HexBoardTestApi` and `TileVisualMother`) covering fast tray drags before rebuild, slot reuse with a new piece, consecutive fast board-piece drags, and dragging from an empty cell. All four failed against the unfixed code and passed after the fix.
+  - **Local SDK fix:** Configured Git on Windows to use `http.sslBackend=schannel` (resolving an OpenSSL CA certificate error) and upgraded the local Flutter SDK from `3.35.1` to `3.50.3` (`Dart 3.14.3`), unblocking `flutter pub get`, `flutter analyze`, and `flutter test`.
+- **Team decisions and modifications:** Kept all changes inside `lib/ui/board/` and `test/`, leaving domain, application, and `docs/Solución HexaSuite.drawio` contracts untouched.
+- **Evidenced AI errors and corrections:**
+  1. Initial `TileVisualMother.radiusTwoBoard` used `const` with a collection `for` loop, failing test compilation; changed to `static final List<String>`.
+  2. Initial `HexPieceDrag.live` named constructor triggered two `prefer_initializing_formals` lint infos in `flutter analyze`; simplified to initializing formals `const HexPieceDrag.live(this._readId, this._readGrabbed)`.
+- **Verification:** `dart format --output=none --set-exit-if-changed lib test` passed (`0` changed across `363` files). `flutter analyze` on all five modified files reported zero warnings or errors (only pre-existing `package:flutter/material.dart` deprecation infos introduced after Flutter `3.47.0` on local `3.50.3`; CI runs `3.47.9`). All `294` tests passed in `flutter test`, including the `17` tests in `test/ui/board/hex_board_test.dart`.
+
+### 41. Resolve PR #60 merge conflict and preserve AI usage history
+
+- **Date / branch / pull request:** 2026-12-14, `fix/ui-drag-projection-sync`, PR #60.
+- **Task, tool and model:** Resolve the merge conflict against `main` and preserve the AI usage history from both repository branches. GitHub Copilot; the underlying model is not exposed because this session is in Auto mode.
+- **Prompt (faithful English paraphrase):** "Resolve the merge conflicts in this pull request; keep all AI_USAGE entries present on both repository branches, adding this branch's entry immediately after all entries on main, and add your own entry documenting this conflict-resolution work."
+- **Result:** Resolved the conflict in `AI_USAGE.md`, keeping main's #39 unchanged and placing the PR branch's unique UI-fix entry immediately after it as #40, followed by this entry. The merge-tree found `AI_USAGE.md` to be the only conflicting file; all other changed PR files merge automatically.
+- **Verification and limitations:** Checked `AI_USAGE.md` for remaining conflict markers and ran `git diff --check`; both checks passed. Flutter and Dart are not installed in this environment, so no tests or analysis were run.
 
 ## Critical evaluation
 

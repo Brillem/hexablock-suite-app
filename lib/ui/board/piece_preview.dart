@@ -46,9 +46,31 @@ class PiecePreview extends StatefulWidget {
 class _PiecePreviewState extends State<PiecePreview> {
   final _pieceKey = GlobalKey();
   String _grabbed = '0,0';
+  bool _dragging = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _resetGrabbed();
+  }
+
+  @override
+  void didUpdateWidget(PiecePreview oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!_dragging &&
+        (widget.dragData != oldWidget.dragData ||
+            !widget.components.contains(_grabbed))) {
+      _resetGrabbed();
+    }
+  }
+
+  void _resetGrabbed() {
+    _grabbed = widget.components.isEmpty ? '0,0' : widget.components.first;
+  }
 
   /// Remembers the piece cell nearest to the pointer, before a drag starts.
   void _grab(Offset global) {
+    if (_dragging) return;
     final box = _pieceKey.currentContext?.findRenderObject() as RenderBox?;
     if (box == null || !box.hasSize || widget.components.isEmpty) return;
     final bounds = HexLayout.bounds(widget.components);
@@ -67,7 +89,7 @@ class _PiecePreviewState extends State<PiecePreview> {
         nearest = key;
       }
     }
-    if (nearest != _grabbed) setState(() => _grabbed = nearest);
+    _grabbed = nearest;
   }
 
   /// The piece, one chunky tile per cell. In the drag feedback it keeps
@@ -118,11 +140,15 @@ class _PiecePreviewState extends State<PiecePreview> {
     return Listener(
       onPointerDown: (event) => _grab(event.position),
       child: Draggable<HexPieceDrag>(
-        data: HexPieceDrag(id, _grabbed),
+        data: HexPieceDrag.live(() => widget.dragData, () => _grabbed),
         affinity: Axis.vertical,
         // The feedback's top-left is the pointer: the held cell.
         dragAnchorStrategy: pointerDragAnchorStrategy,
-        onDragStarted: widget.onDragStarted,
+        onDragStarted: () {
+          _dragging = true;
+          widget.onDragStarted?.call();
+        },
+        onDragEnd: (_) => _dragging = false,
         feedback: _feedback(),
         childWhenDragging: Opacity(opacity: 0.35, child: card),
         child: card,

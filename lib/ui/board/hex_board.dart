@@ -17,10 +17,26 @@ import 'hex_layout.dart';
 /// under the finger, so the board can turn the cell under the finger into
 /// the piece anchor.
 final class HexPieceDrag {
-  const HexPieceDrag(this.id, this.grabbed);
+  const HexPieceDrag(Object id, String grabbed)
+    : _id = id,
+      _grabbed = grabbed,
+      _readId = null,
+      _readGrabbed = null;
 
-  final Object id;
-  final String grabbed;
+  /// Reads the dragged piece and held cell when the drag runs, so a drag that
+  /// starts before the next rebuild frame still matches the pointer-down cell.
+  const HexPieceDrag.live(this._readId, this._readGrabbed)
+    : _id = null,
+      _grabbed = '0,0';
+
+  final Object? _id;
+  final String _grabbed;
+  final Object? Function()? _readId;
+  final String Function()? _readGrabbed;
+
+  Object? get id => _readId != null ? _readId() : _id;
+  String get grabbed => _readGrabbed != null ? _readGrabbed() : _grabbed;
+  bool get isActive => id != null;
 }
 
 /// A piece lifted from the board to drag it elsewhere: its [id], the board
@@ -190,20 +206,16 @@ class _HexBoardState extends State<HexBoard> {
   /// The piece under the pointer that is down, if a drag may lift one.
   BoardGrab? _grab;
 
-  /// Whether the pointer that is down rests on a cell nothing can lift. The
-  /// rebuild it causes lands before the drag slop, so no drag starts.
-  bool _still = false;
+  /// Whether a lifted board piece drag is currently active.
+  bool _dragging = false;
 
   void _press(String? cell) {
-    final grab = cell == null ? null : widget.grabAt!(cell);
-    setState(() {
-      _grab = grab;
-      _still = grab == null;
-    });
+    if (_dragging) return;
+    _grab = cell == null ? null : widget.grabAt!(cell);
   }
 
   void _release() {
-    if (_still) setState(() => _still = false);
+    if (!_dragging) _grab = null;
   }
 
   void _previewAt(String? key) {
@@ -280,60 +292,77 @@ class _HexBoardState extends State<HexBoard> {
         if (widget.onDropCell != null) {
           final painted = board;
           board = DragTarget<HexPieceDrag>(
-            onMove: (details) => _previewAt(_anchorFor(details)),
+            onWillAcceptWithDetails: (details) => details.data.isActive,
+            onMove: (details) =>
+                _previewAt(details.data.isActive ? _anchorFor(details) : null),
             onLeave: (_) => _previewAt(null),
             onAcceptWithDetails: (details) {
-              final key = _anchorFor(details);
+              final key = details.data.isActive ? _anchorFor(details) : null;
               _previewAt(null);
               if (key != null) widget.onDropCell!(key);
             },
             builder: (_, _, _) => painted,
           );
         }
-        if (!interactive) return board;
-        board = GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTapUp: widget.onTapCell == null
-              ? null
-              : (details) {
-                  final key = hit(details.localPosition);
-                  if (key != null) widget.onTapCell!(key);
-                },
-          onPanStart: widget.onSwipeCell == null
-              ? null
-              : (details) {
-                  _dragOrigin = hit(details.localPosition);
-                  _drag = Offset.zero;
-                },
-          onPanUpdate: widget.onSwipeCell == null
-              ? null
-              : (details) => _drag += details.delta,
-          onPanEnd: widget.onSwipeCell == null
-              ? null
-              : (_) {
-                  final origin = _dragOrigin;
-                  _dragOrigin = null;
-                  if (origin == null || _drag.distance < 12) return;
-                  widget.onSwipeCell!(
-                    origin,
-                    HexLayout.nearestDirection(_drag),
-                  );
-                },
-          child: board,
-        );
+        if (interactive) {
+          board = GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTapUp: widget.onTapCell == null
+                ? null
+                : (details) {
+                    final key = hit(details.localPosition);
+                    if (key != null) widget.onTapCell!(key);
+                  },
+            onPanStart: widget.onSwipeCell == null
+                ? null
+                : (details) {
+                    _dragOrigin = hit(details.localPosition);
+                    _drag = Offset.zero;
+                  },
+            onPanUpdate: widget.onSwipeCell == null
+                ? null
+                : (details) => _drag += details.delta,
+            onPanEnd: widget.onSwipeCell == null
+                ? null
+                : (_) {
+                    final origin = _dragOrigin;
+                    _dragOrigin = null;
+                    if (origin == null || _drag.distance < 12) return;
+                    widget.onSwipeCell!(
+                      origin,
+                      HexLayout.nearestDirection(_drag),
+                    );
+                  },
+            child: board,
+          );
+        }
         if (widget.grabAt == null) return board;
-        final grab = _grab;
         return Draggable<HexPieceDrag>(
-          data: grab == null ? null : HexPieceDrag(grab.id, '0,0'),
-          maxSimultaneousDrags: _still ? 0 : 1,
+          data: HexPieceDrag.live(() => _grab?.id, () => '0,0'),
+          maxSimultaneousDrags: 1,
           dragAnchorStrategy: pointerDragAnchorStrategy,
-          feedback: grab == null
-              ? const SizedBox.shrink()
-              : _grabFeedback(grab, transform.scale),
+          feedback: Builder(
+            builder: (_) {
+              final grab = _grab;
+              final currentTransform = _transform;
+              if (grab == null || currentTransform == null) {
+                return const SizedBox.shrink();
+              }
+              return _grabFeedback(grab, currentTransform.scale);
+            },
+          ),
           onDragStarted: () {
-            if (grab != null) widget.onGrabStarted?.call(grab);
+            final grab = _grab;
+            if (grab == null) return;
+            _dragging = true;
+            widget.onGrabStarted?.call(grab);
           },
-          onDragEnd: (_) => widget.onGrabEnded?.call(),
+          onDragEnd: (_) {
+            final hadGrab = _dragging;
+            _dragging = false;
+            _grab = null;
+            if (hadGrab) widget.onGrabEnded?.call();
+          },
           // Inside the draggable, so it sees the press first.
           child: Listener(
             onPointerDown: (event) => _press(hit(event.localPosition)),
