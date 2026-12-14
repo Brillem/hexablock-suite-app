@@ -145,51 +145,55 @@ class _TutorialOverlayState extends State<TutorialOverlay>
           children: [
             IgnorePointer(
               key: const ValueKey('tutorial-guide'),
-              child: AnimatedBuilder(
-                animation: _loop,
-                builder: (context, _) {
-                  final pulse =
-                      0.35 + 0.65 * (1 - (2 * _loop.value * 2 % 2 - 1).abs());
-                  final Offset tip;
-                  final double opacity;
-                  if (global.isTap) {
-                    final tap = _tapAt(_loop.value);
-                    tip = to + Offset(0, 4 * tap.press);
-                    opacity = tap.opacity;
-                  } else {
-                    final hand = _handAt(_loop.value);
-                    tip = Offset.lerp(from, to, hand.travel)!;
-                    opacity = hand.opacity;
-                  }
-                  return Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      Positioned.fill(
-                        child: CustomPaint(
-                          painter: _GuidePainter(
-                            from: from,
-                            to: to,
-                            ghosts: ghosts,
-                            radius: global.radius,
-                            pulse: pulse,
+              // The guide animates every frame; its own layer keeps the board
+              // and the tray from being painted again with it.
+              child: RepaintBoundary(
+                child: AnimatedBuilder(
+                  animation: _loop,
+                  builder: (context, _) {
+                    final pulse =
+                        0.35 + 0.65 * (1 - (2 * _loop.value * 2 % 2 - 1).abs());
+                    final Offset tip;
+                    final double opacity;
+                    if (global.isTap) {
+                      final tap = _tapAt(_loop.value);
+                      tip = to + Offset(0, 4 * tap.press);
+                      opacity = tap.opacity;
+                    } else {
+                      final hand = _handAt(_loop.value);
+                      tip = Offset.lerp(from, to, hand.travel)!;
+                      opacity = hand.opacity;
+                    }
+                    return Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        Positioned.fill(
+                          child: CustomPaint(
+                            painter: _GuidePainter(
+                              from: from,
+                              to: to,
+                              ghosts: ghosts,
+                              radius: global.radius,
+                              pulse: pulse,
+                            ),
                           ),
                         ),
-                      ),
-                      Positioned(
-                        left: tip.dx - TutorialOverlay.handTip.dx,
-                        top: tip.dy - TutorialOverlay.handTip.dy,
-                        child: Opacity(
-                          opacity: opacity,
-                          child: const CustomPaint(
-                            key: ValueKey('tutorial-hand'),
-                            size: Size(34, 38),
-                            painter: _HandPainter(),
+                        Positioned(
+                          left: tip.dx - TutorialOverlay.handTip.dx,
+                          top: tip.dy - TutorialOverlay.handTip.dy,
+                          child: Opacity(
+                            opacity: opacity,
+                            child: const CustomPaint(
+                              key: ValueKey('tutorial-hand'),
+                              size: Size(34, 38),
+                              painter: _HandPainter(),
+                            ),
                           ),
                         ),
-                      ),
-                    ],
-                  );
-                },
+                      ],
+                    );
+                  },
+                ),
               ),
             ),
             // The cue sits up and to the right of the higher end of the path,

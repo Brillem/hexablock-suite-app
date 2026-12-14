@@ -266,20 +266,24 @@ class _HexBoardState extends State<HexBoard> {
 
         final interactive =
             widget.onTapCell != null || widget.onSwipeCell != null;
-        Widget board = CustomPaint(
-          size: size,
-          painter: _HexBoardPainter(
-            positions: widget.positions,
-            cells: widget.cells,
-            highlighted: widget.highlighted,
-            ghost: widget.ghost,
-            flying: widget.flying,
-            sliding: widget.sliding,
-            flash: widget.flash,
-            pop: widget.pop,
-            drawEmpty: widget.drawEmpty,
-            gap: widget.gap,
-            transform: transform,
+        // The board paints on its own layer, so animations elsewhere on the
+        // screen do not paint every cell again.
+        Widget board = RepaintBoundary(
+          child: CustomPaint(
+            size: size,
+            painter: _HexBoardPainter(
+              positions: widget.positions,
+              cells: widget.cells,
+              highlighted: widget.highlighted,
+              ghost: widget.ghost,
+              flying: widget.flying,
+              sliding: widget.sliding,
+              flash: widget.flash,
+              pop: widget.pop,
+              drawEmpty: widget.drawEmpty,
+              gap: widget.gap,
+              transform: transform,
+            ),
           ),
         );
         if (widget.onHoverCell != null) {
